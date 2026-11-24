@@ -1,0 +1,139 @@
+class_name DepthRules
+extends RefCounted
+## How a roster becomes a depth chart: which engine slots a position can fill, what it costs to play a man out of position, and
+## the per-position "overall" (the engine's own stat weights, so a rating means what it does on the field).
+
+## Slot -> {kind, prefer: {detail position: penalty (0 = natural)}}. Fill order matters (the most specific slots first).
+const SLOTS: Dictionary = {
+	"QB": {"kind": "QB", "prefer": {"QB": 0}},
+	"C": {"kind": "OL_C", "prefer": {"C": 0, "G": 3, "T": 8}},
+	"LT": {"kind": "OL_T", "prefer": {"T": 0, "G": 4, "C": 6}},
+	"RT": {"kind": "OL_T", "prefer": {"T": 0, "G": 4, "C": 6}},
+	"LG": {"kind": "OL_G", "prefer": {"G": 0, "C": 2, "T": 4}},
+	"RG": {"kind": "OL_G", "prefer": {"G": 0, "C": 2, "T": 4}},
+	"RB": {"kind": "RB", "prefer": {"RB": 0, "FB": 6}},
+	"FB": {"kind": "FB", "prefer": {"FB": 0, "RB": 10}},
+	"TE": {"kind": "TE", "prefer": {"TE": 0}},
+	"TE2": {"kind": "TE", "prefer": {"TE": 0}},
+	"TE3": {"kind": "TE", "prefer": {"TE": 0}},
+	"WR1": {"kind": "WR", "prefer": {"WR": 0}},
+	"WR2": {"kind": "WR", "prefer": {"WR": 0}},
+	"WR3": {"kind": "WR", "prefer": {"WR": 0}},
+	"DE_L": {"kind": "DE", "prefer": {"DE": 0, "DT": 5}},
+	"DE_R": {"kind": "DE", "prefer": {"DE": 0, "DT": 5}},
+	"DT_L": {"kind": "DT", "prefer": {"DT": 0, "DE": 4}},
+	"DT_R": {"kind": "DT", "prefer": {"DT": 0, "DE": 4}},
+	"LB_M": {"kind": "LB", "prefer": {"MLB": 0, "OLB": 3}},
+	"LB_L": {"kind": "LB", "prefer": {"OLB": 0, "MLB": 2}},
+	"LB_R": {"kind": "LB", "prefer": {"OLB": 0, "MLB": 2}},
+	"CB_L": {"kind": "CB", "prefer": {"CB": 0, "S": 7}},
+	"CB_R": {"kind": "CB", "prefer": {"CB": 0, "S": 7}},
+	"S_F": {"kind": "S", "prefer": {"S": 0, "CB": 5}},
+	"S_S": {"kind": "S", "prefer": {"S": 0, "CB": 5}},
+	"CB3": {"kind": "CB", "prefer": {"CB": 0, "S": 7}},
+	"CB4": {"kind": "CB", "prefer": {"CB": 0, "S": 7}},
+}
+
+## The order slots are filled in (a position with few candidates first, so the natural center is not taken for a guard).
+const FILL_ORDER: Array = ["QB", "C", "LT", "RT", "LG", "RG", "RB", "FB", "TE", "TE2", "TE3", "WR1", "WR2", "WR3",
+		"DE_L", "DE_R", "DT_L", "DT_R", "LB_M", "LB_L", "LB_R", "CB_L", "CB_R", "S_F", "S_S", "CB3", "CB4"]
+
+## The eleven base slots on each side; the others (TE2, TE3, FB, CB3, CB4) are the role players of the formations.
+const BASE_SLOTS: Array = ["QB", "RB", "TE", "WR1", "WR2", "WR3", "LT", "LG", "C", "RG", "RT", "DE_L", "DT_L", "DT_R", "DE_R", "LB_L", "LB_M", "LB_R", "CB_L", "CB_R", "S_F", "S_S"]
+const OFFENSE_SLOTS: Array = ["QB", "RB", "TE", "WR1", "WR2", "WR3", "LT", "LG", "C", "RG", "RT", "TE2", "TE3", "FB"]
+const DEFENSE_SLOTS: Array = ["DE_L", "DT_L", "DT_R", "DE_R", "LB_L", "LB_M", "LB_R", "CB_L", "CB_R", "S_F", "S_S", "CB3", "CB4"]
+
+## kind -> stat weights.
+const WEIGHTS: Dictionary = {
+	"QB": {"accuracy": 0.35, "processing": 0.35, "power": 0.15, "mobility": 0.15},
+	"RB": {"vision": 0.35, "elusiveness": 0.25, "power": 0.2, "speed": 0.1, "hands": 0.1},
+	"FB": {"run_block": 0.4, "power": 0.3, "pass_block": 0.15, "hands": 0.15},
+	"WR": {"route_zone": 0.25, "route_man": 0.25, "hands": 0.25, "speed": 0.15, "elusiveness": 0.1},
+	"TE": {"route_man": 0.15, "route_zone": 0.15, "hands": 0.2, "run_block": 0.25, "pass_block": 0.1, "speed": 0.1, "elusiveness": 0.05},
+	"OL_T": {"pass_block": 0.35, "run_block": 0.2, "zone_block": 0.1, "gap_block": 0.1, "strength": 0.1, "awareness": 0.1, "speed": 0.05},
+	"OL_G": {"run_block": 0.25, "pass_block": 0.2, "zone_block": 0.15, "gap_block": 0.15, "strength": 0.15, "awareness": 0.1},
+	"OL_C": {"run_block": 0.2, "pass_block": 0.2, "zone_block": 0.15, "gap_block": 0.15, "strength": 0.1, "awareness": 0.2},
+	"DE": {"pass_rush": 0.4, "run_defense": 0.2, "block_shed": 0.15, "speed": 0.1, "strength": 0.1, "tackling": 0.05},
+	"DT": {"run_defense": 0.3, "block_shed": 0.25, "strength": 0.2, "pass_rush": 0.2, "tackling": 0.05},
+	"LB": {"run_defense": 0.2, "tackling": 0.2, "block_shed": 0.1, "zone_coverage": 0.15, "man_coverage": 0.1, "pass_rush": 0.05, "speed": 0.1, "awareness": 0.1},
+	"CB": {"man_coverage": 0.3, "zone_coverage": 0.25, "speed": 0.15, "ball_skills": 0.1, "awareness": 0.1, "tackling": 0.05, "run_defense": 0.05},
+	"S": {"zone_coverage": 0.25, "man_coverage": 0.15, "tackling": 0.15, "run_defense": 0.15, "ball_skills": 0.1, "speed": 0.1, "awareness": 0.1},
+}
+
+## The smallest number of ACTIVE players per position the cut-down must keep.
+const MIN_ACTIVE: Dictionary = {"QB": 2, "RB": 3, "FB": 1, "WR": 5, "TE": 3, "OL": 8, "DL": 8, "LB": 5, "CB": 5, "S": 3}
+
+
+## The finer position of a record (T, G, C, DE, DT, MLB, OLB, CB, S, QB, RB, FB, WR, TE).
+static func detail_of(rec: PlayerRecord) -> String:
+	return rec.detail if rec.detail != "" else rec.position
+
+
+## The counting group for the cut-down minimums: CB and S are separate, OL and DL are not split.
+static func cut_group(rec: PlayerRecord) -> String:
+	var d: String = detail_of(rec)
+	match d:
+		"T", "G", "C":
+			return "OL"
+		"DE", "DT":
+			return "DL"
+		"MLB", "OLB":
+			return "LB"
+	return d
+
+
+## The 0-100 overall of a player AT a kind of slot (the kinds in WEIGHTS), from his stat block.
+static func overall_at(stats: Dictionary, kind: String) -> float:
+	var w: Dictionary = WEIGHTS[kind]
+	var total: float = 0.0
+	var wsum: float = 0.0
+	for k in w:
+		total += float(stats.get(k, 50.0)) * float(w[k])
+		wsum += float(w[k])
+	return total / wsum
+
+
+## His overall at his own natural slot kind.
+static func natural_overall(rec: PlayerRecord) -> float:
+	return overall_at(rec.stats, natural_kind(rec))
+
+
+static func natural_kind(rec: PlayerRecord) -> String:
+	match detail_of(rec):
+		"T":
+			return "OL_T"
+		"G":
+			return "OL_G"
+		"C":
+			return "OL_C"
+		"DE":
+			return "DE"
+		"DT":
+			return "DT"
+		"MLB", "OLB":
+			return "LB"
+	return detail_of(rec)
+
+
+## How good he is at this slot, with the out-of-position cost; -1000 when the slot is not for him at all.
+static func fit(rec: PlayerRecord, slot: String) -> float:
+	var spec: Dictionary = SLOTS[slot]
+	var prefer: Dictionary = spec["prefer"]
+	var d: String = detail_of(rec)
+	if not prefer.has(d):
+		return -1000.0
+	if rec.engine_group() != _slot_group(slot):
+		return -1000.0
+	return overall_at(rec.stats, String(spec["kind"])) - float(prefer[d])
+
+
+static func _slot_group(slot: String) -> String:
+	var kind: String = String(SLOTS[slot]["kind"])
+	match kind:
+		"OL_T", "OL_G", "OL_C":
+			return "OL"
+		"DE", "DT":
+			return "DL"
+		"CB", "S":
+			return "DB"
+	return kind

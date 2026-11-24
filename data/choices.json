@@ -1,0 +1,2181 @@
+{
+  "_note": "Pre-snap choices for every playable position. A GROUP is a set of options the player picks from before the snap. handler 'matchup' changes the player's own matchup (rating bonus, flag risk, stamina cost); handler 'protection_call' changes a whole-unit effect (see PlayResolver). Option bonus = base + vs_<style> where style is the opponent's profile (speed / power / balanced). READS are hidden truths the player gets a hint of; the hint is right with a probability set by one of his stats, and the matrix scores each option against each truth. Nothing here lets a player change the play call.",
+  "styles": {
+    "speed_gap": 8.0
+  },
+  "groups": {
+    "ol_pass_technique": {
+      "position": "OL",
+      "handler": "matchup",
+      "head": "Technique vs {style}",
+      "default": "balanced",
+      "options": [
+        {
+          "key": "balanced",
+          "label": "Balanced set",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Sound, safe technique. No risk, no edge."
+        },
+        {
+          "key": "kick",
+          "label": "Kick-slide",
+          "bonus": {
+            "base": 0.0,
+            "vs_speed": 4.0,
+            "vs_power": -3.0
+          },
+          "hold": 0.6,
+          "stamina": 1.0,
+          "desc": "Mirror the rusher. Beats speed rushers; a power rusher can walk you back."
+        },
+        {
+          "key": "anchor",
+          "label": "Anchor",
+          "bonus": {
+            "base": 0.0,
+            "vs_power": 4.0,
+            "vs_speed": -3.0
+          },
+          "hold": 0.85,
+          "stamina": 1.1,
+          "desc": "Sit down and absorb. Beats power rushers; a speed rusher can get around you."
+        },
+        {
+          "key": "punch",
+          "label": "Punch first",
+          "bonus": {
+            "base": 2.5
+          },
+          "hold": 2.3,
+          "stamina": 1.25,
+          "desc": "Aggressive hands. Always helps, but draws holding flags and tires you."
+        }
+      ]
+    },
+    "ol_run_technique": {
+      "position": "OL",
+      "handler": "matchup",
+      "head": "Technique vs {style}",
+      "default": "drive",
+      "options": [
+        {
+          "key": "drive",
+          "label": "Drive block",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Straight-ahead fire-out. No risk, no edge."
+        },
+        {
+          "key": "reach",
+          "label": "Reach / angle",
+          "bonus": {
+            "base": 0.0,
+            "vs_speed": 3.0,
+            "vs_power": -3.0
+          },
+          "hold": 0.8,
+          "stamina": 1.0,
+          "desc": "Get your head across him. Beats penetrating defenders; a power player can overwhelm you."
+        },
+        {
+          "key": "cut",
+          "label": "Cut block",
+          "bonus": {
+            "base": 4.0
+          },
+          "hold": 2.0,
+          "stamina": 0.8,
+          "desc": "Go low. A big edge and easy on your legs, but it draws flags."
+        }
+      ]
+    },
+    "te_run_technique": {
+      "position": "TE",
+      "handler": "matchup",
+      "head": "Technique vs {style}",
+      "default": "drive",
+      "options": [
+        {
+          "key": "drive",
+          "label": "Drive block",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Fire out and push. No risk, no edge."
+        },
+        {
+          "key": "seal",
+          "label": "Hook / seal",
+          "bonus": {
+            "base": 0.0,
+            "vs_speed": 3.0,
+            "vs_power": -3.0
+          },
+          "hold": 0.8,
+          "stamina": 1.0,
+          "desc": "Get your body between him and the ball. Beats quick defenders; a strong one can overpower you."
+        },
+        {
+          "key": "cut",
+          "label": "Cut block",
+          "bonus": {
+            "base": 4.0
+          },
+          "hold": 2.0,
+          "stamina": 0.8,
+          "desc": "Go low. A big edge and easy on your legs, but it draws flags."
+        }
+      ]
+    },
+    "te_pass_technique": {
+      "position": "TE",
+      "handler": "matchup",
+      "head": "Technique vs {style}",
+      "default": "balanced",
+      "options": [
+        {
+          "key": "balanced",
+          "label": "Balanced set",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Sound, safe technique. No risk, no edge."
+        },
+        {
+          "key": "anchor",
+          "label": "Anchor",
+          "bonus": {
+            "base": 0.0,
+            "vs_power": 4.0,
+            "vs_speed": -3.0
+          },
+          "hold": 0.85,
+          "stamina": 1.1,
+          "desc": "Sit down and absorb. Beats power rushers; a speed rusher can get around you."
+        },
+        {
+          "key": "punch",
+          "label": "Punch first",
+          "bonus": {
+            "base": 2.5
+          },
+          "hold": 2.3,
+          "stamina": 1.25,
+          "desc": "Aggressive hands. Always helps, but draws holding flags and tires you."
+        }
+      ]
+    },
+    "te_route": {
+      "position": "TE",
+      "handler": "read_matchup",
+      "head": "Your route",
+      "read": "coverage_look",
+      "default": "sit",
+      "options": [
+        {
+          "key": "sit",
+          "label": "Find the soft spot",
+          "bonus": {
+            "base": 0.0,
+            "vs_zone": 4.0,
+            "vs_man": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 0.9,
+          "desc": "Settle into the window between defenders. Great against zone; a man defender just stays with you."
+        },
+        {
+          "key": "separate",
+          "label": "Stem and break",
+          "bonus": {
+            "base": 0.0,
+            "vs_man": 4.0,
+            "vs_zone": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "desc": "Sell the stem, then cut hard. Great against man; in zone you run past the open spot."
+        },
+        {
+          "key": "chip",
+          "label": "Chip, then release",
+          "bonus": {
+            "base": -2.5
+          },
+          "hold": 1.0,
+          "stamina": 1.15,
+          "help": {
+            "slot": "RT",
+            "bonus": 2.0
+          },
+          "desc": "Hit the edge rusher on your way out. Helps your tackle (+2) but you are late into the route (-2.5)."
+        }
+      ]
+    },
+    "center_protection": {
+      "position": "OL",
+      "slot": "C",
+      "handler": "protection_call",
+      "head": "Protection call (you are the center)",
+      "read": "defense_look",
+      "default": "slide",
+      "options": [
+        {
+          "key": "slide",
+          "label": "Slide",
+          "desc": "Line slides toward the strength, back picks up the free rusher. Best against a standard four-man rush."
+        },
+        {
+          "key": "man",
+          "label": "Man",
+          "desc": "Big-on-big: every blocker takes a man. Best against man coverage."
+        },
+        {
+          "key": "max",
+          "label": "Max",
+          "desc": "Back and tight end stay in to help. Best against blitz, but costs you receivers."
+        }
+      ]
+    },
+    "wr_release": {
+      "position": "WR",
+      "handler": "matchup",
+      "head": "Release vs {style}",
+      "default": "balanced",
+      "options": [
+        {
+          "key": "balanced",
+          "label": "Standard release",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Clean release off the line. No risk, no edge."
+        },
+        {
+          "key": "speed",
+          "label": "Speed release",
+          "bonus": {
+            "base": 0.0,
+            "vs_sticky": 3.0,
+            "vs_fast": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "desc": "Win with a burst off the line. Beats a sticky corner who lacks the speed; a fast corner stays with you."
+        },
+        {
+          "key": "finesse",
+          "label": "Finesse stem",
+          "bonus": {
+            "base": 0.0,
+            "vs_fast": 3.0,
+            "vs_sticky": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Jab, stutter, cut. Beats a fast corner who bites on moves; a sticky corner mirrors you."
+        },
+        {
+          "key": "physical",
+          "label": "Physical release",
+          "bonus": {
+            "base": 1.5
+          },
+          "hold": 1.0,
+          "stamina": 1.2,
+          "desc": "Use your hands to beat the jam. Always helps a little, but wears you down."
+        }
+      ]
+    },
+    "wr_route": {
+      "position": "WR",
+      "handler": "read_matchup",
+      "head": "Your route",
+      "read": "wr_coverage_look",
+      "default": "vertical",
+      "options": [
+        {
+          "key": "vertical",
+          "label": "Sell vertical, then break",
+          "bonus": {
+            "base": 1.5
+          },
+          "hold": 1.0,
+          "stamina": 1.15,
+          "desc": "Threaten deep, then snap off the route. A steady edge against any coverage; it costs legs."
+        },
+        {
+          "key": "break_early",
+          "label": "Break it off early",
+          "bonus": {
+            "base": 0.0,
+            "vs_man": 4.0,
+            "vs_zone": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Cut sharp before the defender can react. Great against man; in zone you run into a waiting defender."
+        },
+        {
+          "key": "sit",
+          "label": "Sit in the zone hole",
+          "bonus": {
+            "base": 0.0,
+            "vs_zone": 4.0,
+            "vs_man": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 0.9,
+          "desc": "Settle between defenders. Great against zone; a man defender just stays on you."
+        }
+      ]
+    },
+    "wr_catch": {
+      "position": "WR",
+      "handler": "catch_style",
+      "head": "If the ball comes to you",
+      "default": "standard",
+      "options": [
+        {
+          "key": "standard",
+          "label": "Normal catch",
+          "stamina": 1.0,
+          "fx": {},
+          "desc": "Catch it and go. No risk, no edge."
+        },
+        {
+          "key": "secure",
+          "label": "Secure the catch",
+          "stamina": 1.0,
+          "fx": {
+            "comp_open": 0.03,
+            "comp_tight": 0.04,
+            "yac": -0.8,
+            "exp": 0.7,
+            "int": -0.02
+          },
+          "desc": "Body the ball, tuck it away. Fewer drops and picks, but fewer yards after the catch."
+        },
+        {
+          "key": "contested",
+          "label": "High-point it",
+          "stamina": 1.1,
+          "fx": {
+            "comp_open": -0.03,
+            "comp_tight": 0.14,
+            "yac": -0.3,
+            "exp": 0.9,
+            "int": 0.02
+          },
+          "desc": "Go up and take it. Wins the tight-window throws; a little riskier on routine ones."
+        },
+        {
+          "key": "upfield",
+          "label": "Turn upfield early",
+          "stamina": 1.15,
+          "fx": {
+            "comp_open": -0.04,
+            "comp_tight": -0.05,
+            "yac": 1.2,
+            "exp": 1.5,
+            "int": 0.0
+          },
+          "desc": "Eyes on the open field. Big after-catch and explosive chances, but more drops."
+        }
+      ]
+    },
+    "wr_block_technique": {
+      "position": "WR",
+      "handler": "matchup",
+      "head": "Block vs {style}",
+      "default": "stalk",
+      "options": [
+        {
+          "key": "stalk",
+          "label": "Stalk block",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Mirror and engage. Safe, steady."
+        },
+        {
+          "key": "crack",
+          "label": "Crack block",
+          "bonus": {
+            "base": 3.0
+          },
+          "hold": 2.0,
+          "stamina": 1.1,
+          "desc": "Come back and blast a defender. A real edge, but it draws illegal-block flags when it goes wrong."
+        }
+      ]
+    },
+    "rb_approach": {
+      "position": "RB",
+      "handler": "read_matchup",
+      "head": "Your approach",
+      "read": "front_look",
+      "default": "standard",
+      "options": [
+        {
+          "key": "standard",
+          "label": "Read the blocks",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Take what the blocking gives you. No risk, no edge."
+        },
+        {
+          "key": "press",
+          "label": "Press the hole",
+          "bonus": {
+            "base": 0.0,
+            "vs_cover3": 0.7,
+            "vs_cover2": 0.7,
+            "vs_cover1_man": 0.7,
+            "vs_zone_blitz": -0.7,
+            "vs_cover0_blitz": -1.4,
+            "vs_stack_box": 1.4
+          },
+          "hold": 1.0,
+          "stamina": 1.05,
+          "fx": {
+            "mean": 0.0,
+            "sd": 0.85
+          },
+          "desc": "Patient: press the line and wait for the blocks to develop. Best against a stacked box, wasteful against a light one."
+        },
+        {
+          "key": "bounce",
+          "label": "Bounce outside",
+          "bonus": {
+            "base": 0.0,
+            "vs_cover3": 1.4,
+            "vs_cover2": 2.1,
+            "vs_cover1_man": 0.7,
+            "vs_zone_blitz": 0.7,
+            "vs_cover0_blitz": 2.1,
+            "vs_stack_box": -2.8
+          },
+          "hold": 1.0,
+          "stamina": 1.05,
+          "fx": {
+            "mean": 0.05,
+            "sd": 1.35,
+            "exp": 1.4
+          },
+          "desc": "Take it outside. Great against a light box, a disaster into eight men; a big-play threat either way."
+        },
+        {
+          "key": "cutback",
+          "label": "Cut back",
+          "bonus": {
+            "base": 0.0,
+            "vs_cover3": 0.0,
+            "vs_cover2": 0.0,
+            "vs_cover1_man": 2.1,
+            "vs_zone_blitz": 2.1,
+            "vs_cover0_blitz": 1.4,
+            "vs_stack_box": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.05,
+          "fx": {
+            "mean": 0.0,
+            "sd": 1.15,
+            "exp": 1.2
+          },
+          "desc": "Plant and cut back against the flow. Best against man coverage and blitzes that over-run the play."
+        },
+        {
+          "key": "downhill",
+          "label": "Downhill",
+          "bonus": {
+            "base": 0.0,
+            "vs_cover3": 2.1,
+            "vs_cover2": 1.4,
+            "vs_cover1_man": 0.7,
+            "vs_zone_blitz": -1.4,
+            "vs_cover0_blitz": -2.1,
+            "vs_stack_box": -0.7
+          },
+          "hold": 1.0,
+          "stamina": 1.05,
+          "fx": {
+            "mean": 0.1,
+            "sd": 0.95
+          },
+          "desc": "Hit the first hole north-south. Best against a standard four-man front; a blitz eats you up."
+        }
+      ]
+    },
+    "rb_contact": {
+      "position": "RB",
+      "handler": "matchup",
+      "head": "Contact vs {style}",
+      "default": "balanced",
+      "options": [
+        {
+          "key": "balanced",
+          "label": "Normal running",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Run with balance. No risk, no edge."
+        },
+        {
+          "key": "shoulder",
+          "label": "Lower the shoulder",
+          "bonus": {
+            "base": 0.0,
+            "vs_speed": 2.0,
+            "vs_power": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 1.2,
+          "fx": {
+            "mean": 0.3,
+            "fumble": 0.012
+          },
+          "desc": "Punish him. Better against smaller, faster tacklers and worth a little extra yardage, but it wears you down and risks the ball."
+        },
+        {
+          "key": "miss",
+          "label": "Make him miss",
+          "bonus": {
+            "base": 0.0,
+            "vs_power": 2.0,
+            "vs_speed": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "fx": {
+            "sd": 1.2
+          },
+          "desc": "Juke and spin. Better against big, slow tacklers; a failed move loses yards, a good one breaks the play open."
+        },
+        {
+          "key": "protect",
+          "label": "Protect the ball",
+          "bonus": {
+            "base": -0.5
+          },
+          "hold": 1.0,
+          "stamina": 0.9,
+          "fx": {
+            "mean": -0.3,
+            "fumble": -0.015
+          },
+          "desc": "Two hands on the ball. Far fewer fumbles, a little less yardage."
+        }
+      ]
+    },
+    "rb_short": {
+      "position": "RB",
+      "handler": "matchup",
+      "head": "Short yardage",
+      "default": "fall",
+      "options": [
+        {
+          "key": "fall",
+          "label": "Fall forward",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Safe: get what the line gives you."
+        },
+        {
+          "key": "dive",
+          "label": "Dive for the sticks",
+          "bonus": {
+            "base": 2.5
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "fx": {
+            "mean": 0.3,
+            "sd": 1.2,
+            "fumble": 0.01
+          },
+          "desc": "Leap over the pile. Much more likely to win the rep, but the ball is exposed."
+        }
+      ]
+    },
+    "rb_pickup": {
+      "position": "RB",
+      "handler": "matchup",
+      "head": "Pickup vs {style}",
+      "default": "balanced",
+      "options": [
+        {
+          "key": "balanced",
+          "label": "Balanced set",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Stand him up. No risk, no edge."
+        },
+        {
+          "key": "anchor",
+          "label": "Anchor",
+          "bonus": {
+            "base": 0.0,
+            "vs_power": 4.0,
+            "vs_speed": -3.0
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "desc": "Sit down and absorb. Beats power rushers; a speed rusher gets around you."
+        },
+        {
+          "key": "cut",
+          "label": "Cut him",
+          "bonus": {
+            "base": 3.0,
+            "vs_power": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 0.85,
+          "desc": "Go low at the knees. A real edge against most rushers, and light on your legs; a strong one just steps over you."
+        }
+      ]
+    },
+    "rb_route": {
+      "position": "RB",
+      "handler": "read_matchup",
+      "head": "Your route",
+      "read": "rb_coverage_look",
+      "default": "vertical",
+      "options": [
+        {
+          "key": "vertical",
+          "label": "Burst and break",
+          "bonus": {
+            "base": 1.5
+          },
+          "hold": 1.0,
+          "stamina": 1.15,
+          "desc": "Explode out of the backfield, then snap the route. A steady edge against any coverage; costs legs."
+        },
+        {
+          "key": "separate",
+          "label": "Stem and cut",
+          "bonus": {
+            "base": 0.0,
+            "vs_man": 4.0,
+            "vs_zone": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Sell the stem and cut. Great against man; in zone you run past the open spot."
+        },
+        {
+          "key": "settle",
+          "label": "Settle in the void",
+          "bonus": {
+            "base": 0.0,
+            "vs_zone": 4.0,
+            "vs_man": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 0.9,
+          "desc": "Find the soft spot between defenders. Great against zone; a man defender stays on you."
+        }
+      ]
+    },
+    "dl_rush": {
+      "position": "DL",
+      "handler": "matchup",
+      "head": "Rush move vs {style}",
+      "default": "balanced",
+      "options": [
+        {
+          "key": "balanced",
+          "label": "Standard rush",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Hands and leverage, no gimmicks. No risk, no edge."
+        },
+        {
+          "key": "speed",
+          "label": "Speed / bend",
+          "bonus": {
+            "base": 0.0,
+            "vs_power": 3.5,
+            "vs_speed": -2.5
+          },
+          "hold": 1.0,
+          "stamina": 1.05,
+          "desc": "Win the corner with a burst and a bend. Beats a big, slow blocker; an agile one mirrors you."
+        },
+        {
+          "key": "bull",
+          "label": "Bull rush",
+          "bonus": {
+            "base": 0.0,
+            "vs_speed": 3.5,
+            "vs_power": -3.0
+          },
+          "hold": 1.0,
+          "stamina": 1.2,
+          "desc": "Run him over. Beats a light, agile blocker; a powerful one anchors and you gas yourself."
+        },
+        {
+          "key": "swim",
+          "label": "Swim / rip",
+          "bonus": {
+            "base": 1.5
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "desc": "Hands-first finesse. A small, steady edge against anyone."
+        },
+        {
+          "key": "spin",
+          "label": "Spin counter",
+          "bonus": {
+            "base": 3.0,
+            "vs_power": 1.0,
+            "vs_speed": -1.0
+          },
+          "hold": 1.0,
+          "stamina": 1.35,
+          "fx": {
+            "mean": 0.4
+          },
+          "desc": "The big gamble: a real edge, but it drains you and spins you out of the play on a stuffed run."
+        }
+      ]
+    },
+    "dl_run": {
+      "position": "DL",
+      "handler": "matchup",
+      "head": "Run technique vs {style}",
+      "default": "stack",
+      "options": [
+        {
+          "key": "stack",
+          "label": "Stack and shed",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "fx": {
+            "mean": -0.1,
+            "sd": 0.85
+          },
+          "desc": "Hold the point and shed. Low variance: no risk, no edge."
+        },
+        {
+          "key": "penetrate",
+          "label": "Penetrate the gap",
+          "bonus": {
+            "base": 2.5,
+            "vs_power": -1.0
+          },
+          "hold": 1.0,
+          "stamina": 1.15,
+          "fx": {
+            "mean": -0.35,
+            "sd": 1.4,
+            "exp": 1.4
+          },
+          "desc": "Shoot the gap. Better odds to blow up the play for a loss, but a missed gap lets a big run through."
+        },
+        {
+          "key": "squeeze",
+          "label": "Squeeze",
+          "bonus": {
+            "base": 0.0,
+            "vs_speed": 2.0,
+            "vs_power": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "fx": {
+            "mean": -0.15,
+            "sd": 0.9
+          },
+          "desc": "Close the gap from the side. Handy against agile, outside-moving blockers; takes away the cutback."
+        }
+      ]
+    },
+    "dl_jump": {
+      "position": "DL",
+      "handler": "read_matchup",
+      "head": "Your get-off",
+      "read": "snap_look",
+      "default": "react",
+      "options": [
+        {
+          "key": "react",
+          "label": "Read and react",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Safe: keep your eyes on the ball. No risk, no edge."
+        },
+        {
+          "key": "jump",
+          "label": "Jump the snap",
+          "bonus": {
+            "base": 0.5,
+            "vs_pass": 3.5,
+            "vs_run": 1.0
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "fx": {
+            "offside": 0.03
+          },
+          "desc": "Fire off on the snap count. A big first step on a pass; a 3% chance you are offside."
+        },
+        {
+          "key": "delay",
+          "label": "Delay and contain",
+          "bonus": {
+            "base": 0.0,
+            "vs_run": 2.5,
+            "vs_pass": -2.5
+          },
+          "hold": 1.0,
+          "stamina": 0.95,
+          "desc": "Keep contain and stay home on draws and runs; you give up the quick pass rush."
+        }
+      ]
+    },
+    "lb_key": {
+      "position": "LB",
+      "handler": "read_matchup",
+      "head": "Your key",
+      "read": "lb_key",
+      "default": "standard",
+      "options": [
+        {
+          "key": "standard",
+          "label": "Play your keys",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Stay balanced and react to what you see. No risk, no edge."
+        },
+        {
+          "key": "attack",
+          "label": "Attack downhill",
+          "bonus": {
+            "base": 0.0,
+            "vs_run": 4.0,
+            "vs_pass": -2.5,
+            "vs_play_action": -4.5
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "fx": {
+            "mean": -0.3,
+            "sd": 1.2
+          },
+          "desc": "Fill the gap fast. Great against the run, but a pass or play-action fake has you out of position."
+        },
+        {
+          "key": "scrape",
+          "label": "Scrape and flow",
+          "bonus": {
+            "base": 0.0,
+            "vs_run": 2.5,
+            "vs_pass": 0.5,
+            "vs_play_action": -1.5
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "fx": {
+            "mean": -0.1,
+            "sd": 0.9
+          },
+          "desc": "Flow with the back and stay over the top of blockers. Solid against the run, rarely out of position."
+        },
+        {
+          "key": "drop",
+          "label": "Drop with discipline",
+          "bonus": {
+            "base": 0.0,
+            "vs_run": -2.0,
+            "vs_pass": 3.0,
+            "vs_play_action": 3.5
+          },
+          "hold": 1.0,
+          "stamina": 0.95,
+          "desc": "Do not bite on fakes: get to your zone. Best against pass and play-action; a run gets a head start."
+        }
+      ]
+    },
+    "lb_engage": {
+      "position": "LB",
+      "handler": "matchup",
+      "head": "Block vs {style}",
+      "default": "standard",
+      "options": [
+        {
+          "key": "standard",
+          "label": "Stack and fit",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Fit your gap and shed. No risk, no edge."
+        },
+        {
+          "key": "take_on",
+          "label": "Take on the block",
+          "bonus": {
+            "base": 0.0,
+            "vs_speed": 3.0,
+            "vs_power": -3.0
+          },
+          "hold": 1.0,
+          "stamina": 1.15,
+          "desc": "Meet him with force. Beats a lighter blocker; a powerful one buries you."
+        },
+        {
+          "key": "slip",
+          "label": "Slip the block",
+          "bonus": {
+            "base": 0.0,
+            "vs_power": 3.0,
+            "vs_speed": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Use your hands and angle to get around him. Beats a big, slow blocker; a quick one stays on you."
+        }
+      ]
+    },
+    "lb_cover": {
+      "position": "LB",
+      "handler": "matchup",
+      "head": "Coverage vs {style}",
+      "default": "standard",
+      "options": [
+        {
+          "key": "standard",
+          "label": "Sound coverage",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Stay with your man or zone. No risk, no edge."
+        },
+        {
+          "key": "collision",
+          "label": "Collision at the line",
+          "bonus": {
+            "base": 0.0,
+            "vs_speed": 3.0,
+            "vs_power": -2.5
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "desc": "Re-route him off the line. Beats a smaller, quicker receiver; a big tight end shrugs you off."
+        },
+        {
+          "key": "drop",
+          "label": "Drop to the window",
+          "bonus": {
+            "base": 0.0,
+            "vs_power": 2.0,
+            "vs_speed": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 0.95,
+          "desc": "Give a cushion and take away the throwing window. Beats a big target; a fast one gets behind you."
+        }
+      ]
+    },
+    "lb_tackle": {
+      "position": "LB",
+      "handler": "matchup",
+      "head": "Tackle",
+      "default": "standard",
+      "options": [
+        {
+          "key": "standard",
+          "label": "Form tackle",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Sound technique. No risk, no edge."
+        },
+        {
+          "key": "wrap",
+          "label": "Wrap up",
+          "bonus": {
+            "base": 2.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "fx": {
+            "mean": 0.15,
+            "fumble": -0.01
+          },
+          "desc": "Arms around, drive him down. Far fewer missed tackles, but no chance of a strip."
+        },
+        {
+          "key": "hit",
+          "label": "Big hit / strip",
+          "bonus": {
+            "base": -1.5
+          },
+          "hold": 1.0,
+          "stamina": 1.15,
+          "fx": {
+            "fumble": 0.03
+          },
+          "desc": "Punish him and go for the ball: a real chance to force a fumble, but a missed tackle is more likely (a flag is about a 15% chance when the pass is incomplete)."
+        }
+      ]
+    },
+    "lb_blitz": {
+      "position": "LB",
+      "handler": "matchup",
+      "head": "Blitz move vs {style}",
+      "default": "balanced",
+      "options": [
+        {
+          "key": "balanced",
+          "label": "Standard rush",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Hands and leverage, no gimmicks. No risk, no edge."
+        },
+        {
+          "key": "speed",
+          "label": "Speed / bend",
+          "bonus": {
+            "base": 0.0,
+            "vs_power": 3.5,
+            "vs_speed": -2.5
+          },
+          "hold": 1.0,
+          "stamina": 1.05,
+          "desc": "Win the corner with a burst and a bend. Beats a big, slow blocker; an agile one mirrors you."
+        },
+        {
+          "key": "bull",
+          "label": "Bull rush",
+          "bonus": {
+            "base": 0.0,
+            "vs_speed": 3.5,
+            "vs_power": -3.0
+          },
+          "hold": 1.0,
+          "stamina": 1.2,
+          "desc": "Run him over. Beats a light, agile blocker; a powerful one anchors and you gas yourself."
+        },
+        {
+          "key": "swim",
+          "label": "Swim / rip",
+          "bonus": {
+            "base": 1.5
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "desc": "Hands-first finesse. A small, steady edge against anyone."
+        },
+        {
+          "key": "spin",
+          "label": "Spin counter",
+          "bonus": {
+            "base": 3.0,
+            "vs_power": 1.0,
+            "vs_speed": -1.0
+          },
+          "hold": 1.0,
+          "stamina": 1.35,
+          "fx": {
+            "mean": 0.4
+          },
+          "desc": "The big gamble: a real edge, but it drains you and spins you out of the play on a stuffed run."
+        }
+      ]
+    },
+    "cb_man": {
+      "position": "CB",
+      "handler": "matchup",
+      "head": "Man technique vs {style}",
+      "default": "standard",
+      "options": [
+        {
+          "key": "standard",
+          "label": "Mirror and stay on",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Stay in phase. No risk, no edge."
+        },
+        {
+          "key": "press",
+          "label": "Press-jam",
+          "bonus": {
+            "base": 0.0,
+            "vs_tech": 3.0,
+            "vs_fast": -2.5
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "desc": "Jam him at the line. Wrecks timing routes of a technician; a burner runs right by you."
+        },
+        {
+          "key": "bail",
+          "label": "Off-bail",
+          "bonus": {
+            "base": 0.0,
+            "vs_fast": 3.0,
+            "vs_tech": -3.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Give a cushion and run with him. Takes away the burner; a sharp route runner eats the cushion."
+        },
+        {
+          "key": "trail",
+          "label": "Trail technique",
+          "bonus": {
+            "base": 1.0
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "desc": "Play from behind his hip and keep the ball in front of you. A small, steady edge."
+        }
+      ]
+    },
+    "cb_zone": {
+      "position": "CB",
+      "handler": "matchup",
+      "head": "Zone technique vs {style}",
+      "default": "standard",
+      "options": [
+        {
+          "key": "standard",
+          "label": "Sound zone",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Hold your area and break on the ball. No risk, no edge."
+        },
+        {
+          "key": "squat",
+          "label": "Squat on short routes",
+          "bonus": {
+            "base": 0.0,
+            "vs_tech": 3.0,
+            "vs_fast": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Sit on the underneath throws. Beats route runners; a deep threat gets over the top."
+        },
+        {
+          "key": "sink",
+          "label": "Sink deep",
+          "bonus": {
+            "base": 0.0,
+            "vs_fast": 3.0,
+            "vs_tech": -2.0
+          },
+          "hold": 1.0,
+          "stamina": 0.95,
+          "desc": "Stay over the top of the speed. Beats the vertical threat; underneath routes get open."
+        },
+        {
+          "key": "click",
+          "label": "Click and close",
+          "bonus": {
+            "base": 1.5
+          },
+          "hold": 1.0,
+          "stamina": 1.15,
+          "desc": "Read the quarterback and drive on the ball. A real edge, but it costs legs."
+        }
+      ]
+    },
+    "cb_route": {
+      "position": "CB",
+      "handler": "read_matchup",
+      "head": "Your break",
+      "read": "route_look",
+      "default": "standard",
+      "options": [
+        {
+          "key": "standard",
+          "label": "Play your leverage",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Stay balanced. No risk, no edge."
+        },
+        {
+          "key": "jump",
+          "label": "Jump the short route",
+          "bonus": {
+            "base": 0.0,
+            "vs_short": 4.0,
+            "vs_deep": -4.0,
+            "vs_break": 0.5
+          },
+          "hold": 1.0,
+          "stamina": 1.05,
+          "desc": "Sit on the quick throw. Great if he is running a short route; a vertical route burns you."
+        },
+        {
+          "key": "over_top",
+          "label": "Stay over the top",
+          "bonus": {
+            "base": 0.0,
+            "vs_short": -2.0,
+            "vs_deep": 4.0,
+            "vs_break": 1.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Take away the deep ball. Great against vertical routes, but short routes get open in front of you."
+        },
+        {
+          "key": "mirror",
+          "label": "Mirror him",
+          "bonus": {
+            "base": 0.5,
+            "vs_short": 0.5,
+            "vs_deep": 0.5,
+            "vs_break": 2.0
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "desc": "Stay on his hip and copy every move. Steady against everything, best against a breaking route."
+        }
+      ]
+    },
+    "cb_gamble": {
+      "position": "CB",
+      "handler": "matchup",
+      "head": "Risk",
+      "default": "disciplined",
+      "options": [
+        {
+          "key": "disciplined",
+          "label": "Disciplined",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Play it straight. No risk, no edge."
+        },
+        {
+          "key": "gamble",
+          "label": "Gamble for the ball",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "fx": {
+            "int": 0.06,
+            "exp": 1.5,
+            "pi": 0.15,
+            "comp": 0.0
+          },
+          "desc": "Go for the pick. Much better interception odds when it is thrown your way, but big plays and pass-interference flags are more likely (a flag is about a 15% chance when the pass is incomplete)."
+        },
+        {
+          "key": "safe",
+          "label": "Play safe",
+          "bonus": {
+            "base": -0.5
+          },
+          "hold": 1.0,
+          "stamina": 0.9,
+          "fx": {
+            "int": -0.02,
+            "exp": 0.6,
+            "comp": 0.02
+          },
+          "desc": "Keep everything in front of you. Far fewer big plays allowed, but fewer breakups too."
+        }
+      ]
+    },
+    "cb_support": {
+      "position": "CB",
+      "handler": "matchup",
+      "head": "Run support vs {style}",
+      "default": "standard",
+      "options": [
+        {
+          "key": "standard",
+          "label": "Fight the block",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Take on the receiver and keep leverage. No risk, no edge."
+        },
+        {
+          "key": "spill",
+          "label": "Spill it inside",
+          "bonus": {
+            "base": 1.0
+          },
+          "hold": 1.0,
+          "stamina": 1.05,
+          "fx": {
+            "mean": 0.1,
+            "sd": 1.1
+          },
+          "desc": "Force the run back to the pursuit. A small edge, but a loose edge can leak a big one."
+        },
+        {
+          "key": "contain",
+          "label": "Contain the edge",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "fx": {
+            "mean": -0.1,
+            "sd": 0.8
+          },
+          "desc": "Keep the run from getting outside. Low variance."
+        },
+        {
+          "key": "shed",
+          "label": "Shed and tackle",
+          "bonus": {
+            "base": -0.5,
+            "vs_fast": 1.0
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "fx": {
+            "mean": -0.25,
+            "sd": 1.2
+          },
+          "desc": "Get off the block and hit the runner. Tackles for loss if you win; the run is wide open if not."
+        }
+      ]
+    },
+    "s_key": {
+      "position": "S",
+      "handler": "read_matchup",
+      "head": "Your key",
+      "read": "s_key",
+      "default": "standard",
+      "options": [
+        {
+          "key": "standard",
+          "label": "Play your keys",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Stay balanced and read the quarterback's eyes. No risk, no edge."
+        },
+        {
+          "key": "break_early",
+          "label": "Break early on the ball",
+          "bonus": {
+            "base": 0.0,
+            "vs_run": 3.5,
+            "vs_pass": 1.0,
+            "vs_play_action": -3.5
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "fx": {
+            "int": 0.02
+          },
+          "desc": "Trigger fast. Great against the run and quick throws; a play-action fake sends you the wrong way."
+        },
+        {
+          "key": "stay_deep",
+          "label": "Stay deep",
+          "bonus": {
+            "base": 0.0,
+            "vs_run": -3.0,
+            "vs_pass": 3.0,
+            "vs_play_action": 3.5
+          },
+          "hold": 1.0,
+          "stamina": 0.95,
+          "desc": "Keep everything in front of you. Best against deep throws and play-action; a run gets a head start."
+        },
+        {
+          "key": "rotate",
+          "label": "Rotate to the strong side",
+          "bonus": {
+            "base": 0.0,
+            "vs_run": 1.5,
+            "vs_pass": 1.5,
+            "vs_play_action": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.05,
+          "desc": "Shade toward the strength of the formation. A small, steady edge on most plays."
+        }
+      ]
+    },
+    "s_help": {
+      "position": "S",
+      "handler": "matchup",
+      "head": "Your help role",
+      "default": "middle",
+      "options": [
+        {
+          "key": "middle",
+          "label": "Play the middle",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Stay deep and central. No risk, no edge."
+        },
+        {
+          "key": "bracket",
+          "label": "Bracket the top receiver",
+          "bonus": {
+            "base": 1.0
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "fx": {
+            "exp": 0.75,
+            "comp": -0.05
+          },
+          "desc": "Help the corner over the top. A better chance to win the help rep, and when you do the throw to that receiver is much harder to complete and the deep ball far less dangerous."
+        },
+        {
+          "key": "rob",
+          "label": "Rob the intermediate",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "fx": {
+            "int": 0.05,
+            "exp": 1.2
+          },
+          "desc": "Sit on the in-breaking routes and jump them: more interceptions, but a ball over your head is a big play."
+        }
+      ]
+    },
+    "s_run": {
+      "position": "S",
+      "handler": "matchup",
+      "head": "Run support",
+      "default": "leverage",
+      "options": [
+        {
+          "key": "leverage",
+          "label": "Keep leverage",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "fx": {
+            "mean": -0.05,
+            "sd": 0.8
+          },
+          "desc": "Play outside-in and keep the runner in front of you. Low variance."
+        },
+        {
+          "key": "fill",
+          "label": "Fill fast",
+          "bonus": {
+            "base": 1.5
+          },
+          "hold": 1.0,
+          "stamina": 1.1,
+          "fx": {
+            "mean": -0.3,
+            "sd": 1.25
+          },
+          "desc": "Fly into the alley. A real edge to stop the run for a loss, but a missed fill leaves a big run behind you."
+        }
+      ]
+    },
+    "s_tackle": {
+      "position": "S",
+      "handler": "matchup",
+      "head": "Tackle",
+      "default": "standard",
+      "options": [
+        {
+          "key": "standard",
+          "label": "Form tackle",
+          "bonus": {
+            "base": 0.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "desc": "Sound technique. No risk, no edge."
+        },
+        {
+          "key": "secure",
+          "label": "Secure tackle",
+          "bonus": {
+            "base": 2.0
+          },
+          "hold": 1.0,
+          "stamina": 1.0,
+          "fx": {
+            "fumble": -0.01
+          },
+          "desc": "Wrap up and bring him down. Far fewer missed tackles, no chance of a strip."
+        },
+        {
+          "key": "shot",
+          "label": "Take a shot",
+          "bonus": {
+            "base": -1.5
+          },
+          "hold": 1.0,
+          "stamina": 1.15,
+          "fx": {
+            "fumble": 0.03
+          },
+          "desc": "Lay the big hit and go for the ball: a real chance to force a fumble, but a missed tackle is more likely."
+        }
+      ]
+    }
+  },
+  "reads": {
+    "coverage_look": {
+      "truth": "def_coverage",
+      "stat": [
+        "route_man",
+        "route_zone"
+      ],
+      "accuracy": {
+        "base": 0.4,
+        "slope": 0.55,
+        "min": 0.4,
+        "max": 0.92
+      },
+      "handler": "read_matchup",
+      "default_option": "sit",
+      "intro": "Your read of the coverage",
+      "hints": {
+        "zone": "Defenders are settling into space with their eyes on the quarterback: zone coverage.",
+        "man": "A defender is mirroring your stem with his hips turned: man coverage."
+      },
+      "matrix": {
+        "zone": {
+          "sit": 4,
+          "separate": -2,
+          "chip": 0
+        },
+        "man": {
+          "sit": -2,
+          "separate": 4,
+          "chip": 0
+        }
+      }
+    },
+    "defense_look": {
+      "truth": "def_call",
+      "stat": "awareness",
+      "accuracy": {
+        "base": 0.35,
+        "slope": 0.6,
+        "min": 0.35,
+        "max": 0.95
+      },
+      "handler": "protection_call",
+      "default_option": "slide",
+      "intro": "Your read of the defense",
+      "hints": {
+        "cover3": "Four rushers, three deep: a standard zone shell.",
+        "cover2": "Four rushers, two safeties deep: a zone shell.",
+        "cover1_man": "Four rushers, one safety deep, corners pressed in man.",
+        "zone_blitz": "A linebacker is creeping toward the edge: zone-blitz look.",
+        "cover0_blitz": "Nobody deep, everyone creeping to the line: all-out blitz look.",
+        "stack_box": "Eight men in the box, one safety deep, man across the board.",
+        "cover3_cloud": "Three deep with the corners squatting low on the flats: a cloud shell.",
+        "cover3_buzz": "A safety is walking down into the hook area: a buzz look.",
+        "cover4": "Four deep, the safeties right over the receivers: quarters.",
+        "tampa2": "Two safeties deep and the Mike backing off the line: Tampa 2.",
+        "cover2_man": "Two safeties deep over man coverage underneath: 2-man.",
+        "cover6": "A different shell on each side of the field: Cover 6.",
+        "cb_blitz": "A corner is creeping up to the line: corner-blitz look.",
+        "safety_blitz": "A safety is walking down into the box: safety-blitz look.",
+        "fs_blitz": "The free safety is walking up out of the deep middle: nobody left deep.",
+        "a_gap_blitz": "The Mike is creeping into the A-gap: blitz look.",
+        "double_a_gap": "Both inside linebackers are in the A-gaps: an all-out look.",
+        "edge_blitz": "An outside linebacker is creeping off the edge: edge-blitz look.",
+        "creeper": "Men crowd the line but most of them will drop: simulated pressure, only four rush.",
+        "sim_pressure": "Four rush, but from different spots: a lineman will drop and a linebacker comes.",
+        "drop_eight": "Only three rush and eight drop into coverage: a lot of bodies, not much pressure.",
+        "cover3_rotate": "Two safeties deep that will rotate down after the snap: a cover 3 disguise."
+      },
+      "matrix": {
+        "cover3": {
+          "slide": 3,
+          "man": 0,
+          "max": 1
+        },
+        "cover2": {
+          "slide": 3,
+          "man": 0,
+          "max": 1
+        },
+        "cover1_man": {
+          "slide": 1,
+          "man": 3,
+          "max": 1
+        },
+        "zone_blitz": {
+          "slide": 0,
+          "man": 1,
+          "max": 4
+        },
+        "cover0_blitz": {
+          "slide": -2,
+          "man": 2,
+          "max": 5
+        },
+        "stack_box": {
+          "slide": 1,
+          "man": 3,
+          "max": 1
+        },
+        "cover3_cloud": {
+          "slide": 3,
+          "man": 0,
+          "max": 1
+        },
+        "cover3_buzz": {
+          "slide": 3,
+          "man": 0,
+          "max": 1
+        },
+        "cover4": {
+          "slide": 3,
+          "man": 0,
+          "max": 1
+        },
+        "tampa2": {
+          "slide": 3,
+          "man": 0,
+          "max": 1
+        },
+        "cover2_man": {
+          "slide": 1,
+          "man": 3,
+          "max": 1
+        },
+        "cover6": {
+          "slide": 3,
+          "man": 0,
+          "max": 1
+        },
+        "cb_blitz": {
+          "slide": 0,
+          "man": 1,
+          "max": 4
+        },
+        "safety_blitz": {
+          "slide": 0,
+          "man": 1,
+          "max": 4
+        },
+        "fs_blitz": {
+          "slide": -1,
+          "man": 2,
+          "max": 4
+        },
+        "a_gap_blitz": {
+          "slide": 0,
+          "man": 1,
+          "max": 4
+        },
+        "double_a_gap": {
+          "slide": -2,
+          "man": 2,
+          "max": 5
+        },
+        "edge_blitz": {
+          "slide": 0,
+          "man": 1,
+          "max": 4
+        },
+        "creeper": {
+          "slide": 3,
+          "man": 0,
+          "max": -1
+        },
+        "sim_pressure": {
+          "slide": 1,
+          "man": 2,
+          "max": 2
+        },
+        "drop_eight": {
+          "slide": 3,
+          "man": 0,
+          "max": -2
+        },
+        "cover3_rotate": {
+          "slide": 3,
+          "man": 0,
+          "max": 1
+        }
+      }
+    },
+    "wr_coverage_look": {
+      "truth": "def_coverage",
+      "stat": [
+        "route_man",
+        "route_zone"
+      ],
+      "accuracy": {
+        "base": 0.4,
+        "slope": 0.55,
+        "min": 0.4,
+        "max": 0.92
+      },
+      "handler": "read_matchup",
+      "default_option": "vertical",
+      "intro": "Your read of the coverage",
+      "hints": {
+        "zone": "Defenders are dropping into space and the corner is playing off: zone coverage.",
+        "man": "The corner is locked on you, shadowing your every step: man coverage."
+      },
+      "matrix": {
+        "zone": {
+          "vertical": 1.5,
+          "break_early": -2,
+          "sit": 4
+        },
+        "man": {
+          "vertical": 1.5,
+          "break_early": 4,
+          "sit": -2
+        }
+      }
+    },
+    "front_look": {
+      "truth": "def_call",
+      "stat": "vision",
+      "accuracy": {
+        "base": 0.35,
+        "slope": 0.6,
+        "min": 0.35,
+        "max": 0.95
+      },
+      "handler": "read_matchup",
+      "default_option": "standard",
+      "intro": "Your read of the front",
+      "hints": {
+        "cover3": "Seven in the box, one deep safety behind: a light box with room to run.",
+        "cover2": "Two safeties deep and a soft, light box: room to run inside.",
+        "cover1_man": "Man across the board, a lone safety deep: linebackers are chasing receivers.",
+        "zone_blitz": "A linebacker is creeping toward the edge: expect penetration on the play side.",
+        "cover0_blitz": "Nobody deep, everybody near the line: a full-on blitz is coming behind the line.",
+        "stack_box": "Eight men in the box: a bear front, nowhere to bounce.",
+        "cover3_cloud": "Three deep with the corners squatting low on the flats: a cloud shell.",
+        "cover3_buzz": "A safety is walking down into the hook area: a buzz look.",
+        "cover4": "Four deep, the safeties right over the receivers: quarters.",
+        "tampa2": "Two safeties deep and the Mike backing off the line: Tampa 2.",
+        "cover2_man": "Two safeties deep over man coverage underneath: 2-man.",
+        "cover6": "A different shell on each side of the field: Cover 6.",
+        "cb_blitz": "A corner is creeping up to the line: corner-blitz look.",
+        "safety_blitz": "A safety is walking down into the box: safety-blitz look.",
+        "fs_blitz": "The free safety is walking up out of the deep middle: nobody left deep.",
+        "a_gap_blitz": "The Mike is creeping into the A-gap: blitz look.",
+        "double_a_gap": "Both inside linebackers are in the A-gaps: an all-out look.",
+        "edge_blitz": "An outside linebacker is creeping off the edge: edge-blitz look.",
+        "creeper": "Men crowd the line but most of them will drop: simulated pressure, only four rush.",
+        "sim_pressure": "Four rush, but from different spots: a lineman will drop and a linebacker comes.",
+        "drop_eight": "Only three rush and eight drop into coverage: a lot of bodies, not much pressure.",
+        "cover3_rotate": "Two safeties deep that will rotate down after the snap: a cover 3 disguise."
+      },
+      "matrix": {
+        "cover3": {
+          "standard": 0,
+          "press": 1,
+          "bounce": 2,
+          "cutback": 0,
+          "downhill": 3
+        },
+        "cover2": {
+          "standard": 0,
+          "press": 1,
+          "bounce": 3,
+          "cutback": 0,
+          "downhill": 2
+        },
+        "cover1_man": {
+          "standard": 0,
+          "press": 1,
+          "bounce": 1,
+          "cutback": 3,
+          "downhill": 1
+        },
+        "zone_blitz": {
+          "standard": 0,
+          "press": -1,
+          "bounce": 1,
+          "cutback": 3,
+          "downhill": -2
+        },
+        "cover0_blitz": {
+          "standard": 0,
+          "press": -2,
+          "bounce": 3,
+          "cutback": 2,
+          "downhill": -3
+        },
+        "stack_box": {
+          "standard": 0,
+          "press": 2,
+          "bounce": -4,
+          "cutback": 0,
+          "downhill": -1
+        },
+        "cover3_cloud": {
+          "standard": 0,
+          "press": 1,
+          "bounce": 2,
+          "cutback": 0,
+          "downhill": 3
+        },
+        "cover3_buzz": {
+          "standard": 0,
+          "press": 1,
+          "bounce": 2,
+          "cutback": 0,
+          "downhill": 3
+        },
+        "cover4": {
+          "standard": 0,
+          "press": 1,
+          "bounce": 2,
+          "cutback": 0,
+          "downhill": 3
+        },
+        "tampa2": {
+          "standard": 0,
+          "press": 1,
+          "bounce": 3,
+          "cutback": 0,
+          "downhill": 2
+        },
+        "cover2_man": {
+          "standard": 0,
+          "press": 1,
+          "bounce": 1,
+          "cutback": 3,
+          "downhill": 1
+        },
+        "cover6": {
+          "standard": 0,
+          "press": 1,
+          "bounce": 3,
+          "cutback": 0,
+          "downhill": 2
+        },
+        "cb_blitz": {
+          "standard": 0,
+          "press": -1,
+          "bounce": 1,
+          "cutback": 3,
+          "downhill": -2
+        },
+        "safety_blitz": {
+          "standard": 0,
+          "press": -1,
+          "bounce": 1,
+          "cutback": 3,
+          "downhill": -2
+        },
+        "fs_blitz": {
+          "standard": 0,
+          "press": -2,
+          "bounce": 3,
+          "cutback": 2,
+          "downhill": -3
+        },
+        "a_gap_blitz": {
+          "standard": 0,
+          "press": -1,
+          "bounce": 1,
+          "cutback": 3,
+          "downhill": -2
+        },
+        "double_a_gap": {
+          "standard": 0,
+          "press": -2,
+          "bounce": 3,
+          "cutback": 2,
+          "downhill": -3
+        },
+        "edge_blitz": {
+          "standard": 0,
+          "press": -1,
+          "bounce": 1,
+          "cutback": 3,
+          "downhill": -2
+        },
+        "creeper": {
+          "standard": 0,
+          "press": 1,
+          "bounce": 2,
+          "cutback": 0,
+          "downhill": 3
+        },
+        "sim_pressure": {
+          "standard": 0,
+          "press": -1,
+          "bounce": 1,
+          "cutback": 3,
+          "downhill": -2
+        },
+        "drop_eight": {
+          "standard": 0,
+          "press": 1,
+          "bounce": 2,
+          "cutback": 0,
+          "downhill": 3
+        },
+        "cover3_rotate": {
+          "standard": 0,
+          "press": 1,
+          "bounce": 2,
+          "cutback": 0,
+          "downhill": 3
+        }
+      }
+    },
+    "rb_coverage_look": {
+      "truth": "def_coverage",
+      "stat": [
+        "vision",
+        "hands"
+      ],
+      "accuracy": {
+        "base": 0.4,
+        "slope": 0.55,
+        "min": 0.4,
+        "max": 0.92
+      },
+      "handler": "read_matchup",
+      "default_option": "vertical",
+      "intro": "Your read of the coverage",
+      "hints": {
+        "zone": "Defenders are dropping into space with eyes on the quarterback: zone coverage.",
+        "man": "A linebacker has locked onto you, shadowing your every move: man coverage."
+      },
+      "matrix": {
+        "zone": {
+          "vertical": 1.5,
+          "separate": -2,
+          "settle": 4
+        },
+        "man": {
+          "vertical": 1.5,
+          "separate": 4,
+          "settle": -2
+        }
+      }
+    },
+    "snap_look": {
+      "truth": "play_type",
+      "stat": "awareness",
+      "accuracy": {
+        "base": 0.4,
+        "slope": 0.55,
+        "min": 0.4,
+        "max": 0.93
+      },
+      "handler": "read_matchup",
+      "default_option": "react",
+      "intro": "Your read of the offense",
+      "hints": {
+        "run": "The linemen fire out low and the weight is forward in their stances: a run look.",
+        "pass": "They are sitting back on their heels with light hands: a pass set."
+      },
+      "matrix": {
+        "run": {
+          "react": 0,
+          "jump": 1.0,
+          "delay": 2.5
+        },
+        "pass": {
+          "react": 0,
+          "jump": 3.5,
+          "delay": -2.5
+        }
+      }
+    },
+    "lb_key": {
+      "truth": "play_kind",
+      "stat": "awareness",
+      "accuracy": {
+        "base": 0.38,
+        "slope": 0.55,
+        "min": 0.38,
+        "max": 0.93
+      },
+      "handler": "read_matchup",
+      "default_option": "standard",
+      "intro": "Your read of the play",
+      "hints": {
+        "run": "The guards fire out low and the back takes the handoff: a run is coming.",
+        "pass": "The line is pass-setting and the quarterback is dropping back: a straight dropback pass.",
+        "play_action": "The guards fire out like a run, then the quarterback turns his back: play-action."
+      },
+      "matrix": {
+        "run": {
+          "standard": 0,
+          "attack": 4,
+          "scrape": 2.5,
+          "drop": -2
+        },
+        "pass": {
+          "standard": 0,
+          "attack": -2.5,
+          "scrape": 0.5,
+          "drop": 3
+        },
+        "play_action": {
+          "standard": 0,
+          "attack": -4.5,
+          "scrape": -1.5,
+          "drop": 3.5
+        }
+      }
+    },
+    "route_look": {
+      "truth": "route_family",
+      "stat": "awareness",
+      "accuracy": {
+        "base": 0.38,
+        "slope": 0.55,
+        "min": 0.38,
+        "max": 0.93
+      },
+      "handler": "read_matchup",
+      "default_option": "standard",
+      "intro": "Your read of his route",
+      "hints": {
+        "short": "He is splitting tight and dropping his weight: a quick, short route.",
+        "deep": "He is stacked and exploding up the field: a vertical route.",
+        "break": "He is driving hard at you to sell a vertical, then looking inside or out: a breaking route."
+      },
+      "matrix": {
+        "short": {
+          "standard": 0,
+          "jump": 4,
+          "over_top": -2,
+          "mirror": 0.5
+        },
+        "deep": {
+          "standard": 0,
+          "jump": -4,
+          "over_top": 4,
+          "mirror": 0.5
+        },
+        "break": {
+          "standard": 0,
+          "jump": 0.5,
+          "over_top": 1,
+          "mirror": 2
+        }
+      }
+    },
+    "s_key": {
+      "truth": "play_kind",
+      "stat": "awareness",
+      "accuracy": {
+        "base": 0.38,
+        "slope": 0.55,
+        "min": 0.38,
+        "max": 0.93
+      },
+      "handler": "read_matchup",
+      "default_option": "standard",
+      "intro": "Your read of the offense",
+      "hints": {
+        "run": "The linemen fire out and the quarterback is turning to hand off: a run.",
+        "pass": "The quarterback is dropping back with his eyes up: a straight dropback pass.",
+        "play_action": "The linemen fire out like a run, then the quarterback turns his back to you: play-action."
+      },
+      "matrix": {
+        "run": {
+          "standard": 0,
+          "break_early": 3.5,
+          "stay_deep": -3,
+          "rotate": 1.5
+        },
+        "pass": {
+          "standard": 0,
+          "break_early": 1,
+          "stay_deep": 3,
+          "rotate": 1.5
+        },
+        "play_action": {
+          "standard": 0,
+          "break_early": -3.5,
+          "stay_deep": 3.5,
+          "rotate": 0
+        }
+      }
+    }
+  }
+}

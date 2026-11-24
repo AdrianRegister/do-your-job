@@ -1,0 +1,5701 @@
+{
+  "_note": "Small starter playbook modelled on the most common NFL concepts (inside zone, power/gap, quick game, intermediate dropback, play-action shot, screen vs. Cover 3 / Cover 2 / Cover 1 / zone blitz / Cover 0 / 8-man box). 'sit' = coordinator call weights by distance class. 'edge' on a matchup kind is a flat rating advantage for the offense (e.g. pass protection wins most reps in the NFL).",
+  "rules": {
+    "_note": "check_down: when no read is open the QB may dump it to the best non-read receiver who won his route rep. wr_block: yards a WR block adds to a run (won) or costs (lost).",
+    "check_down": {
+      "enabled": true,
+      "p": 0.3,
+      "depth": 2
+    },
+    "wr_block": {
+      "won": 0.25,
+      "lost": -0.2
+    },
+    "decoy_routes": {
+      "_note": "Routes non-read receivers run (animation only). Picked at random per snap; depth from route_depth.",
+      "WR1": [
+        "go",
+        "post",
+        "out",
+        "slant",
+        "curl"
+      ],
+      "WR2": [
+        "dig",
+        "seam",
+        "out",
+        "post",
+        "slant"
+      ],
+      "WR3": [
+        "curl",
+        "wheel",
+        "dig",
+        "out",
+        "slant"
+      ],
+      "TE": [
+        "seam",
+        "drag",
+        "out",
+        "dig",
+        "flat"
+      ],
+      "RB": [
+        "flat",
+        "wheel",
+        "drag",
+        "flat"
+      ]
+    },
+    "route_depth": {
+      "go": 16,
+      "post": 14,
+      "out": 9,
+      "slant": 6,
+      "curl": 8,
+      "dig": 11,
+      "seam": 13,
+      "sail": 12,
+      "wheel": 14,
+      "drag": 5,
+      "flat": 3,
+      "corner": 15,
+      "fade": 18,
+      "spot": 6,
+      "stick": 5,
+      "texas": 7,
+      "swing": 3,
+      "whip": 7,
+      "shallow": 5,
+      "choice": 8
+    },
+    "pass_comp_shift": -0.05,
+    "_pass_comp_shift": "League calibration: added to every completion probability (the old calibration leaned on a screen share of ~15% of snaps; screens complete ~50%).",
+    "sack_shift": -0.022,
+    "_sack_shift": "League calibration: added to the sack probability once a rusher has beaten his man (fewer screens in the call mix means more sacks per dropback).",
+    "open_find_scale": 0.7,
+    "pass_yards_scale": 0.92,
+    "_pass_yards_scale": "League calibration: multiplies air yards + yards after the catch on completions (screens exempt). The wider pass playbook has more medium-depth reads than the original seven concepts."
+  },
+  "matchup_kinds": {
+    "run_block_zone": {
+      "label": "Zone run block",
+      "edge": 7,
+      "off": {
+        "zone_block": 0.45,
+        "run_block": 0.25,
+        "strength": 0.15,
+        "awareness": 0.15
+      },
+      "def": {
+        "block_shed": 0.4,
+        "run_defense": 0.35,
+        "strength": 0.25
+      }
+    },
+    "run_block_gap": {
+      "label": "Gap run block",
+      "edge": 7,
+      "off": {
+        "gap_block": 0.45,
+        "run_block": 0.25,
+        "strength": 0.3
+      },
+      "def": {
+        "block_shed": 0.35,
+        "run_defense": 0.35,
+        "strength": 0.3
+      }
+    },
+    "te_run_block": {
+      "label": "TE run block",
+      "edge": 4,
+      "off": {
+        "run_block": 0.8,
+        "speed": 0.2
+      },
+      "def": {
+        "block_shed": 0.4,
+        "run_defense": 0.35,
+        "strength": 0.25
+      }
+    },
+    "pass_block": {
+      "label": "Pass protection",
+      "edge": 32.5,
+      "off": {
+        "pass_block": 0.6,
+        "strength": 0.15,
+        "awareness": 0.15,
+        "speed": 0.1
+      },
+      "def": {
+        "pass_rush": 0.6,
+        "speed": 0.15,
+        "strength": 0.15,
+        "awareness": 0.1
+      },
+      "max_p": 0.97
+    },
+    "rb_pass_block": {
+      "label": "RB pickup",
+      "edge": 26,
+      "off": {
+        "pass_block": 0.7,
+        "power": 0.3
+      },
+      "def": {
+        "pass_rush": 0.6,
+        "strength": 0.2,
+        "speed": 0.2
+      }
+    },
+    "te_pass_block": {
+      "label": "TE pickup",
+      "edge": 26,
+      "off": {
+        "pass_block": 0.8,
+        "speed": 0.2
+      },
+      "def": {
+        "pass_rush": 0.6,
+        "strength": 0.2,
+        "speed": 0.2
+      }
+    },
+    "qb_escape": {
+      "label": "QB vs unblocked rusher",
+      "edge": 8,
+      "off": {
+        "mobility": 0.5,
+        "processing": 0.5
+      },
+      "def": {
+        "pass_rush": 0.6,
+        "speed": 0.4
+      }
+    },
+    "screen_block": {
+      "label": "Screen block in space",
+      "edge": 2,
+      "off": {
+        "run_block": 0.3,
+        "speed": 0.4,
+        "awareness": 0.3
+      },
+      "def": {
+        "run_defense": 0.3,
+        "speed": 0.4,
+        "awareness": 0.3
+      }
+    },
+    "route_zone": {
+      "label": "Route vs zone",
+      "edge": 0,
+      "off": {
+        "route_zone": 0.5,
+        "hands": 0.2,
+        "speed": 0.15,
+        "elusiveness": 0.15
+      },
+      "def": {
+        "zone_coverage": 0.55,
+        "awareness": 0.2,
+        "speed": 0.15,
+        "ball_skills": 0.1
+      }
+    },
+    "route_man": {
+      "label": "Route vs man",
+      "edge": 0,
+      "off": {
+        "route_man": 0.5,
+        "speed": 0.25,
+        "hands": 0.1,
+        "elusiveness": 0.15
+      },
+      "def": {
+        "man_coverage": 0.55,
+        "speed": 0.3,
+        "awareness": 0.15
+      }
+    },
+    "rb_run": {
+      "label": "Ball carrier vs tackler",
+      "edge": 0,
+      "off": {
+        "vision": 0.35,
+        "elusiveness": 0.3,
+        "power": 0.2,
+        "speed": 0.15
+      },
+      "def": {
+        "tackling": 0.5,
+        "speed": 0.2,
+        "run_defense": 0.3
+      },
+      "max_p": 0.78
+    },
+    "yac": {
+      "label": "Yards after catch",
+      "edge": 0,
+      "off": {
+        "elusiveness": 0.5,
+        "speed": 0.3,
+        "hands": 0.2
+      },
+      "def": {
+        "tackling": 0.6,
+        "speed": 0.3,
+        "awareness": 0.1
+      }
+    },
+    "wr_block": {
+      "label": "WR block",
+      "edge": 0,
+      "off": {
+        "blocking": 0.8,
+        "speed": 0.2
+      },
+      "def": {
+        "run_defense": 0.4,
+        "tackling": 0.3,
+        "awareness": 0.3
+      },
+      "yards": {
+        "won": 0.25,
+        "lost": -0.2
+      }
+    },
+    "te2_block": {
+      "label": "TE2 run block",
+      "edge": 4,
+      "off": {
+        "run_block": 0.8,
+        "speed": 0.2
+      },
+      "def": {
+        "block_shed": 0.4,
+        "run_defense": 0.35,
+        "strength": 0.25
+      },
+      "yards": {
+        "won": 0.5,
+        "lost": -0.3
+      }
+    },
+    "fb_lead_block": {
+      "label": "FB lead block",
+      "edge": 3,
+      "off": {
+        "run_block": 0.6,
+        "power": 0.3,
+        "speed": 0.1
+      },
+      "def": {
+        "block_shed": 0.35,
+        "run_defense": 0.35,
+        "tackling": 0.3
+      },
+      "yards": {
+        "won": 0.7,
+        "lost": -0.4
+      }
+    },
+    "wr_carry": {
+      "label": "Ball carrier vs tackler",
+      "edge": 0,
+      "off": {
+        "speed": 0.4,
+        "elusiveness": 0.4,
+        "hands": 0.2
+      },
+      "def": {
+        "tackling": 0.5,
+        "speed": 0.2,
+        "run_defense": 0.3
+      },
+      "max_p": 0.78
+    },
+    "rb_lead_block": {
+      "label": "RB lead block",
+      "edge": 0,
+      "off": {
+        "power": 0.5,
+        "pass_block": 0.3,
+        "speed": 0.2
+      },
+      "def": {
+        "block_shed": 0.35,
+        "run_defense": 0.35,
+        "tackling": 0.3
+      },
+      "yards": {
+        "won": 0.4,
+        "lost": -0.3
+      }
+    },
+    "dl_pursuit": {
+      "label": "Pursuit",
+      "edge": 0,
+      "off": {
+        "speed": 0.4,
+        "elusiveness": 0.3,
+        "vision": 0.3
+      },
+      "def": {
+        "speed": 0.4,
+        "tackling": 0.3,
+        "run_defense": 0.3
+      }
+    },
+    "dl_free_rush": {
+      "label": "Free rush at the QB",
+      "edge": 0,
+      "off": {
+        "mobility": 0.7,
+        "processing": 0.3
+      },
+      "def": {
+        "pass_rush": 0.6,
+        "speed": 0.25,
+        "strength": 0.15
+      }
+    },
+    "s_deep_help": {
+      "label": "Deep help over the top",
+      "edge": 0,
+      "off": {
+        "speed": 0.4,
+        "route_zone": 0.3,
+        "hands": 0.3
+      },
+      "def": {
+        "zone_coverage": 0.4,
+        "speed": 0.3,
+        "awareness": 0.3
+      }
+    },
+    "qb_run": {
+      "label": "Quarterback vs tackler",
+      "edge": 0,
+      "off": {
+        "mobility": 0.6,
+        "power": 0.25,
+        "processing": 0.15
+      },
+      "def": {
+        "tackling": 0.5,
+        "speed": 0.2,
+        "run_defense": 0.3
+      },
+      "max_p": 0.75
+    }
+  },
+  "offense": {
+    "inside_zone": {
+      "name": "Inside Zone",
+      "type": "run",
+      "description": "RB reads the first-level blocks and presses the A/B gaps.",
+      "sit": {
+        "short": 2.219,
+        "medium": 1.589,
+        "long": 1.095
+      },
+      "run": {
+        "mean": 2.25,
+        "sd": 2.6
+      },
+      "blocking": {
+        "LT": {
+          "kind": "run_block_zone",
+          "text": "Zone step playside and wash the edge defender past the hole."
+        },
+        "LG": {
+          "kind": "run_block_zone",
+          "bonus": 4,
+          "text": "Combo with the center on the tackle, then climb to the linebacker."
+        },
+        "C": {
+          "kind": "run_block_zone",
+          "bonus": 4,
+          "text": "Combo with the guard, then climb to the Mike."
+        },
+        "RG": {
+          "kind": "run_block_zone",
+          "text": "Zone step. Reach the defender over you and seal the backside."
+        },
+        "RT": {
+          "kind": "run_block_zone",
+          "text": "Zone step. Cut off the backside end."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Down block on the edge."
+        }
+      },
+      "personnel": [
+        "11",
+        "12",
+        "13",
+        "21",
+        "22"
+      ],
+      "tags": [
+        "run",
+        "inside",
+        "zone_run"
+      ],
+      "formations": [
+        "ace",
+        "under",
+        "pistol",
+        "doubles",
+        "i_form",
+        "double_tight"
+      ]
+    },
+    "power": {
+      "name": "Power (Gap)",
+      "type": "run",
+      "description": "Down blocks up front, a guard pulls to kick out the edge, RB follows.",
+      "sit": {
+        "short": 1.627,
+        "medium": 0.971,
+        "long": 0.595
+      },
+      "run": {
+        "mean": 2.1,
+        "sd": 3
+      },
+      "blocking": {
+        "LT": {
+          "kind": "run_block_gap",
+          "text": "Gap scheme: down block the first defender inside."
+        },
+        "LG": {
+          "kind": "run_block_gap",
+          "target": "second",
+          "bonus": 3,
+          "text": "PULL across the formation and kick out / lead through the hole on the linebacker."
+        },
+        "C": {
+          "kind": "run_block_gap",
+          "text": "Down block back on the playside tackle."
+        },
+        "RG": {
+          "kind": "run_block_gap",
+          "text": "Down block the defender in your inside gap."
+        },
+        "RT": {
+          "kind": "run_block_gap",
+          "text": "Hinge and seal the backside rusher."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Down block on the end."
+        }
+      },
+      "personnel": [
+        "12",
+        "21",
+        "22",
+        "13",
+        "11"
+      ],
+      "tags": [
+        "run",
+        "inside",
+        "gap_run"
+      ],
+      "formations": [
+        "under",
+        "pistol",
+        "i_form",
+        "double_tight",
+        "ace"
+      ]
+    },
+    "quick_slants": {
+      "name": "Quick Slants",
+      "type": "pass",
+      "description": "Three-step drop. Ball is out in under two seconds.",
+      "sit": {
+        "short": 0.897,
+        "medium": 0.947,
+        "long": 0.691
+      },
+      "pass_pro_bonus": 9,
+      "sack_risk": -0.08,
+      "route_bonus": {
+        "zone": -3,
+        "man": 4
+      },
+      "ol_text": "Quick set with a short, firm base. The ball is out before the rush arrives.",
+      "reads": [
+        {
+          "slot": "WR1",
+          "depth": 6,
+          "class": "short",
+          "yac": 2,
+          "route": "slant"
+        },
+        {
+          "slot": "WR3",
+          "depth": 6,
+          "class": "short",
+          "yac": 2,
+          "route": "slant"
+        },
+        {
+          "slot": "RB",
+          "depth": 2,
+          "class": "short",
+          "yac": 2,
+          "route": "flat"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12"
+      ],
+      "tags": [
+        "pass",
+        "quick",
+        "short"
+      ],
+      "formations": [
+        "doubles",
+        "ace",
+        "trips_r",
+        "trips_l",
+        "empty_l",
+        "pistol"
+      ],
+      "decoys": {
+        "WR2": "slant",
+        "TE": "flat"
+      }
+    },
+    "dagger": {
+      "name": "Dagger (Intermediate)",
+      "type": "pass",
+      "description": "Five-step drop. Seam clears space for a dig route.",
+      "sit": {
+        "short": 0.428,
+        "medium": 0.994,
+        "long": 0.806
+      },
+      "pass_pro_bonus": 0,
+      "sack_risk": 0,
+      "route_bonus": {
+        "zone": 3,
+        "man": 0
+      },
+      "ol_text": "Full-speed pass set. Hold the pocket on a five-step drop.",
+      "reads": [
+        {
+          "slot": "TE",
+          "depth": 7,
+          "class": "medium",
+          "yac": 2,
+          "route": "seam"
+        },
+        {
+          "slot": "WR2",
+          "depth": 10,
+          "class": "medium",
+          "yac": 2,
+          "route": "dig"
+        },
+        {
+          "slot": "WR3",
+          "depth": 8,
+          "class": "medium",
+          "yac": 2,
+          "route": "out"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12",
+        "21"
+      ],
+      "tags": [
+        "pass",
+        "dropback",
+        "intermediate"
+      ],
+      "formations": [
+        "ace",
+        "doubles",
+        "trips_r",
+        "trips_l",
+        "under",
+        "pistol",
+        "empty_l"
+      ],
+      "decoys": {
+        "WR1": "go",
+        "RB": "flat"
+      }
+    },
+    "pa_deep": {
+      "name": "Play-Action Deep Shot",
+      "type": "pass",
+      "description": "Fake the inside zone, then launch it deep.",
+      "sit": {
+        "short": 0.204,
+        "medium": 0.474,
+        "long": 0.614
+      },
+      "pass_pro_bonus": -6,
+      "sack_risk": 0.06,
+      "def_penalty": 2,
+      "route_bonus": {
+        "zone": 2,
+        "man": 0
+      },
+      "ol_text": "Sell the run for a beat, then kick into a deep pass set. The pocket must hold longer.",
+      "reads": [
+        {
+          "slot": "WR2",
+          "depth": 15,
+          "class": "deep",
+          "yac": 1,
+          "route": "post"
+        },
+        {
+          "slot": "WR1",
+          "depth": 11,
+          "class": "deep",
+          "yac": 1,
+          "route": "sail"
+        },
+        {
+          "slot": "TE",
+          "depth": 5,
+          "class": "short",
+          "yac": 2,
+          "route": "drag"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12",
+        "21",
+        "22"
+      ],
+      "pa": true,
+      "tags": [
+        "pass",
+        "play_action",
+        "deep"
+      ],
+      "formations": [
+        "under",
+        "i_form",
+        "pistol",
+        "double_tight",
+        "ace"
+      ],
+      "decoys": {
+        "WR3": "go",
+        "RB": "flat"
+      }
+    },
+    "screen": {
+      "name": "RB Screen",
+      "type": "pass",
+      "screen": true,
+      "description": "Let the rush come, then dump it to the RB behind a wall of linemen.",
+      "sit": {
+        "short": 0.153,
+        "medium": 0.592,
+        "long": 0.768
+      },
+      "pass_pro_bonus": 0,
+      "sack_risk": 0,
+      "route_bonus": {
+        "zone": 0,
+        "man": 0
+      },
+      "blocking": {
+        "LT": {
+          "kind": "pass_block",
+          "text": "Sell the pass set, then let the rusher upfield."
+        },
+        "LG": {
+          "kind": "screen_block",
+          "target": "screen",
+          "text": "Release! Get out in front of the screen and block the first defender you find."
+        },
+        "C": {
+          "kind": "screen_block",
+          "target": "screen",
+          "text": "Release! Lead the screen downfield."
+        },
+        "RG": {
+          "kind": "screen_block",
+          "target": "screen",
+          "text": "Release! Seal the nearest linebacker."
+        },
+        "RT": {
+          "kind": "pass_block",
+          "text": "Sell the pass set, then let the rusher upfield."
+        }
+      },
+      "reads": [
+        {
+          "slot": "RB",
+          "depth": -2,
+          "class": "short",
+          "yac": 4,
+          "route": "flat"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12"
+      ],
+      "tags": [
+        "pass",
+        "screen"
+      ],
+      "formations": [
+        "ace",
+        "doubles",
+        "under",
+        "pistol",
+        "trips_r",
+        "trips_l"
+      ]
+    },
+    "outside_zone": {
+      "name": "Outside Zone",
+      "type": "run",
+      "description": "Everyone steps to the edge; the back presses the outside shoulder then cuts upfield.",
+      "sit": {
+        "short": 0.789,
+        "medium": 0.777,
+        "long": 0.541
+      },
+      "run": {
+        "mean": 2.3,
+        "sd": 2.9
+      },
+      "personnel": [
+        "11",
+        "12",
+        "21",
+        "22"
+      ],
+      "blocking": {
+        "LT": {
+          "kind": "run_block_zone",
+          "text": "Reach the edge defender and turn him out."
+        },
+        "LG": {
+          "kind": "run_block_zone",
+          "bonus": 2,
+          "text": "Zone step playside and climb to the linebacker."
+        },
+        "C": {
+          "kind": "run_block_zone",
+          "bonus": 2,
+          "text": "Reach the nose, then work to the second level."
+        },
+        "RG": {
+          "kind": "run_block_zone",
+          "text": "Zone step. Seal the backside."
+        },
+        "RT": {
+          "kind": "run_block_zone",
+          "text": "Cut off the backside pursuit."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Reach the edge defender."
+        }
+      },
+      "tags": [
+        "run",
+        "outside",
+        "zone_run"
+      ],
+      "formations": [
+        "under",
+        "ace",
+        "pistol",
+        "doubles",
+        "i_form",
+        "double_tight"
+      ]
+    },
+    "jet_sweep": {
+      "name": "Jet Sweep",
+      "type": "run",
+      "description": "A receiver motions across the formation and takes the handoff at full speed, turning the corner on the far edge.",
+      "sit": {
+        "short": 0.133,
+        "medium": 0.175,
+        "long": 0.122
+      },
+      "run": {
+        "mean": 3.2,
+        "sd": 4.0
+      },
+      "personnel": [
+        "11"
+      ],
+      "carry": {
+        "slot": "WR3",
+        "kind": "wr_carry",
+        "free": "CB_L",
+        "support": "S_F",
+        "edge": 9.0
+      },
+      "blocking": {
+        "LT": {
+          "kind": "run_block_zone",
+          "text": "Block down: wall off the interior."
+        },
+        "LG": {
+          "kind": "run_block_zone",
+          "text": "Pull / reach: seal the pursuit."
+        },
+        "C": {
+          "kind": "run_block_zone",
+          "text": "Cut off the backside linebacker."
+        },
+        "RG": {
+          "kind": "run_block_zone",
+          "text": "Reach the defender and wall the edge."
+        },
+        "RT": {
+          "kind": "run_block_zone",
+          "bonus": 2,
+          "text": "Reach the end and hold the edge."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Seal the edge defender."
+        }
+      },
+      "tags": [
+        "run",
+        "perimeter"
+      ],
+      "formations": [
+        "ace",
+        "doubles"
+      ]
+    },
+    "iso_fb": {
+      "name": "Iso (Fullback Lead)",
+      "type": "run",
+      "description": "Straight downhill: the fullback leads into the linebacker and the back follows him through the hole.",
+      "sit": {
+        "short": 0.888,
+        "medium": 0.318,
+        "long": 0.081
+      },
+      "run": {
+        "mean": 2.5,
+        "sd": 2.2
+      },
+      "personnel": [
+        "21",
+        "22",
+        "13"
+      ],
+      "blocking": {
+        "LT": {
+          "kind": "run_block_gap",
+          "text": "Down block the first defender inside."
+        },
+        "LG": {
+          "kind": "run_block_gap",
+          "bonus": 2,
+          "text": "Double the tackle with the center."
+        },
+        "C": {
+          "kind": "run_block_gap",
+          "bonus": 2,
+          "text": "Drive the nose then climb."
+        },
+        "RG": {
+          "kind": "run_block_gap",
+          "text": "Down block the inside gap."
+        },
+        "RT": {
+          "kind": "run_block_gap",
+          "text": "Hinge and seal the backside."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Down block on the end."
+        }
+      },
+      "tags": [
+        "run",
+        "inside",
+        "gap_run",
+        "heavy_run"
+      ],
+      "formations": [
+        "i_form",
+        "double_tight",
+        "ace"
+      ]
+    },
+    "stick": {
+      "name": "Stick (Quick)",
+      "type": "pass",
+      "description": "Three-step drop: the tight end sticks at five yards while the slot and back give the QB quick options.",
+      "sit": {
+        "short": 0.795,
+        "medium": 0.71,
+        "long": 0.403
+      },
+      "pass_pro_bonus": 8,
+      "sack_risk": -0.07,
+      "route_bonus": {
+        "zone": 0,
+        "man": 2
+      },
+      "ol_text": "Quick set. The ball is out in under two seconds.",
+      "personnel": [
+        "11",
+        "12"
+      ],
+      "reads": [
+        {
+          "slot": "TE",
+          "depth": 5,
+          "class": "short",
+          "yac": 3,
+          "route": "curl"
+        },
+        {
+          "slot": "WR3",
+          "depth": 6,
+          "class": "short",
+          "yac": 3,
+          "route": "slant"
+        },
+        {
+          "slot": "RB",
+          "depth": 2,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        }
+      ],
+      "tags": [
+        "pass",
+        "quick",
+        "short",
+        "hot"
+      ],
+      "formations": [
+        "trips_r",
+        "trips_l",
+        "ace",
+        "doubles",
+        "bunch_r"
+      ],
+      "decoys": {
+        "WR1": "go",
+        "WR2": "go"
+      }
+    },
+    "mesh": {
+      "name": "Mesh (Crossers)",
+      "type": "pass",
+      "description": "Two receivers cross at shallow depth to rub off man coverage; the QB reads from the first crosser.",
+      "sit": {
+        "short": 0.51,
+        "medium": 0.651,
+        "long": 0.432
+      },
+      "pass_pro_bonus": 4,
+      "sack_risk": -0.03,
+      "route_bonus": {
+        "zone": -3,
+        "man": 4
+      },
+      "ol_text": "Short drop. Hold the pocket for a quick throw.",
+      "personnel": [
+        "11",
+        "12"
+      ],
+      "reads": [
+        {
+          "slot": "WR3",
+          "depth": 6,
+          "class": "short",
+          "yac": 3,
+          "route": "drag"
+        },
+        {
+          "slot": "WR2",
+          "depth": 7,
+          "class": "short",
+          "yac": 3,
+          "route": "drag"
+        },
+        {
+          "slot": "RB",
+          "depth": 2,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        }
+      ],
+      "tags": [
+        "pass",
+        "short",
+        "crossers"
+      ],
+      "formations": [
+        "doubles",
+        "ace",
+        "trips_r",
+        "trips_l",
+        "bunch_r",
+        "empty_l"
+      ],
+      "decoys": {
+        "WR1": "go",
+        "TE": "seam"
+      }
+    },
+    "te_boot": {
+      "name": "Play-Action Boot",
+      "type": "pass",
+      "description": "Fake the run, roll out; the tight end works the sideline while the outside receiver digs.",
+      "sit": {
+        "short": 0.245,
+        "medium": 0.391,
+        "long": 0.346
+      },
+      "pass_pro_bonus": -3,
+      "sack_risk": 0.02,
+      "def_penalty": 1,
+      "route_bonus": {
+        "zone": 3,
+        "man": 0
+      },
+      "ol_text": "Sell the run, then slide protection toward the boot.",
+      "personnel": [
+        "12",
+        "21",
+        "22"
+      ],
+      "reads": [
+        {
+          "slot": "TE",
+          "depth": 9,
+          "class": "medium",
+          "yac": 3,
+          "route": "out"
+        },
+        {
+          "slot": "WR1",
+          "depth": 11,
+          "class": "medium",
+          "yac": 2,
+          "route": "dig"
+        },
+        {
+          "slot": "RB",
+          "depth": 2,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        }
+      ],
+      "pa": true,
+      "tags": [
+        "pass",
+        "play_action",
+        "bootleg",
+        "intermediate"
+      ],
+      "formations": [
+        "under",
+        "i_form",
+        "double_tight",
+        "ace"
+      ],
+      "decoys": {
+        "WR3": "post",
+        "WR2": "go"
+      }
+    },
+    "stretch": {
+      "name": "Stretch (Wide Zone)",
+      "type": "run",
+      "description": "Everyone stretches playside; the back presses the sideline, plants and cuts back upfield.",
+      "run": {
+        "mean": 2.2,
+        "sd": 3.4
+      },
+      "personnel": [
+        "11",
+        "12",
+        "21",
+        "22"
+      ],
+      "blocking": {
+        "LT": {
+          "kind": "run_block_zone",
+          "text": "Stretch: reach the edge defender and turn him out."
+        },
+        "LG": {
+          "kind": "run_block_zone",
+          "text": "Stretch step and climb to the linebacker.",
+          "bonus": 1
+        },
+        "C": {
+          "kind": "run_block_zone",
+          "text": "Reach the nose, then work to the second level.",
+          "bonus": 1
+        },
+        "RG": {
+          "kind": "run_block_zone",
+          "text": "Stretch step. Seal the backside."
+        },
+        "RT": {
+          "kind": "run_block_zone",
+          "text": "Cut off the backside pursuit."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Reach the edge defender and seal him."
+        }
+      },
+      "tags": [
+        "run",
+        "outside",
+        "zone_run",
+        "stretch"
+      ],
+      "formations": [
+        "ace",
+        "under",
+        "pistol",
+        "doubles",
+        "i_form",
+        "double_tight"
+      ],
+      "sit": {
+        "short": 0.789,
+        "medium": 0.777,
+        "long": 0.541
+      }
+    },
+    "duo": {
+      "name": "Duo",
+      "type": "run",
+      "description": "Two double teams at the point of attack, the back runs off the combos into the linebackers.",
+      "run": {
+        "mean": 2.5,
+        "sd": 2.5
+      },
+      "personnel": [
+        "11",
+        "12",
+        "13",
+        "21",
+        "22"
+      ],
+      "blocking": {
+        "LT": {
+          "kind": "run_block_gap",
+          "text": "Man block the defender over you."
+        },
+        "LG": {
+          "kind": "run_block_gap",
+          "text": "Double team the tackle with the center, then climb.",
+          "bonus": 2
+        },
+        "C": {
+          "kind": "run_block_gap",
+          "text": "Double team with the guard, then release to the Mike.",
+          "bonus": 3
+        },
+        "RG": {
+          "kind": "run_block_gap",
+          "text": "Drive the defender in your gap off the ball.",
+          "bonus": 2
+        },
+        "RT": {
+          "kind": "run_block_gap",
+          "text": "Man block the defender over you."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Down block the edge defender."
+        }
+      },
+      "tags": [
+        "run",
+        "inside",
+        "gap_run",
+        "duo"
+      ],
+      "formations": [
+        "ace",
+        "under",
+        "pistol",
+        "doubles",
+        "i_form",
+        "double_tight"
+      ],
+      "sit": {
+        "short": 1.442,
+        "medium": 0.794,
+        "long": 0.426
+      }
+    },
+    "power_o": {
+      "name": "Power-O",
+      "type": "run",
+      "description": "The backside guard pulls to kick out the end, a lead blocker goes through the hole and the back follows.",
+      "run": {
+        "mean": 2.4,
+        "sd": 3.0
+      },
+      "personnel": [
+        "12",
+        "21",
+        "22",
+        "13"
+      ],
+      "blocking": {
+        "LT": {
+          "kind": "run_block_gap",
+          "text": "Down block the first defender inside."
+        },
+        "LG": {
+          "kind": "run_block_gap",
+          "text": "PULL across the formation and kick out the end.",
+          "bonus": 3,
+          "target": "second",
+          "pull": true
+        },
+        "C": {
+          "kind": "run_block_gap",
+          "text": "Down block back on the playside tackle."
+        },
+        "RG": {
+          "kind": "run_block_gap",
+          "text": "Down block the defender in your inside gap."
+        },
+        "RT": {
+          "kind": "run_block_gap",
+          "text": "Hinge and seal the backside rusher."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Down block on the end.",
+          "bonus": 1
+        }
+      },
+      "tags": [
+        "run",
+        "inside",
+        "gap_run",
+        "lead",
+        "pull"
+      ],
+      "formations": [
+        "under",
+        "i_form",
+        "double_tight",
+        "ace",
+        "pistol"
+      ],
+      "sit": {
+        "short": 0.69,
+        "medium": 0.318,
+        "long": 0.135
+      }
+    },
+    "counter": {
+      "name": "Counter",
+      "type": "run",
+      "description": "The back steps one way, the backside guard pulls the other, and he cuts back behind the kick-out. Beats a defense that flows fast.",
+      "run": {
+        "mean": 2.4,
+        "sd": 3.4
+      },
+      "personnel": [
+        "11",
+        "12",
+        "21",
+        "22",
+        "13"
+      ],
+      "blocking": {
+        "LT": {
+          "kind": "run_block_gap",
+          "text": "Down block the defensive tackle.",
+          "def": "DT_L"
+        },
+        "LG": {
+          "kind": "run_block_gap",
+          "text": "Climb to the backside linebacker.",
+          "target": "second"
+        },
+        "C": {
+          "kind": "run_block_gap",
+          "text": "Cut off the backside tackle.",
+          "def": "DT_R"
+        },
+        "RG": {
+          "kind": "run_block_gap",
+          "text": "PULL across the formation and kick out the end.",
+          "bonus": 2,
+          "def": "DE_L",
+          "pull": true
+        },
+        "RT": {
+          "kind": "run_block_gap",
+          "text": "Seal the backside end."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Wrap around and seal the edge."
+        }
+      },
+      "tags": [
+        "run",
+        "inside",
+        "gap_run",
+        "misdirection",
+        "pull",
+        "counter"
+      ],
+      "formations": [
+        "under",
+        "pistol",
+        "i_form",
+        "double_tight",
+        "ace"
+      ],
+      "sit": {
+        "short": 0.666,
+        "medium": 0.583,
+        "long": 0.406
+      }
+    },
+    "gt_counter": {
+      "name": "GT Counter",
+      "type": "run",
+      "description": "Guard and tackle both pull: one kicks out the end, the other leads through the hole into the linebacker.",
+      "run": {
+        "mean": 2.7,
+        "sd": 3.5
+      },
+      "personnel": [
+        "12",
+        "13",
+        "21",
+        "22"
+      ],
+      "blocking": {
+        "LT": {
+          "kind": "run_block_gap",
+          "text": "Down block the defensive tackle.",
+          "def": "DT_L"
+        },
+        "LG": {
+          "kind": "run_block_gap",
+          "text": "Cut off the backside tackle.",
+          "def": "DT_R"
+        },
+        "C": {
+          "kind": "run_block_gap",
+          "text": "Climb to the Mike."
+        },
+        "RG": {
+          "kind": "run_block_gap",
+          "text": "PULL and kick out the end.",
+          "bonus": 2,
+          "def": "DE_L",
+          "pull": true
+        },
+        "RT": {
+          "kind": "run_block_gap",
+          "text": "PULL and lead through the hole into the linebacker.",
+          "bonus": 1,
+          "def": "LB_L",
+          "pull": true
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Seal the backside edge."
+        }
+      },
+      "tags": [
+        "run",
+        "inside",
+        "gap_run",
+        "misdirection",
+        "pull",
+        "counter"
+      ],
+      "formations": [
+        "under",
+        "double_tight",
+        "i_form",
+        "pistol"
+      ],
+      "sit": {
+        "short": 0.444,
+        "medium": 0.265,
+        "long": 0.142
+      }
+    },
+    "trap": {
+      "name": "Trap",
+      "type": "run",
+      "description": "A defensive tackle is left alone on purpose; the guard pulls and blindsides him. The back hits the hole right behind.",
+      "run": {
+        "mean": 2.5,
+        "sd": 3.1
+      },
+      "personnel": [
+        "11",
+        "12",
+        "21",
+        "22"
+      ],
+      "blocking": {
+        "LT": {
+          "kind": "run_block_gap",
+          "text": "Block the defender over you."
+        },
+        "LG": {
+          "kind": "run_block_gap",
+          "text": "PULL and trap the defensive tackle you left unblocked.",
+          "bonus": 3,
+          "def": "DT_R",
+          "pull": true
+        },
+        "C": {
+          "kind": "run_block_gap",
+          "text": "Block the backside tackle.",
+          "def": "DT_L"
+        },
+        "RG": {
+          "kind": "run_block_gap",
+          "text": "Climb to the middle linebacker.",
+          "def": "LB_M"
+        },
+        "RT": {
+          "kind": "run_block_gap",
+          "text": "Seal the end."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Seal the edge."
+        }
+      },
+      "tags": [
+        "run",
+        "inside",
+        "gap_run",
+        "trap",
+        "pull"
+      ],
+      "formations": [
+        "under",
+        "ace",
+        "pistol",
+        "i_form",
+        "double_tight"
+      ],
+      "sit": {
+        "short": 0.69,
+        "medium": 0.318,
+        "long": 0.162
+      }
+    },
+    "draw": {
+      "name": "Draw",
+      "type": "run",
+      "description": "The line sets up to pass block and lets the rush upfield, then the back takes a delayed handoff up the middle.",
+      "run": {
+        "mean": 2.35,
+        "sd": 3.4
+      },
+      "personnel": [
+        "11",
+        "12"
+      ],
+      "blocking": {
+        "LT": {
+          "kind": "run_block_zone",
+          "text": "Show pass, then wash the rusher past the hole."
+        },
+        "LG": {
+          "kind": "run_block_zone",
+          "text": "Show pass, then ride the defender upfield.",
+          "bonus": 1
+        },
+        "C": {
+          "kind": "run_block_zone",
+          "text": "Show pass, then block the Mike.",
+          "bonus": 1
+        },
+        "RG": {
+          "kind": "run_block_zone",
+          "text": "Show pass, then ride the defender upfield.",
+          "bonus": 1
+        },
+        "RT": {
+          "kind": "run_block_zone",
+          "text": "Show pass, then wash the rusher past the hole."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Sell the pass rush block, then seal the edge."
+        }
+      },
+      "tags": [
+        "run",
+        "inside",
+        "draw",
+        "zone_run"
+      ],
+      "formations": [
+        "doubles",
+        "pistol",
+        "ace",
+        "trips_r",
+        "trips_l",
+        "empty_l"
+      ],
+      "sit": {
+        "short": 0.37,
+        "medium": 0.53,
+        "long": 0.811
+      }
+    },
+    "toss": {
+      "name": "Crack Toss",
+      "type": "run",
+      "description": "A quick pitch to the edge behind a pulling guard; the receivers crack back on the safeties.",
+      "run": {
+        "mean": 2.2,
+        "sd": 3.6
+      },
+      "personnel": [
+        "11",
+        "12",
+        "21",
+        "22"
+      ],
+      "carry": {
+        "slot": "RB",
+        "kind": "rb_run",
+        "free": "LB_R",
+        "support": "S_S",
+        "edge": 8.0,
+        "dir": 1.0
+      },
+      "wr_block_bonus": 1.0,
+      "blocking": {
+        "LT": {
+          "kind": "run_block_zone",
+          "text": "Reach and seal the backside."
+        },
+        "LG": {
+          "kind": "run_block_gap",
+          "text": "PULL around the edge and lead on the force defender.",
+          "bonus": 1,
+          "target": "second",
+          "pull": true
+        },
+        "C": {
+          "kind": "run_block_zone",
+          "text": "Reach the nose, then cut off the pursuit."
+        },
+        "RG": {
+          "kind": "run_block_zone",
+          "text": "Reach the defender over you and wall the edge."
+        },
+        "RT": {
+          "kind": "run_block_zone",
+          "text": "Reach the end and hold the edge.",
+          "bonus": 1
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Seal the edge defender.",
+          "bonus": 1
+        }
+      },
+      "tags": [
+        "run",
+        "perimeter",
+        "toss",
+        "pull"
+      ],
+      "formations": [
+        "ace",
+        "under",
+        "pistol",
+        "doubles",
+        "i_form",
+        "double_tight"
+      ],
+      "sit": {
+        "short": 0.222,
+        "medium": 0.265,
+        "long": 0.264
+      }
+    },
+    "read_option": {
+      "name": "Zone Read",
+      "type": "run",
+      "description": "The quarterback reads the backside end: if he crashes on the back, the quarterback keeps it; if he stays home, he hands off.",
+      "run": {
+        "mean": 2.3,
+        "sd": 3.3
+      },
+      "personnel": [
+        "11",
+        "12"
+      ],
+      "option": {
+        "read": "DE_R",
+        "p_base": 0.17,
+        "p_mobility": 0.005,
+        "keep": {
+          "slot": "QB",
+          "kind": "qb_run",
+          "free": "DE_R",
+          "support": "S_S",
+          "rb_text": "Mesh with the quarterback and carry out the fake: sell the handoff."
+        }
+      },
+      "blocking": {
+        "LT": {
+          "kind": "run_block_zone",
+          "text": "Zone step and reach the defender over you."
+        },
+        "LG": {
+          "kind": "run_block_zone",
+          "text": "Zone step and climb to the linebacker.",
+          "bonus": 1
+        },
+        "C": {
+          "kind": "run_block_zone",
+          "text": "Zone step. Work to the second level.",
+          "bonus": 1
+        },
+        "RG": {
+          "kind": "run_block_zone",
+          "text": "Zone step and seal the defender over you."
+        },
+        "RT": {
+          "kind": "run_block_zone",
+          "text": "Scoop the linebacker and leave the end unblocked.",
+          "def": "LB_R"
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Climb to the safety and wall him off.",
+          "target": "second"
+        }
+      },
+      "tags": [
+        "run",
+        "inside",
+        "zone_run",
+        "option"
+      ],
+      "formations": [
+        "pistol",
+        "doubles",
+        "ace"
+      ],
+      "sit": {
+        "short": 0.493,
+        "medium": 0.486,
+        "long": 0.338
+      }
+    },
+    "hitches": {
+      "name": "Hitches",
+      "type": "pass",
+      "description": "Three-step drop. Outside receivers sit down at six yards against off coverage; the back checks the flat.",
+      "sit": {
+        "short": 0.856,
+        "medium": 0.829,
+        "long": 0.538
+      },
+      "pass_pro_bonus": 8,
+      "sack_risk": -0.07,
+      "route_bonus": {
+        "zone": -2.5,
+        "man": 3.0
+      },
+      "ol_text": "Quick set with a short, firm base. The ball is out before the rush arrives.",
+      "reads": [
+        {
+          "slot": "WR1",
+          "depth": 6,
+          "class": "short",
+          "yac": 3,
+          "route": "curl"
+        },
+        {
+          "slot": "WR2",
+          "depth": 6,
+          "class": "short",
+          "yac": 3,
+          "route": "curl"
+        },
+        {
+          "slot": "RB",
+          "depth": 2,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12"
+      ],
+      "tags": [
+        "pass",
+        "quick",
+        "short",
+        "hitch"
+      ],
+      "formations": [
+        "doubles",
+        "ace",
+        "pistol",
+        "trips_r",
+        "trips_l",
+        "empty_l"
+      ],
+      "decoys": {
+        "WR3": "slant",
+        "TE": "flat"
+      }
+    },
+    "smash": {
+      "name": "Smash",
+      "type": "pass",
+      "description": "A corner route over a hitch: the high-low read on the corner. Beats Cover 2.",
+      "sit": {
+        "short": 0.459,
+        "medium": 0.651,
+        "long": 0.48
+      },
+      "pass_pro_bonus": 2,
+      "sack_risk": 0.0,
+      "route_bonus": {
+        "zone": 0.8,
+        "man": -0.8
+      },
+      "ol_text": "Three-step drop with a hitch built in: hold the pocket one beat longer.",
+      "reads": [
+        {
+          "slot": "WR3",
+          "depth": 13,
+          "class": "deep",
+          "yac": 1,
+          "route": "corner"
+        },
+        {
+          "slot": "WR1",
+          "depth": 6,
+          "class": "short",
+          "yac": 3,
+          "route": "curl"
+        },
+        {
+          "slot": "RB",
+          "depth": 2,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12"
+      ],
+      "tags": [
+        "pass",
+        "short",
+        "intermediate",
+        "smash"
+      ],
+      "formations": [
+        "doubles",
+        "trips_r",
+        "trips_l",
+        "ace",
+        "pistol",
+        "bunch_r"
+      ],
+      "decoys": {
+        "WR2": "go",
+        "TE": "seam"
+      }
+    },
+    "snag": {
+      "name": "Snag",
+      "type": "pass",
+      "description": "Triangle read: a spot route, a corner behind it and the back in the flat.",
+      "sit": {
+        "short": 0.734,
+        "medium": 0.71,
+        "long": 0.461
+      },
+      "pass_pro_bonus": 5,
+      "sack_risk": -0.03,
+      "route_bonus": {
+        "zone": 2.0,
+        "man": 0.0
+      },
+      "ol_text": "Short drop. Hold the pocket for a quick throw.",
+      "reads": [
+        {
+          "slot": "WR3",
+          "depth": 6,
+          "class": "short",
+          "yac": 3,
+          "route": "spot"
+        },
+        {
+          "slot": "WR1",
+          "depth": 12,
+          "class": "medium",
+          "yac": 2,
+          "route": "corner"
+        },
+        {
+          "slot": "RB",
+          "depth": 2,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12"
+      ],
+      "tags": [
+        "pass",
+        "short",
+        "snag"
+      ],
+      "formations": [
+        "trips_r",
+        "trips_l",
+        "bunch_r",
+        "doubles",
+        "ace"
+      ],
+      "decoys": {
+        "WR2": "go",
+        "TE": "curl"
+      }
+    },
+    "curl_flat": {
+      "name": "Curl-Flat",
+      "type": "pass",
+      "description": "The outside receiver curls, the back runs to the flat: the cornerback has to pick one.",
+      "sit": {
+        "short": 0.408,
+        "medium": 0.521,
+        "long": 0.346
+      },
+      "pass_pro_bonus": 3,
+      "sack_risk": -0.02,
+      "route_bonus": {
+        "zone": 1.5,
+        "man": 0.5
+      },
+      "ol_text": "Short drop. Hold the pocket.",
+      "reads": [
+        {
+          "slot": "WR2",
+          "depth": 8,
+          "class": "medium",
+          "yac": 3,
+          "route": "curl"
+        },
+        {
+          "slot": "RB",
+          "depth": 2,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        },
+        {
+          "slot": "TE",
+          "depth": 6,
+          "class": "short",
+          "yac": 3,
+          "route": "out"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12",
+        "21"
+      ],
+      "tags": [
+        "pass",
+        "short",
+        "intermediate",
+        "curl_flat"
+      ],
+      "formations": [
+        "doubles",
+        "ace",
+        "under",
+        "pistol",
+        "double_tight"
+      ],
+      "decoys": {
+        "WR3": "curl",
+        "WR1": "go"
+      }
+    },
+    "texas": {
+      "name": "Texas (Angle)",
+      "type": "pass",
+      "description": "The back angles out of the backfield against a linebacker while the receivers clear the area.",
+      "sit": {
+        "short": 0.275,
+        "medium": 0.355,
+        "long": 0.317
+      },
+      "pass_pro_bonus": 3,
+      "sack_risk": -0.02,
+      "route_bonus": {
+        "zone": -0.6,
+        "man": 3.0
+      },
+      "ol_text": "Short drop. Hold the pocket for the back.",
+      "reads": [
+        {
+          "slot": "WR1",
+          "depth": 8,
+          "class": "medium",
+          "yac": 3,
+          "route": "curl"
+        },
+        {
+          "slot": "RB",
+          "depth": 7,
+          "class": "short",
+          "yac": 4,
+          "route": "texas"
+        },
+        {
+          "slot": "TE",
+          "depth": 8,
+          "class": "medium",
+          "yac": 3,
+          "route": "out"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12",
+        "21"
+      ],
+      "tags": [
+        "pass",
+        "short",
+        "texas"
+      ],
+      "formations": [
+        "ace",
+        "doubles",
+        "pistol",
+        "under",
+        "i_form"
+      ],
+      "decoys": {
+        "WR3": "go",
+        "WR2": "post"
+      }
+    },
+    "choice": {
+      "name": "Choice",
+      "type": "pass",
+      "description": "The slot reads the coverage and chooses his route: in, out or sit down.",
+      "sit": {
+        "short": 0.306,
+        "medium": 0.355,
+        "long": 0.288
+      },
+      "pass_pro_bonus": 4,
+      "sack_risk": -0.02,
+      "route_bonus": {
+        "zone": 1.2,
+        "man": 2.0
+      },
+      "ol_text": "Short drop. Hold the pocket.",
+      "reads": [
+        {
+          "slot": "WR3",
+          "depth": 8,
+          "class": "medium",
+          "yac": 2,
+          "route": "choice"
+        },
+        {
+          "slot": "TE",
+          "depth": 6,
+          "class": "short",
+          "yac": 3,
+          "route": "curl"
+        },
+        {
+          "slot": "RB",
+          "depth": 2,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        }
+      ],
+      "personnel": [
+        "11"
+      ],
+      "tags": [
+        "pass",
+        "short",
+        "choice"
+      ],
+      "formations": [
+        "doubles",
+        "trips_r",
+        "trips_l",
+        "ace",
+        "pistol",
+        "empty_l"
+      ],
+      "decoys": {
+        "WR1": "go",
+        "WR2": "go"
+      }
+    },
+    "x_rub": {
+      "name": "Rub (Pick)",
+      "type": "pass",
+      "description": "Two crossers run stacked: the second picks off the man covering the first. A man-coverage killer.",
+      "sit": {
+        "short": 0.408,
+        "medium": 0.521,
+        "long": 0.346
+      },
+      "pass_pro_bonus": 5,
+      "sack_risk": -0.03,
+      "route_bonus": {
+        "zone": -3.0,
+        "man": 5.0
+      },
+      "ol_text": "Short drop. Hold the pocket for the crossers.",
+      "reads": [
+        {
+          "slot": "WR3",
+          "depth": 5,
+          "class": "short",
+          "yac": 3,
+          "route": "shallow"
+        },
+        {
+          "slot": "WR1",
+          "depth": 6,
+          "class": "short",
+          "yac": 3,
+          "route": "drag"
+        },
+        {
+          "slot": "TE",
+          "depth": 3,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12"
+      ],
+      "tags": [
+        "pass",
+        "short",
+        "crossers",
+        "rub"
+      ],
+      "formations": [
+        "doubles",
+        "trips_r",
+        "trips_l",
+        "bunch_r",
+        "empty_l",
+        "ace"
+      ],
+      "decoys": {
+        "WR2": "go",
+        "RB": "flat"
+      }
+    },
+    "flood": {
+      "name": "Flood",
+      "type": "pass",
+      "description": "Three receivers at three levels to one side: a corner, an out and the flat. Stretches a three-deep zone.",
+      "sit": {
+        "short": 0.306,
+        "medium": 0.852,
+        "long": 0.749
+      },
+      "pass_pro_bonus": 0,
+      "sack_risk": 0.0,
+      "route_bonus": {
+        "zone": 2.0,
+        "man": -0.5
+      },
+      "ol_text": "Full-speed pass set. Hold the pocket on a five-step drop.",
+      "reads": [
+        {
+          "slot": "WR1",
+          "depth": 13,
+          "class": "deep",
+          "yac": 1,
+          "route": "corner"
+        },
+        {
+          "slot": "TE",
+          "depth": 9,
+          "class": "medium",
+          "yac": 3,
+          "route": "out"
+        },
+        {
+          "slot": "RB",
+          "depth": 2,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12"
+      ],
+      "tags": [
+        "pass",
+        "dropback",
+        "intermediate",
+        "flood"
+      ],
+      "formations": [
+        "trips_r",
+        "trips_l",
+        "bunch_r",
+        "ace",
+        "doubles",
+        "under",
+        "pistol",
+        "double_tight"
+      ],
+      "decoys": {
+        "WR3": "out",
+        "WR2": "go"
+      }
+    },
+    "levels": {
+      "name": "Levels",
+      "type": "pass",
+      "description": "Two in-breaking routes at different depths: the QB reads the dig, then the shallow.",
+      "sit": {
+        "short": 0.245,
+        "medium": 0.568,
+        "long": 0.461
+      },
+      "pass_pro_bonus": 0,
+      "sack_risk": 0.0,
+      "route_bonus": {
+        "zone": 0.5,
+        "man": 1.0
+      },
+      "ol_text": "Full-speed pass set. Hold the pocket on a five-step drop.",
+      "reads": [
+        {
+          "slot": "WR2",
+          "depth": 12,
+          "class": "medium",
+          "yac": 2,
+          "route": "dig"
+        },
+        {
+          "slot": "TE",
+          "depth": 5,
+          "class": "short",
+          "yac": 3,
+          "route": "shallow"
+        },
+        {
+          "slot": "RB",
+          "depth": 2,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12"
+      ],
+      "tags": [
+        "pass",
+        "dropback",
+        "intermediate",
+        "levels"
+      ],
+      "formations": [
+        "ace",
+        "doubles",
+        "trips_r",
+        "trips_l",
+        "pistol",
+        "empty_l",
+        "under"
+      ],
+      "decoys": {
+        "WR3": "seam",
+        "WR1": "go"
+      }
+    },
+    "shallow_cross": {
+      "name": "Shallow Cross",
+      "type": "pass",
+      "description": "A shallow crosser under a dig over the top, the tight end working the middle. Hard to cover in zone or man.",
+      "sit": {
+        "short": 0.326,
+        "medium": 0.568,
+        "long": 0.422
+      },
+      "pass_pro_bonus": 1,
+      "sack_risk": -0.01,
+      "route_bonus": {
+        "zone": 1.0,
+        "man": 1.5
+      },
+      "ol_text": "Full-speed pass set. Hold the pocket on a five-step drop.",
+      "reads": [
+        {
+          "slot": "TE",
+          "depth": 5,
+          "class": "short",
+          "yac": 3,
+          "route": "shallow"
+        },
+        {
+          "slot": "WR1",
+          "depth": 12,
+          "class": "medium",
+          "yac": 2,
+          "route": "dig"
+        },
+        {
+          "slot": "WR3",
+          "depth": 6,
+          "class": "short",
+          "yac": 3,
+          "route": "drag"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12"
+      ],
+      "tags": [
+        "pass",
+        "dropback",
+        "intermediate",
+        "crossers"
+      ],
+      "formations": [
+        "doubles",
+        "ace",
+        "trips_r",
+        "trips_l",
+        "pistol",
+        "bunch_r",
+        "empty_l"
+      ],
+      "decoys": {
+        "WR2": "go",
+        "RB": "flat"
+      }
+    },
+    "wheel_out": {
+      "name": "Wheel",
+      "type": "pass",
+      "description": "The back runs a wheel up the sideline while the slot works the out underneath. Mismatch on a linebacker.",
+      "sit": {
+        "short": 0.184,
+        "medium": 0.355,
+        "long": 0.432
+      },
+      "pass_pro_bonus": 0,
+      "sack_risk": 0.0,
+      "route_bonus": {
+        "zone": 0.5,
+        "man": 2.5
+      },
+      "ol_text": "Full-speed pass set. Hold the pocket on a five-step drop.",
+      "reads": [
+        {
+          "slot": "TE",
+          "depth": 8,
+          "class": "medium",
+          "yac": 3,
+          "route": "out"
+        },
+        {
+          "slot": "RB",
+          "depth": 14,
+          "class": "deep",
+          "yac": 2,
+          "route": "wheel"
+        },
+        {
+          "slot": "WR3",
+          "depth": 3,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12",
+        "21"
+      ],
+      "tags": [
+        "pass",
+        "dropback",
+        "intermediate",
+        "wheel"
+      ],
+      "formations": [
+        "ace",
+        "under",
+        "pistol",
+        "doubles",
+        "i_form"
+      ],
+      "decoys": {
+        "WR1": "go",
+        "WR2": "post"
+      }
+    },
+    "boot_flood": {
+      "name": "Boot Flood",
+      "type": "pass",
+      "description": "Fake the run, roll out and flood one side: a corner, an out and the flat.",
+      "sit": {
+        "short": 0.214,
+        "medium": 0.391,
+        "long": 0.346
+      },
+      "pass_pro_bonus": -3,
+      "sack_risk": 0.02,
+      "route_bonus": {
+        "zone": 1.5,
+        "man": -0.5
+      },
+      "ol_text": "Sell the run, then slide protection toward the boot.",
+      "reads": [
+        {
+          "slot": "WR1",
+          "depth": 13,
+          "class": "deep",
+          "yac": 1,
+          "route": "corner"
+        },
+        {
+          "slot": "TE",
+          "depth": 8,
+          "class": "medium",
+          "yac": 3,
+          "route": "out"
+        },
+        {
+          "slot": "RB",
+          "depth": 2,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        }
+      ],
+      "personnel": [
+        "12",
+        "21",
+        "22"
+      ],
+      "tags": [
+        "pass",
+        "play_action",
+        "bootleg",
+        "intermediate",
+        "flood"
+      ],
+      "formations": [
+        "under",
+        "i_form",
+        "double_tight",
+        "ace"
+      ],
+      "decoys": {
+        "WR2": "go"
+      },
+      "pa": true,
+      "def_penalty": 1.0
+    },
+    "pa_crossers": {
+      "name": "Play-Action Crossers",
+      "type": "pass",
+      "description": "Fake the run, then two crossers and a dig over the top behind the linebackers who bit.",
+      "sit": {
+        "short": 0.214,
+        "medium": 0.391,
+        "long": 0.346
+      },
+      "pass_pro_bonus": -4,
+      "sack_risk": 0.03,
+      "route_bonus": {
+        "zone": 2.0,
+        "man": 1.0
+      },
+      "ol_text": "Sell the run for a beat, then kick into a pass set.",
+      "reads": [
+        {
+          "slot": "TE",
+          "depth": 6,
+          "class": "short",
+          "yac": 3,
+          "route": "drag"
+        },
+        {
+          "slot": "WR2",
+          "depth": 11,
+          "class": "medium",
+          "yac": 2,
+          "route": "dig"
+        },
+        {
+          "slot": "RB",
+          "depth": 2,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12",
+        "21"
+      ],
+      "tags": [
+        "pass",
+        "play_action",
+        "crossers",
+        "intermediate"
+      ],
+      "formations": [
+        "under",
+        "ace",
+        "pistol",
+        "i_form",
+        "double_tight",
+        "doubles"
+      ],
+      "decoys": {
+        "WR1": "go",
+        "WR3": "drag"
+      },
+      "pa": true,
+      "def_penalty": 1.5
+    },
+    "four_verts": {
+      "name": "Four Verticals",
+      "type": "pass",
+      "description": "Everybody goes deep: the seams read the safeties, the outside receivers run it up the sideline.",
+      "sit": {
+        "short": 0.061,
+        "medium": 0.284,
+        "long": 0.634
+      },
+      "pass_pro_bonus": -3,
+      "sack_risk": 0.04,
+      "route_bonus": {
+        "zone": -1.5,
+        "man": -3.0
+      },
+      "ol_text": "Deep pass set. The pocket must hold for a long time.",
+      "reads": [
+        {
+          "slot": "WR3",
+          "depth": 14,
+          "class": "deep",
+          "yac": 1,
+          "route": "seam"
+        },
+        {
+          "slot": "WR1",
+          "depth": 15,
+          "class": "deep",
+          "yac": 1,
+          "route": "go"
+        },
+        {
+          "slot": "WR2",
+          "depth": 15,
+          "class": "deep",
+          "yac": 1,
+          "route": "go"
+        },
+        {
+          "slot": "TE",
+          "depth": 12,
+          "class": "medium",
+          "yac": 1,
+          "route": "seam"
+        }
+      ],
+      "personnel": [
+        "11"
+      ],
+      "tags": [
+        "pass",
+        "deep",
+        "vert"
+      ],
+      "formations": [
+        "doubles",
+        "trips_r",
+        "trips_l",
+        "ace",
+        "pistol",
+        "empty_l"
+      ],
+      "decoys": {
+        "RB": "flat"
+      },
+      "def_penalty": 0.5
+    },
+    "flagpost": {
+      "name": "Flag-Post",
+      "type": "pass",
+      "description": "A post and a corner (the flag) split the safeties; the back checks the flat.",
+      "sit": {
+        "short": 0.092,
+        "medium": 0.32,
+        "long": 0.576
+      },
+      "pass_pro_bonus": -2,
+      "sack_risk": 0.03,
+      "route_bonus": {
+        "zone": 0.5,
+        "man": -1.0
+      },
+      "ol_text": "Deep pass set. The pocket must hold a beat longer.",
+      "reads": [
+        {
+          "slot": "WR1",
+          "depth": 13,
+          "class": "deep",
+          "yac": 1,
+          "route": "post"
+        },
+        {
+          "slot": "WR2",
+          "depth": 14,
+          "class": "deep",
+          "yac": 1,
+          "route": "corner"
+        },
+        {
+          "slot": "RB",
+          "depth": 2,
+          "class": "short",
+          "yac": 3,
+          "route": "flat"
+        }
+      ],
+      "personnel": [
+        "11",
+        "12",
+        "21"
+      ],
+      "tags": [
+        "pass",
+        "deep",
+        "flagpost"
+      ],
+      "formations": [
+        "ace",
+        "under",
+        "pistol",
+        "doubles",
+        "double_tight"
+      ],
+      "decoys": {
+        "WR3": "curl",
+        "TE": "seam"
+      },
+      "def_penalty": 0.5
+    },
+    "fly_sweep": {
+      "name": "Fly Sweep",
+      "type": "run",
+      "description": "The outside receiver is in motion across the whole formation at the snap and takes the handoff at full speed, turning the corner on the far edge.",
+      "sit": {
+        "short": 0.111,
+        "medium": 0.145,
+        "long": 0.102
+      },
+      "run": {
+        "mean": 3.1,
+        "sd": 4.2
+      },
+      "personnel": [
+        "11"
+      ],
+      "carry": {
+        "slot": "WR2",
+        "kind": "wr_carry",
+        "free": "CB_L",
+        "support": "S_F",
+        "edge": 9.5
+      },
+      "blocking": {
+        "LT": {
+          "kind": "run_block_zone",
+          "text": "Block down: wall off the interior."
+        },
+        "LG": {
+          "kind": "run_block_zone",
+          "text": "Pull / reach: seal the pursuit."
+        },
+        "C": {
+          "kind": "run_block_zone",
+          "text": "Cut off the backside linebacker."
+        },
+        "RG": {
+          "kind": "run_block_zone",
+          "text": "Reach the defender and wall the edge."
+        },
+        "RT": {
+          "kind": "run_block_zone",
+          "bonus": 2,
+          "text": "Reach the end and hold the edge."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Seal the edge defender."
+        }
+      },
+      "tags": [
+        "run",
+        "perimeter",
+        "jet"
+      ],
+      "formations": [
+        "ace",
+        "doubles"
+      ]
+    }
+  },
+  "defense": {
+    "cover3": {
+      "name": "Cover 3 Sky",
+      "label": "4-3 Over, Cover 3 (zone)",
+      "coverage": "zone",
+      "description": "Four rush, three deep, four underneath.",
+      "sit": {
+        "short": 3.24,
+        "medium": 3.87,
+        "long": 3.87
+      },
+      "run_mod": 0,
+      "rush_mod": 0,
+      "run_front": {
+        "LT": "DE_L",
+        "LG": "DT_L",
+        "C": "LB_M",
+        "RG": "DT_R",
+        "RT": "DE_R",
+        "TE": "LB_R"
+      },
+      "second": {
+        "LT": "LB_L",
+        "LG": "LB_L",
+        "C": "LB_M",
+        "RG": "LB_R",
+        "RT": "LB_R",
+        "TE": "S_S"
+      },
+      "screen_second": {
+        "LG": "LB_M",
+        "C": "LB_R",
+        "RG": "S_S"
+      },
+      "run_free": "LB_L",
+      "run_support": "S_S",
+      "pass_pairs": {
+        "LT": {
+          "def": "DE_L"
+        },
+        "LG": {
+          "def": "DT_L"
+        },
+        "C": {
+          "def": "LB_M",
+          "mod": -9
+        },
+        "RG": {
+          "def": "DT_R"
+        },
+        "RT": {
+          "def": "DE_R"
+        }
+      },
+      "extra_pairs": {},
+      "cover_map": {
+        "WR1": "CB_L",
+        "WR2": "CB_R",
+        "WR3": "S_S",
+        "TE": "LB_R",
+        "RB": "LB_L"
+      },
+      "depth_mod": {
+        "short": 3,
+        "medium": 0,
+        "deep": 3
+      },
+      "tags": [
+        "zone",
+        "three_deep",
+        "light_box"
+      ]
+    },
+    "cover2": {
+      "inherit": "cover3",
+      "name": "Cover 2 Zone",
+      "label": "4-3, Cover 2 (zone)",
+      "description": "Two deep safeties, corners squat the flats. Soft in the deep middle.",
+      "sit": {
+        "short": 0.9,
+        "medium": 0.9,
+        "long": 1.17
+      },
+      "run_mod": 0.5,
+      "depth_mod": {
+        "short": 4,
+        "medium": -2,
+        "deep": 0
+      },
+      "tags": [
+        "zone",
+        "two_high",
+        "light_box",
+        "soft_middle",
+        "squat"
+      ]
+    },
+    "cover1_man": {
+      "inherit": "cover3",
+      "name": "Cover 1 Man",
+      "label": "4-3, Cover 1 (man, single high)",
+      "coverage": "man",
+      "description": "Man-to-man across the board with a free safety over the top.",
+      "sit": {
+        "short": 2.4,
+        "medium": 1.6,
+        "long": 1.5
+      },
+      "depth_mod": {
+        "short": 0,
+        "medium": 0,
+        "deep": 2
+      },
+      "tags": [
+        "man",
+        "single_high",
+        "light_box"
+      ]
+    },
+    "zone_blitz": {
+      "inherit": "cover3",
+      "name": "Fire Zone Blitz",
+      "label": "4-3, zone blitz (3 deep / 3 under)",
+      "description": "End drops, outside linebacker blitzes. Thin underneath.",
+      "sit": {
+        "short": 0.787,
+        "medium": 1.125,
+        "long": 1.575
+      },
+      "run_mod": -0.4,
+      "rush_mod": 4,
+      "pass_pairs": {
+        "LT": {
+          "def": "LB_L"
+        },
+        "LG": {
+          "def": "DT_L"
+        },
+        "C": {
+          "def": "LB_M"
+        },
+        "RG": {
+          "def": "DT_R"
+        },
+        "RT": {
+          "def": "DE_R"
+        }
+      },
+      "cover_map": {
+        "WR1": "CB_L",
+        "WR2": "CB_R",
+        "WR3": "S_S",
+        "TE": "LB_R",
+        "RB": "DE_L"
+      },
+      "depth_mod": {
+        "short": -3,
+        "medium": -1,
+        "deep": 3
+      },
+      "tags": [
+        "zone",
+        "blitz",
+        "three_deep",
+        "thin"
+      ]
+    },
+    "cover0_blitz": {
+      "inherit": "cover3",
+      "name": "Cover 0 All-Out Blitz",
+      "label": "4-3, Cover 0 (man, no deep help)",
+      "coverage": "man",
+      "description": "Six rush (line plus both inside backers), man-to-man everywhere else, no safety help. Quick throws or bust.",
+      "sit": {
+        "short": 0.875,
+        "medium": 0.875,
+        "long": 1.25
+      },
+      "run_mod": -0.5,
+      "rush_mod": 6,
+      "pass_pairs": {
+        "LT": {
+          "def": "DE_L"
+        },
+        "LG": {
+          "def": "DT_L"
+        },
+        "C": {
+          "def": "LB_M"
+        },
+        "RG": {
+          "def": "DT_R"
+        },
+        "RT": {
+          "def": "DE_R"
+        }
+      },
+      "extra_pairs": {
+        "LB_R": "TE"
+      },
+      "screen_second": {
+        "LG": "S_F",
+        "C": "S_S",
+        "RG": "DT_R"
+      },
+      "cover_map": {
+        "WR1": "CB_L",
+        "WR2": "CB_R",
+        "WR3": "S_F",
+        "TE": "S_S",
+        "RB": "LB_L"
+      },
+      "depth_mod": {
+        "short": -3,
+        "medium": -3,
+        "deep": -4
+      },
+      "tags": [
+        "man",
+        "blitz",
+        "no_help"
+      ]
+    },
+    "stack_box": {
+      "inherit": "cover3",
+      "name": "Bear Front (8 in the box)",
+      "label": "Bear front, Cover 1 (man)",
+      "coverage": "man",
+      "description": "Safety walks into the box to stop the run. Receivers get single coverage.",
+      "sit": {
+        "short": 2.0,
+        "medium": 0.6,
+        "long": 0.1
+      },
+      "run_mod": -1.0,
+      "depth_mod": {
+        "short": -1,
+        "medium": -1,
+        "deep": -2
+      },
+      "tags": [
+        "man",
+        "single_high",
+        "heavy_box"
+      ],
+      "front": "bear"
+    },
+    "cover3_cloud": {
+      "inherit": "cover3",
+      "name": "Cover 3 Cloud",
+      "label": "4-3, Cover 3 cloud (corners squat the flats)",
+      "description": "Cover 3 where the corners sit on the flats and the safeties split the deep thirds. Takes away the quick game, soft on the deep sideline.",
+      "sit": {
+        "short": 0.6,
+        "medium": 0.8,
+        "long": 0.9
+      },
+      "depth_mod": {
+        "short": 4,
+        "medium": 0,
+        "deep": 1
+      },
+      "tags": [
+        "zone",
+        "three_deep",
+        "light_box",
+        "cloud"
+      ]
+    },
+    "cover3_buzz": {
+      "inherit": "cover3",
+      "name": "Cover 3 Buzz",
+      "label": "4-3, Cover 3 buzz (strong safety to the hook)",
+      "description": "The strong safety buzzes down into the hook zone: crossers and digs have nowhere to sit, the sideline is softer.",
+      "sit": {
+        "short": 0.5,
+        "medium": 0.6,
+        "long": 0.5
+      },
+      "run_mod": -0.2,
+      "depth_mod": {
+        "short": 2,
+        "medium": 2,
+        "deep": 2
+      },
+      "tags": [
+        "zone",
+        "three_deep",
+        "light_box",
+        "buzz"
+      ]
+    },
+    "cover4": {
+      "inherit": "cover3",
+      "name": "Cover 4 Quarters",
+      "label": "4-3, Cover 4 (match quarters)",
+      "description": "Four deep, the safeties read the run first and match the number-two receiver. Hard to beat deep; the underneath is yours to take.",
+      "sit": {
+        "short": 1.2,
+        "medium": 1.6,
+        "long": 2.0
+      },
+      "run_mod": -0.2,
+      "depth_mod": {
+        "short": 2,
+        "medium": 2,
+        "deep": 4
+      },
+      "cover_map": {
+        "WR1": "CB_L",
+        "WR2": "CB_R",
+        "WR3": "S_S",
+        "TE": "S_F",
+        "RB": "LB_L"
+      },
+      "tags": [
+        "zone",
+        "four_deep",
+        "light_box"
+      ]
+    },
+    "tampa2": {
+      "inherit": "cover2",
+      "name": "Tampa 2",
+      "label": "4-3, Tampa 2 (Mike runs the deep middle)",
+      "description": "Cover 2 with the middle linebacker running the deep middle: the hole in the seam is closed.",
+      "sit": {
+        "short": 0.5,
+        "medium": 0.5,
+        "long": 0.8
+      },
+      "depth_mod": {
+        "short": 3,
+        "medium": 1,
+        "deep": 2
+      },
+      "run_mod": 0.3,
+      "tags": [
+        "zone",
+        "two_high",
+        "light_box",
+        "squat",
+        "middle_deep"
+      ]
+    },
+    "cover2_man": {
+      "inherit": "cover1_man",
+      "name": "2-Man",
+      "label": "4-3, 2-Man (man under, two deep)",
+      "description": "Two safeties over the top and man-to-man underneath: the receivers cannot get behind, but the crossers cannot be shaken.",
+      "sit": {
+        "short": 0.5,
+        "medium": 0.5,
+        "long": 0.6
+      },
+      "depth_mod": {
+        "short": 1,
+        "medium": 0,
+        "deep": 3
+      },
+      "run_mod": 0.4,
+      "cover_map": {
+        "WR1": "CB_L",
+        "WR2": "CB_R",
+        "WR3": "LB_R",
+        "TE": "LB_M",
+        "RB": "LB_L"
+      },
+      "tags": [
+        "man",
+        "two_high",
+        "light_box"
+      ]
+    },
+    "cover6": {
+      "inherit": "cover3",
+      "name": "Cover 6",
+      "label": "4-3, Cover 6 (quarters to the field, cover 2 to the boundary)",
+      "description": "Quarter-quarter-half: a different shell on each side of the field.",
+      "sit": {
+        "short": 0.4,
+        "medium": 0.6,
+        "long": 0.7
+      },
+      "depth_mod": {
+        "short": 2,
+        "medium": 0,
+        "deep": 3
+      },
+      "tags": [
+        "zone",
+        "split_safety",
+        "two_high",
+        "light_box"
+      ]
+    },
+    "cb_blitz": {
+      "inherit": "cover3",
+      "name": "Corner Blitz",
+      "label": "4-3, corner blitz (free safety rolls to the third)",
+      "description": "The weak corner blitzes off the edge and the free safety rotates over to his third. Quick throws to that side are open if he does not get home.",
+      "sit": {
+        "short": 0.175,
+        "medium": 0.21,
+        "long": 0.35
+      },
+      "rush_mod": 1.0,
+      "run_mod": -0.2,
+      "extra_pairs": {
+        "CB_L": "RB"
+      },
+      "blitzer_mod": {
+        "CB_L": 3.0
+      },
+      "cover_map": {
+        "WR1": "S_F",
+        "WR2": "CB_R",
+        "WR3": "S_S",
+        "TE": "LB_R",
+        "RB": "LB_L"
+      },
+      "depth_mod": {
+        "short": -2,
+        "medium": -1,
+        "deep": 2
+      },
+      "tags": [
+        "zone",
+        "blitz",
+        "db_blitz",
+        "three_deep",
+        "thin"
+      ]
+    },
+    "safety_blitz": {
+      "inherit": "cover3",
+      "name": "Safety Blitz",
+      "label": "4-3, strong safety blitz (cover 3 rolled)",
+      "description": "The strong safety comes down and blitzes; the free safety slides over to take his man.",
+      "sit": {
+        "short": 0.21,
+        "medium": 0.245,
+        "long": 0.35
+      },
+      "rush_mod": 1.0,
+      "run_mod": -0.3,
+      "extra_pairs": {
+        "S_S": "TE"
+      },
+      "blitzer_mod": {
+        "S_S": 2.5
+      },
+      "cover_map": {
+        "WR1": "CB_L",
+        "WR2": "CB_R",
+        "WR3": "S_F",
+        "TE": "LB_R",
+        "RB": "LB_L"
+      },
+      "depth_mod": {
+        "short": -2,
+        "medium": -1,
+        "deep": 1
+      },
+      "tags": [
+        "zone",
+        "blitz",
+        "db_blitz",
+        "three_deep",
+        "thin"
+      ]
+    },
+    "fs_blitz": {
+      "inherit": "cover1_man",
+      "name": "Free Safety Blitz",
+      "label": "4-3, free safety blitz (man, no deep help)",
+      "description": "The free safety is the fifth man: man-to-man everywhere with nobody over the top. Quick throws or bust.",
+      "sit": {
+        "short": 0.07,
+        "medium": 0.105,
+        "long": 0.14
+      },
+      "rush_mod": 2.0,
+      "run_mod": -0.4,
+      "extra_pairs": {
+        "S_F": "RB"
+      },
+      "blitzer_mod": {
+        "S_F": 2.5
+      },
+      "depth_mod": {
+        "short": -2,
+        "medium": -2,
+        "deep": -3
+      },
+      "tags": [
+        "man",
+        "blitz",
+        "db_blitz"
+      ]
+    },
+    "a_gap_blitz": {
+      "inherit": "cover3",
+      "name": "A-Gap Blitz",
+      "label": "4-3, A-gap blitz (3 deep behind it)",
+      "description": "The middle linebacker comes through the A-gap. Five rush, three deep, three under.",
+      "sit": {
+        "short": 0.5,
+        "medium": 0.875,
+        "long": 1.125
+      },
+      "rush_mod": 1.5,
+      "run_mod": -0.3,
+      "pass_pairs": {
+        "LT": {
+          "def": "DE_L"
+        },
+        "LG": {
+          "def": "DT_L"
+        },
+        "C": {
+          "def": "LB_M"
+        },
+        "RG": {
+          "def": "DT_R"
+        },
+        "RT": {
+          "def": "DE_R"
+        }
+      },
+      "depth_mod": {
+        "short": -2,
+        "medium": -1,
+        "deep": 2
+      },
+      "tags": [
+        "zone",
+        "blitz",
+        "gap_blitz",
+        "three_deep",
+        "thin"
+      ]
+    },
+    "double_a_gap": {
+      "inherit": "cover1_man",
+      "name": "Double A-Gap",
+      "label": "4-3, double A-gap (man, free safety on the back)",
+      "description": "Both inside linebackers show A-gap and come. Six rush, man behind it and the free safety tied to the back: no help deep.",
+      "sit": {
+        "short": 0.312,
+        "medium": 0.625,
+        "long": 0.875
+      },
+      "rush_mod": 4.0,
+      "run_mod": -0.5,
+      "pass_pairs": {
+        "LT": {
+          "def": "DE_L"
+        },
+        "LG": {
+          "def": "DT_L"
+        },
+        "C": {
+          "def": "LB_M"
+        },
+        "RG": {
+          "def": "DT_R"
+        },
+        "RT": {
+          "def": "DE_R"
+        }
+      },
+      "extra_pairs": {
+        "LB_L": "RB"
+      },
+      "cover_map": {
+        "WR1": "CB_L",
+        "WR2": "CB_R",
+        "WR3": "S_S",
+        "TE": "LB_R",
+        "RB": "S_F"
+      },
+      "depth_mod": {
+        "short": -3,
+        "medium": -3,
+        "deep": -3
+      },
+      "tags": [
+        "man",
+        "blitz",
+        "gap_blitz",
+        "no_help"
+      ]
+    },
+    "edge_blitz": {
+      "inherit": "cover3",
+      "name": "Edge Blitz",
+      "label": "4-3, edge blitz (outside linebacker off the edge)",
+      "description": "The outside linebacker blitzes off the edge against the tight end; the middle linebacker takes the tight end.",
+      "sit": {
+        "short": 0.438,
+        "medium": 0.75,
+        "long": 1.125
+      },
+      "rush_mod": 1.5,
+      "run_mod": -0.2,
+      "extra_pairs": {
+        "LB_R": "TE"
+      },
+      "blitzer_mod": {
+        "LB_R": 1.0
+      },
+      "cover_map": {
+        "WR1": "CB_L",
+        "WR2": "CB_R",
+        "WR3": "S_S",
+        "TE": "LB_M",
+        "RB": "LB_L"
+      },
+      "depth_mod": {
+        "short": -2,
+        "medium": -1,
+        "deep": 2
+      },
+      "tags": [
+        "zone",
+        "blitz",
+        "edge",
+        "three_deep",
+        "thin"
+      ]
+    },
+    "creeper": {
+      "inherit": "cover3",
+      "name": "Creeper (Simulated Pressure)",
+      "label": "4-3, creeper (looks like a blitz, drops into zone)",
+      "description": "Everyone crowds the line and the safeties walk up as if it were an all-out blitz, then only four rush and the rest drop into three-deep zone. Beats a center who calls max protect.",
+      "sit": {
+        "short": 0.4,
+        "medium": 0.5,
+        "long": 0.7
+      },
+      "shows": "cover0_blitz",
+      "depth_mod": {
+        "short": 3,
+        "medium": 1,
+        "deep": 3
+      },
+      "align": {
+        "LB_L": [
+          2.0,
+          -3.6
+        ],
+        "LB_M": [
+          1.8,
+          0.0
+        ],
+        "LB_R": [
+          2.0,
+          3.6
+        ],
+        "S_S": [
+          4.5,
+          6.5
+        ],
+        "S_F": [
+          8.0,
+          0.0
+        ]
+      },
+      "tags": [
+        "zone",
+        "three_deep",
+        "light_box",
+        "simulated",
+        "disguise"
+      ]
+    },
+    "sim_pressure": {
+      "inherit": "cover3",
+      "name": "Simulated Pressure",
+      "label": "4-3, simulated pressure (the end drops, a linebacker rushes)",
+      "description": "Four rush, but not the four you expect: the weak-side end drops into the flat and an outside linebacker comes instead. Thin underneath.",
+      "sit": {
+        "short": 0.35,
+        "medium": 0.55,
+        "long": 0.8
+      },
+      "shows": "zone_blitz",
+      "run_mod": -0.2,
+      "pass_pairs": {
+        "LT": {
+          "def": "DE_L"
+        },
+        "LG": {
+          "def": "DT_L"
+        },
+        "C": {
+          "def": "LB_M",
+          "mod": -9
+        },
+        "RG": {
+          "def": "DT_R"
+        },
+        "RT": {
+          "def": "LB_R"
+        }
+      },
+      "cover_map": {
+        "WR1": "CB_L",
+        "WR2": "CB_R",
+        "WR3": "S_S",
+        "TE": "LB_L",
+        "RB": "DE_R"
+      },
+      "depth_mod": {
+        "short": -1,
+        "medium": 0,
+        "deep": 3
+      },
+      "tags": [
+        "zone",
+        "three_deep",
+        "thin",
+        "simulated"
+      ]
+    },
+    "drop_eight": {
+      "inherit": "cover3",
+      "name": "Drop Eight",
+      "label": "4-3, drop eight (three rush, eight in coverage)",
+      "description": "Only three rush; the rest of the front drops into coverage behind three deep. Few passing lanes, but the quarterback has all day.",
+      "sit": {
+        "short": 0.2,
+        "medium": 0.3,
+        "long": 0.55
+      },
+      "rush_mod": -2.5,
+      "run_mod": 0.4,
+      "pass_pairs": {
+        "LT": {
+          "def": "DE_L"
+        },
+        "LG": {
+          "def": "DT_L"
+        },
+        "C": {
+          "def": "LB_M",
+          "mod": -9
+        },
+        "RG": {
+          "def": "DT_R",
+          "mod": -9
+        },
+        "RT": {
+          "def": "DE_R"
+        }
+      },
+      "depth_mod": {
+        "short": 4,
+        "medium": 3,
+        "deep": 4
+      },
+      "tags": [
+        "zone",
+        "three_deep",
+        "light_box",
+        "drop8"
+      ]
+    },
+    "cover3_rotate": {
+      "inherit": "cover3",
+      "name": "Cover 3 (Rotation)",
+      "label": "4-3, Cover 3 disguised as two-high",
+      "description": "Both safeties show two-high, then rotate: one drops to the middle, the other to the flat. Looks like Cover 2 to the quarterback and the line.",
+      "sit": {
+        "short": 0.5,
+        "medium": 0.6,
+        "long": 0.7
+      },
+      "shows": "cover2",
+      "run_mod": 0.2,
+      "align": {
+        "S_F": [
+          11.0,
+          -6.0
+        ],
+        "S_S": [
+          11.0,
+          6.0
+        ]
+      },
+      "depth_mod": {
+        "short": 3,
+        "medium": 0,
+        "deep": 3
+      },
+      "tags": [
+        "zone",
+        "three_deep",
+        "light_box",
+        "disguise"
+      ]
+    }
+  },
+  "explosive": {
+    "_note": "NFL reference (recent seasons): ~10% of carries gain 10+, ~2% gain 20+, ~0.4% gain 40+; ~7.5% of pass attempts gain 20+ and ~1.3% gain 40+; roughly 8-9% of snaps are explosive (run 10+ / pass 20+). A run goes explosive mostly when the back beats the first tackler AND the second-level defender behind a line that wins; a pass when the receiver beats his man on a deeper route or breaks tackles after the catch. Yards beyond the minimum follow an exponential tail (mean = tail).",
+    "run": {
+      "base_lost": 0.004,
+      "base_carry": 0.02,
+      "base_break": 0.12,
+      "min_yards": 10,
+      "tail": 11
+    },
+    "pass": {
+      "short": 0.035,
+      "medium": 0.055,
+      "deep": 0.225,
+      "screen": 0.0625,
+      "min_yards": 20,
+      "tail": 11
+    }
+  },
+  "personnel": {
+    "_note": "Offensive personnel groupings. map: which base receiver slot each extra player replaces (the play's template keeps its WR1/WR2/WR3 keys). align: where the new players line up. defense: how the DC tends to answer this look (formation read).",
+    "11": {
+      "label": "11 personnel (1 RB, 1 TE, 3 WR)",
+      "weight": 1.0,
+      "map": {},
+      "align": {},
+      "defense": {
+        "base": 0.2,
+        "nickel": 0.65,
+        "dime": 0.15
+      }
+    },
+    "12": {
+      "label": "12 personnel (1 RB, 2 TE, 2 WR)",
+      "weight": 0.45,
+      "map": {
+        "WR1": "TE2"
+      },
+      "align": {
+        "TE2": [
+          -0.3,
+          -12.0
+        ]
+      },
+      "defense": {
+        "base": 0.7,
+        "nickel": 0.3
+      }
+    },
+    "13": {
+      "label": "13 personnel (1 RB, 3 TE, 1 WR)",
+      "weight": 0.09,
+      "map": {
+        "WR1": "TE2",
+        "WR3": "TE3"
+      },
+      "align": {
+        "TE2": [
+          -0.3,
+          -12.0
+        ],
+        "TE3": [
+          -0.3,
+          9.5
+        ]
+      },
+      "defense": {
+        "base": 1.0
+      }
+    },
+    "21": {
+      "label": "21 personnel (2 RB, 1 TE, 2 WR)",
+      "weight": 0.16,
+      "map": {
+        "WR3": "FB"
+      },
+      "align": {
+        "FB": [
+          -5.0,
+          1.8
+        ]
+      },
+      "defense": {
+        "base": 0.75,
+        "nickel": 0.25
+      }
+    },
+    "22": {
+      "label": "22 personnel (2 RB, 2 TE, 1 WR)",
+      "weight": 0.07,
+      "map": {
+        "WR1": "TE2",
+        "WR3": "FB"
+      },
+      "align": {
+        "TE2": [
+          -0.3,
+          -12.0
+        ],
+        "FB": [
+          -5.0,
+          1.8
+        ]
+      },
+      "defense": {
+        "base": 1.0
+      }
+    }
+  },
+  "packages": {
+    "_note": "Defensive packages. map: which base defender each extra defensive back replaces.",
+    "base": {
+      "label": "4-3 base",
+      "map": {},
+      "align": {}
+    },
+    "nickel": {
+      "label": "Nickel (4-2-5)",
+      "map": {
+        "LB_R": "CB3"
+      },
+      "align": {
+        "CB3": [
+          5.0,
+          8.0
+        ]
+      }
+    },
+    "dime": {
+      "label": "Dime (4-1-6)",
+      "map": {
+        "LB_R": "CB3",
+        "LB_L": "CB4"
+      },
+      "align": {
+        "CB3": [
+          5.0,
+          8.0
+        ],
+        "CB4": [
+          5.0,
+          -8.0
+        ]
+      }
+    }
+  },
+  "scheme_legacy": {
+    "_note": "Rating points added to every offensive matchup on the snap (negative = the defensive call counters the play). Row and column averages are ~0, so no play or call is better on average; they are only better or worse against specific opponents.",
+    "inside_zone": {
+      "cover3": 1.7,
+      "cover2": 2.5,
+      "cover1_man": 1.8,
+      "zone_blitz": -0.4,
+      "cover0_blitz": -0.8,
+      "stack_box": -4.8
+    },
+    "power": {
+      "cover3": 2.9,
+      "cover2": 3.7,
+      "cover1_man": 0.9,
+      "zone_blitz": -1.3,
+      "cover0_blitz": -2.6,
+      "stack_box": -3.7
+    },
+    "quick_slants": {
+      "cover3": -1.8,
+      "cover2": -5.0,
+      "cover1_man": 0.3,
+      "zone_blitz": 2.1,
+      "cover0_blitz": 1.7,
+      "stack_box": 2.7
+    },
+    "dagger": {
+      "cover3": 0.9,
+      "cover2": 1.7,
+      "cover1_man": -2.1,
+      "zone_blitz": -2.3,
+      "cover0_blitz": -1.6,
+      "stack_box": 3.3
+    },
+    "pa_deep": {
+      "cover3": -3.3,
+      "cover2": -0.5,
+      "cover1_man": -0.2,
+      "zone_blitz": -2.4,
+      "cover0_blitz": 0.2,
+      "stack_box": 6.2
+    },
+    "screen": {
+      "cover3": -0.4,
+      "cover2": -1.7,
+      "cover1_man": -2.4,
+      "zone_blitz": 4.4,
+      "cover0_blitz": 3.1,
+      "stack_box": -3.0
+    },
+    "outside_zone": {
+      "cover3": 1.6,
+      "cover2": 2.2,
+      "cover1_man": 1.3,
+      "zone_blitz": -0.6,
+      "cover0_blitz": -0.5,
+      "stack_box": -4.0
+    },
+    "jet_sweep": {
+      "cover3": -0.7,
+      "cover2": -0.1,
+      "cover1_man": -2.5,
+      "zone_blitz": 0.8,
+      "cover0_blitz": 1.3,
+      "stack_box": 1.1
+    },
+    "iso_fb": {
+      "cover3": 2.2,
+      "cover2": 2.7,
+      "cover1_man": 0.7,
+      "zone_blitz": -0.8,
+      "cover0_blitz": -1.5,
+      "stack_box": -3.3
+    },
+    "stick": {
+      "cover3": -1.1,
+      "cover2": -3.2,
+      "cover1_man": 0.4,
+      "zone_blitz": 1.4,
+      "cover0_blitz": 0.8,
+      "stack_box": 1.8
+    },
+    "mesh": {
+      "cover3": -2.0,
+      "cover2": -0.9,
+      "cover1_man": 2.2,
+      "zone_blitz": -0.8,
+      "cover0_blitz": 1.4,
+      "stack_box": 0.1
+    },
+    "te_boot": {
+      "cover3": -0.0,
+      "cover2": -1.5,
+      "cover1_man": -0.7,
+      "zone_blitz": 0.1,
+      "cover0_blitz": -1.3,
+      "stack_box": 3.3
+    }
+  },
+  "formations": {
+    "_note": "Where the offense lines up (y negative = the offense's left). align is keyed by BASE slot (WR1 WR2 WR3 TE RB QB): whoever the personnel puts in that slot (WR1 -> TE2 in 12 personnel, WR3 -> FB in 21...) stands there. align_p overrides spots for one personnel. qb = depth class (see qb_depth). personnel = groupings it can be used with. types = play types. weight = how often a coordinator picks it. tags feed the situation rules. defense = how the DC answers this look with a package (overrides the personnel table). def_pref = multipliers on the defensive calls it likes. fx = small rating effects: route (pass-route matchups), pass_pro (pass-protection matchups), run (yards per carry), block (run-block matchups).",
+    "ace": {
+      "label": "Ace (TE and slot right)",
+      "types": [
+        "run",
+        "pass"
+      ],
+      "personnel": [
+        "11",
+        "12",
+        "13",
+        "21",
+        "22"
+      ],
+      "weight": 0.9,
+      "qb": "gun",
+      "align": {},
+      "tags": [
+        "balanced",
+        "gun"
+      ]
+    },
+    "doubles": {
+      "label": "Doubles (2x2)",
+      "types": [
+        "run",
+        "pass"
+      ],
+      "personnel": [
+        "11"
+      ],
+      "weight": 1.0,
+      "qb": "gun",
+      "align": {
+        "WR1": [
+          -0.5,
+          -21.0
+        ],
+        "WR3": [
+          -0.8,
+          -12.5
+        ],
+        "WR2": [
+          -0.5,
+          21.0
+        ],
+        "TE": [
+          0.0,
+          6.75
+        ],
+        "QB": [
+          -4.5,
+          0.0
+        ],
+        "RB": [
+          -4.5,
+          2.0
+        ]
+      },
+      "tags": [
+        "spread",
+        "gun",
+        "twins"
+      ],
+      "fx": {
+        "route": 0.0
+      }
+    },
+    "trips_r": {
+      "label": "Trips right (3x1)",
+      "types": [
+        "pass",
+        "run"
+      ],
+      "personnel": [
+        "11"
+      ],
+      "weight": 0.5,
+      "qb": "gun",
+      "align": {
+        "WR1": [
+          -0.5,
+          -21.0
+        ],
+        "WR2": [
+          -0.5,
+          21.0
+        ],
+        "WR3": [
+          -0.8,
+          15.0
+        ],
+        "TE": [
+          -1.0,
+          9.8
+        ],
+        "QB": [
+          -4.5,
+          0.0
+        ],
+        "RB": [
+          -4.5,
+          -2.0
+        ]
+      },
+      "tags": [
+        "spread",
+        "gun",
+        "trips"
+      ],
+      "defense": {
+        "base": 0.15,
+        "nickel": 0.6,
+        "dime": 0.25
+      },
+      "def_pref": {
+        "cover2": 0.8,
+        "cover1_man": 1.15,
+        "cover0_blitz": 0.8
+      },
+      "fx": {
+        "route": 0.15
+      },
+      "front_pref": {
+        "odd": 0.6,
+        "over": 1.2
+      }
+    },
+    "trips_l": {
+      "label": "Trips left (3x1)",
+      "types": [
+        "pass",
+        "run"
+      ],
+      "personnel": [
+        "11"
+      ],
+      "weight": 0.4,
+      "qb": "gun",
+      "align": {
+        "WR1": [
+          -0.5,
+          -21.0
+        ],
+        "WR2": [
+          -0.5,
+          21.0
+        ],
+        "WR3": [
+          -0.8,
+          -15.0
+        ],
+        "TE": [
+          -1.0,
+          -9.8
+        ],
+        "QB": [
+          -4.5,
+          0.0
+        ],
+        "RB": [
+          -4.5,
+          2.0
+        ]
+      },
+      "tags": [
+        "spread",
+        "gun",
+        "trips"
+      ],
+      "defense": {
+        "base": 0.15,
+        "nickel": 0.6,
+        "dime": 0.25
+      },
+      "def_pref": {
+        "cover2": 0.8,
+        "cover1_man": 1.15,
+        "cover0_blitz": 0.8
+      },
+      "fx": {
+        "route": 0.15
+      },
+      "front_pref": {
+        "odd": 0.6,
+        "over": 1.2
+      }
+    },
+    "bunch_r": {
+      "label": "Bunch right (3x1)",
+      "types": [
+        "pass"
+      ],
+      "personnel": [
+        "11"
+      ],
+      "weight": 0.2,
+      "qb": "gun",
+      "align": {
+        "WR1": [
+          -0.5,
+          -21.0
+        ],
+        "WR2": [
+          -0.5,
+          17.5
+        ],
+        "WR3": [
+          -1.5,
+          14.5
+        ],
+        "TE": [
+          -0.5,
+          11.5
+        ],
+        "QB": [
+          -4.5,
+          0.0
+        ],
+        "RB": [
+          -4.5,
+          -2.0
+        ]
+      },
+      "tags": [
+        "spread",
+        "gun",
+        "trips",
+        "bunch"
+      ],
+      "defense": {
+        "base": 0.15,
+        "nickel": 0.6,
+        "dime": 0.25
+      },
+      "def_pref": {
+        "cover2": 0.7,
+        "cover1_man": 0.8,
+        "cover3": 1.15,
+        "zone_blitz": 1.1
+      },
+      "fx": {
+        "route": 0.25
+      }
+    },
+    "empty_l": {
+      "label": "Empty (3x2)",
+      "types": [
+        "pass",
+        "run"
+      ],
+      "personnel": [
+        "11"
+      ],
+      "weight": 0.14,
+      "qb": "gun",
+      "align": {
+        "WR1": [
+          -0.5,
+          -21.0
+        ],
+        "WR3": [
+          -0.8,
+          -14.0
+        ],
+        "RB": [
+          -0.8,
+          -9.5
+        ],
+        "TE": [
+          0.0,
+          6.75
+        ],
+        "WR2": [
+          -0.5,
+          21.0
+        ],
+        "QB": [
+          -4.5,
+          0.0
+        ]
+      },
+      "tags": [
+        "spread",
+        "gun",
+        "empty"
+      ],
+      "defense": {
+        "base": 0.05,
+        "nickel": 0.45,
+        "dime": 0.5
+      },
+      "def_pref": {
+        "cover0_blitz": 1.25,
+        "zone_blitz": 1.1,
+        "stack_box": 0.3
+      },
+      "fx": {
+        "route": 0.15,
+        "pass_pro": -0.3
+      },
+      "front_pref": {
+        "odd": 0.4
+      }
+    },
+    "pistol": {
+      "label": "Pistol",
+      "types": [
+        "run",
+        "pass"
+      ],
+      "personnel": [
+        "11",
+        "12",
+        "21"
+      ],
+      "weight": 0.45,
+      "qb": "pistol",
+      "align": {
+        "QB": [
+          -3.2,
+          0.0
+        ],
+        "RB": [
+          -6.2,
+          0.0
+        ]
+      },
+      "tags": [
+        "balanced",
+        "pistol"
+      ]
+    },
+    "under": {
+      "label": "Singleback, under center",
+      "types": [
+        "run",
+        "pass"
+      ],
+      "personnel": [
+        "11",
+        "12",
+        "13",
+        "21",
+        "22"
+      ],
+      "weight": 0.6,
+      "qb": "under",
+      "align": {
+        "QB": [
+          -1.0,
+          0.0
+        ],
+        "RB": [
+          -5.5,
+          0.0
+        ]
+      },
+      "tags": [
+        "balanced",
+        "under"
+      ],
+      "front_pref": {
+        "under": 1.3,
+        "bear": 1.2
+      }
+    },
+    "i_form": {
+      "label": "I-formation",
+      "types": [
+        "run",
+        "pass"
+      ],
+      "personnel": [
+        "21",
+        "22"
+      ],
+      "weight": 1.6,
+      "qb": "under",
+      "align": {
+        "QB": [
+          -1.0,
+          0.0
+        ],
+        "WR3": [
+          -3.6,
+          0.0
+        ],
+        "RB": [
+          -6.8,
+          0.0
+        ]
+      },
+      "align_p": {
+        "22": {
+          "WR1": [
+            0.0,
+            -6.75
+          ]
+        }
+      },
+      "tags": [
+        "heavy",
+        "under",
+        "i_form"
+      ],
+      "def_pref": {
+        "stack_box": 1.6
+      },
+      "fx": {
+        "run": 0.1
+      },
+      "front_pref": {
+        "bear": 2.0,
+        "goal_line": 1.5,
+        "under": 1.2
+      }
+    },
+    "double_tight": {
+      "label": "Double tight",
+      "types": [
+        "run",
+        "pass"
+      ],
+      "personnel": [
+        "12",
+        "13",
+        "22"
+      ],
+      "weight": 1.3,
+      "qb": "under",
+      "align": {
+        "QB": [
+          -1.0,
+          0.0
+        ],
+        "WR1": [
+          0.0,
+          -6.75
+        ],
+        "WR3": [
+          -0.3,
+          11.5
+        ],
+        "RB": [
+          -5.8,
+          0.0
+        ]
+      },
+      "tags": [
+        "heavy",
+        "under",
+        "tight"
+      ],
+      "def_pref": {
+        "stack_box": 1.4
+      },
+      "fx": {
+        "run": 0.05
+      },
+      "front_pref": {
+        "bear": 1.8,
+        "under": 1.2
+      }
+    }
+  },
+  "qb_depth": {
+    "_note": "Effect of where the quarterback stands. run = yards per carry, pass_pro = pass-protection rating points, route = route-matchup rating points (play action sells better under center), sack = sack-probability shift.",
+    "under": {
+      "label": "under center",
+      "run": 0.3,
+      "pass_pro": -0.4,
+      "route": 0.0,
+      "sack": 0.006,
+      "pa_route": 1.2
+    },
+    "gun": {
+      "label": "shotgun",
+      "run": 0.12,
+      "pass_pro": 0.2,
+      "route": -0.05,
+      "sack": -0.008,
+      "pa_route": -0.4
+    },
+    "pistol": {
+      "label": "pistol",
+      "run": 0.2,
+      "pass_pro": 0.0,
+      "route": 0.0,
+      "sack": 0.0,
+      "pa_route": 0.2
+    }
+  },
+  "scheme_model": {
+    "_note": "The scheme advantage of a play against a call is computed, not hand-written: every rule whose play tag AND call tag are both present adds its value (rating points for the offense). The table is then double-centred (every play and every call averages 0), so no play is better on average. New plays and calls only need tags. manual lets you override one pairing after centring.",
+    "rules": [
+      {
+        "play": "inside",
+        "call": "heavy_box",
+        "v": -4.4
+      },
+      {
+        "play": "inside",
+        "call": "two_high",
+        "v": 1.4
+      },
+      {
+        "play": "inside",
+        "call": "light_box",
+        "v": 0.8
+      },
+      {
+        "play": "inside",
+        "call": "blitz",
+        "v": -1.0
+      },
+      {
+        "play": "gap_run",
+        "call": "heavy_box",
+        "v": -0.6
+      },
+      {
+        "play": "gap_run",
+        "call": "two_high",
+        "v": 1.0
+      },
+      {
+        "play": "gap_run",
+        "call": "no_help",
+        "v": -1.0
+      },
+      {
+        "play": "outside",
+        "call": "heavy_box",
+        "v": -3.4
+      },
+      {
+        "play": "outside",
+        "call": "two_high",
+        "v": 1.2
+      },
+      {
+        "play": "outside",
+        "call": "light_box",
+        "v": 0.8
+      },
+      {
+        "play": "outside",
+        "call": "blitz",
+        "v": -0.4
+      },
+      {
+        "play": "perimeter",
+        "call": "heavy_box",
+        "v": 1.8
+      },
+      {
+        "play": "perimeter",
+        "call": "single_high",
+        "v": -1.4
+      },
+      {
+        "play": "perimeter",
+        "call": "blitz",
+        "v": 1.2
+      },
+      {
+        "play": "perimeter",
+        "call": "man",
+        "v": -1.0
+      },
+      {
+        "play": "heavy_run",
+        "call": "light_box",
+        "v": 0.4
+      },
+      {
+        "play": "quick",
+        "call": "squat",
+        "v": -3.4
+      },
+      {
+        "play": "quick",
+        "call": "heavy_box",
+        "v": 2.4
+      },
+      {
+        "play": "quick",
+        "call": "blitz",
+        "v": 2.2
+      },
+      {
+        "play": "quick",
+        "call": "three_deep",
+        "v": -0.8
+      },
+      {
+        "play": "quick",
+        "call": "man",
+        "v": 0.6
+      },
+      {
+        "play": "crossers",
+        "call": "man",
+        "v": 2.2
+      },
+      {
+        "play": "crossers",
+        "call": "zone",
+        "v": -1.6
+      },
+      {
+        "play": "crossers",
+        "call": "no_help",
+        "v": 0.8
+      },
+      {
+        "play": "hot",
+        "call": "blitz",
+        "v": 0.4
+      },
+      {
+        "play": "dropback",
+        "call": "blitz",
+        "v": -2.6
+      },
+      {
+        "play": "dropback",
+        "call": "man",
+        "v": -1.0
+      },
+      {
+        "play": "dropback",
+        "call": "soft_middle",
+        "v": 1.6
+      },
+      {
+        "play": "dropback",
+        "call": "heavy_box",
+        "v": 3.0
+      },
+      {
+        "play": "intermediate",
+        "call": "heavy_box",
+        "v": 1.0
+      },
+      {
+        "play": "intermediate",
+        "call": "squat",
+        "v": -0.6
+      },
+      {
+        "play": "deep",
+        "call": "three_deep",
+        "v": -3.0
+      },
+      {
+        "play": "deep",
+        "call": "blitz",
+        "v": -1.0
+      },
+      {
+        "play": "deep",
+        "call": "heavy_box",
+        "v": 4.5
+      },
+      {
+        "play": "deep",
+        "call": "single_high",
+        "v": 0.4
+      },
+      {
+        "play": "play_action",
+        "call": "heavy_box",
+        "v": 2.0
+      },
+      {
+        "play": "bootleg",
+        "call": "two_high",
+        "v": -1.0
+      },
+      {
+        "play": "bootleg",
+        "call": "heavy_box",
+        "v": 1.0
+      },
+      {
+        "play": "screen",
+        "call": "blitz",
+        "v": 5.0
+      },
+      {
+        "play": "screen",
+        "call": "man",
+        "v": -1.0
+      },
+      {
+        "play": "screen",
+        "call": "heavy_box",
+        "v": -3.0
+      },
+      {
+        "play": "screen",
+        "call": "two_high",
+        "v": -0.8
+      },
+      {
+        "play": "screen",
+        "call": "thin",
+        "v": 0.6
+      },
+      {
+        "play": "deep",
+        "call": "four_deep",
+        "v": -3.4
+      },
+      {
+        "play": "quick",
+        "call": "four_deep",
+        "v": 0.6
+      },
+      {
+        "play": "play_action",
+        "call": "four_deep",
+        "v": 1.2
+      },
+      {
+        "play": "inside",
+        "call": "four_deep",
+        "v": -0.4
+      },
+      {
+        "play": "dropback",
+        "call": "four_deep",
+        "v": -0.2
+      },
+      {
+        "play": "quick",
+        "call": "split_safety",
+        "v": -1.2
+      },
+      {
+        "play": "deep",
+        "call": "split_safety",
+        "v": -1.6
+      },
+      {
+        "play": "deep",
+        "call": "middle_deep",
+        "v": -0.6
+      },
+      {
+        "play": "dropback",
+        "call": "middle_deep",
+        "v": -1.0
+      },
+      {
+        "play": "crossers",
+        "call": "middle_deep",
+        "v": -0.6
+      },
+      {
+        "play": "quick",
+        "call": "cloud",
+        "v": -1.0
+      },
+      {
+        "play": "deep",
+        "call": "cloud",
+        "v": 0.8
+      },
+      {
+        "play": "crossers",
+        "call": "buzz",
+        "v": -1.0
+      },
+      {
+        "play": "intermediate",
+        "call": "buzz",
+        "v": -0.8
+      },
+      {
+        "play": "deep",
+        "call": "buzz",
+        "v": 0.4
+      },
+      {
+        "play": "quick",
+        "call": "db_blitz",
+        "v": 1.0
+      },
+      {
+        "play": "screen",
+        "call": "db_blitz",
+        "v": 1.5
+      },
+      {
+        "play": "dropback",
+        "call": "db_blitz",
+        "v": 0.0
+      },
+      {
+        "play": "perimeter",
+        "call": "db_blitz",
+        "v": 0.6
+      },
+      {
+        "play": "inside",
+        "call": "gap_blitz",
+        "v": -0.6
+      },
+      {
+        "play": "quick",
+        "call": "gap_blitz",
+        "v": 0.8
+      },
+      {
+        "play": "screen",
+        "call": "gap_blitz",
+        "v": 0.5
+      },
+      {
+        "play": "perimeter",
+        "call": "edge",
+        "v": -1.0
+      },
+      {
+        "play": "outside",
+        "call": "edge",
+        "v": -0.8
+      },
+      {
+        "play": "quick",
+        "call": "edge",
+        "v": 0.6
+      },
+      {
+        "play": "draw",
+        "call": "blitz",
+        "v": 3.0
+      },
+      {
+        "play": "draw",
+        "call": "man",
+        "v": 0.4
+      },
+      {
+        "play": "draw",
+        "call": "two_high",
+        "v": 0.4
+      },
+      {
+        "play": "misdirection",
+        "call": "blitz",
+        "v": 1.2
+      },
+      {
+        "play": "misdirection",
+        "call": "heavy_box",
+        "v": 0.8
+      },
+      {
+        "play": "misdirection",
+        "call": "single_high",
+        "v": 0.3
+      },
+      {
+        "play": "trap",
+        "call": "blitz",
+        "v": 1.0
+      },
+      {
+        "play": "trap",
+        "call": "heavy_box",
+        "v": -0.4
+      },
+      {
+        "play": "trap",
+        "call": "two_high",
+        "v": 0.4
+      },
+      {
+        "play": "stretch",
+        "call": "two_high",
+        "v": 0.4
+      },
+      {
+        "play": "stretch",
+        "call": "blitz",
+        "v": -0.6
+      },
+      {
+        "play": "stretch",
+        "call": "edge",
+        "v": -0.6
+      },
+      {
+        "play": "duo",
+        "call": "heavy_box",
+        "v": -0.6
+      },
+      {
+        "play": "toss",
+        "call": "edge",
+        "v": -1.0
+      },
+      {
+        "play": "toss",
+        "call": "db_blitz",
+        "v": -0.5
+      },
+      {
+        "play": "toss",
+        "call": "man",
+        "v": -0.4
+      },
+      {
+        "play": "option",
+        "call": "blitz",
+        "v": 0.8
+      },
+      {
+        "play": "option",
+        "call": "edge",
+        "v": -0.8
+      },
+      {
+        "play": "option",
+        "call": "two_high",
+        "v": 0.6
+      },
+      {
+        "play": "option",
+        "call": "heavy_box",
+        "v": -0.4
+      },
+      {
+        "play": "lead",
+        "call": "heavy_box",
+        "v": 0.4
+      },
+      {
+        "play": "lead",
+        "call": "two_high",
+        "v": 0.3
+      },
+      {
+        "play": "hitch",
+        "call": "man",
+        "v": 0.8
+      },
+      {
+        "play": "hitch",
+        "call": "cloud",
+        "v": -0.5
+      },
+      {
+        "play": "hitch",
+        "call": "soft_middle",
+        "v": 0.5
+      },
+      {
+        "play": "smash",
+        "call": "squat",
+        "v": 1.8
+      },
+      {
+        "play": "smash",
+        "call": "split_safety",
+        "v": 1.0
+      },
+      {
+        "play": "smash",
+        "call": "man",
+        "v": -0.5
+      },
+      {
+        "play": "smash",
+        "call": "three_deep",
+        "v": -0.4
+      },
+      {
+        "play": "snag",
+        "call": "zone",
+        "v": 0.6
+      },
+      {
+        "play": "snag",
+        "call": "squat",
+        "v": -0.3
+      },
+      {
+        "play": "snag",
+        "call": "blitz",
+        "v": 0.8
+      },
+      {
+        "play": "curl_flat",
+        "call": "squat",
+        "v": -0.8
+      },
+      {
+        "play": "curl_flat",
+        "call": "three_deep",
+        "v": 0.4
+      },
+      {
+        "play": "curl_flat",
+        "call": "man",
+        "v": 0.3
+      },
+      {
+        "play": "texas",
+        "call": "man",
+        "v": 1.5
+      },
+      {
+        "play": "texas",
+        "call": "zone",
+        "v": -0.6
+      },
+      {
+        "play": "texas",
+        "call": "blitz",
+        "v": 1.0
+      },
+      {
+        "play": "choice",
+        "call": "man",
+        "v": 1.2
+      },
+      {
+        "play": "choice",
+        "call": "zone",
+        "v": 0.5
+      },
+      {
+        "play": "rub",
+        "call": "man",
+        "v": 2.0
+      },
+      {
+        "play": "rub",
+        "call": "zone",
+        "v": -1.0
+      },
+      {
+        "play": "rub",
+        "call": "no_help",
+        "v": 0.5
+      },
+      {
+        "play": "flood",
+        "call": "three_deep",
+        "v": 1.2
+      },
+      {
+        "play": "flood",
+        "call": "two_high",
+        "v": -0.6
+      },
+      {
+        "play": "flood",
+        "call": "blitz",
+        "v": -0.8
+      },
+      {
+        "play": "flood",
+        "call": "four_deep",
+        "v": 0.5
+      },
+      {
+        "play": "levels",
+        "call": "zone",
+        "v": 0.4
+      },
+      {
+        "play": "levels",
+        "call": "man",
+        "v": 1.0
+      },
+      {
+        "play": "levels",
+        "call": "blitz",
+        "v": -0.6
+      },
+      {
+        "play": "wheel",
+        "call": "man",
+        "v": 1.5
+      },
+      {
+        "play": "wheel",
+        "call": "zone",
+        "v": 0.3
+      },
+      {
+        "play": "wheel",
+        "call": "blitz",
+        "v": 0.5
+      },
+      {
+        "play": "vert",
+        "call": "single_high",
+        "v": 0.8
+      },
+      {
+        "play": "vert",
+        "call": "two_high",
+        "v": -1.6
+      },
+      {
+        "play": "vert",
+        "call": "four_deep",
+        "v": -1.5
+      },
+      {
+        "play": "vert",
+        "call": "blitz",
+        "v": -1.2
+      },
+      {
+        "play": "vert",
+        "call": "man",
+        "v": -0.6
+      },
+      {
+        "play": "flagpost",
+        "call": "two_high",
+        "v": -0.8
+      },
+      {
+        "play": "flagpost",
+        "call": "single_high",
+        "v": 0.6
+      },
+      {
+        "play": "flood",
+        "call": "heavy_box",
+        "v": 0.6
+      },
+      {
+        "play": "screen",
+        "call": "simulated",
+        "v": 2.5
+      },
+      {
+        "play": "quick",
+        "call": "simulated",
+        "v": 0.4
+      },
+      {
+        "play": "dropback",
+        "call": "simulated",
+        "v": -0.8
+      },
+      {
+        "play": "draw",
+        "call": "simulated",
+        "v": 1.0
+      },
+      {
+        "play": "deep",
+        "call": "drop8",
+        "v": -1.5
+      },
+      {
+        "play": "dropback",
+        "call": "drop8",
+        "v": -0.4
+      },
+      {
+        "play": "quick",
+        "call": "drop8",
+        "v": -0.8
+      },
+      {
+        "play": "draw",
+        "call": "drop8",
+        "v": 1.5
+      },
+      {
+        "play": "screen",
+        "call": "drop8",
+        "v": 0.5
+      },
+      {
+        "play": "inside",
+        "call": "drop8",
+        "v": 1.2
+      },
+      {
+        "play": "outside",
+        "call": "drop8",
+        "v": 0.8
+      },
+      {
+        "play": "deep",
+        "call": "disguise",
+        "v": -0.4
+      },
+      {
+        "play": "play_action",
+        "call": "disguise",
+        "v": 0.6
+      }
+    ],
+    "manual": {}
+  },
+  "situations": {
+    "_note": "Situation rules multiply the coordinators' tendencies. when: min/max down, to_go, ball (yards from the offense's own goal, 1-99), trailing / leading (points), late (4th quarter or seconds left in the half), q4 (fourth quarter), two_min (last 2:00 of a half). off: play tag -> multiplier; form: formation tag -> multiplier; def: call tag -> multiplier. Every matching rule applies.",
+    "rules": [
+      {
+        "name": "1st and 10",
+        "when": {
+          "down": 1,
+          "min_to_go": 8
+        },
+        "off": {
+          "run": 1.65,
+          "pass": 0.75
+        }
+      },
+      {
+        "name": "3rd/4th and long",
+        "when": {
+          "min_down": 3,
+          "min_to_go": 7
+        },
+        "off": {
+          "run": 0.35,
+          "pass": 1.35,
+          "screen": 1.3,
+          "deep": 1.3,
+          "quick": 0.8,
+          "draw": 1.5,
+          "toss": 0.8,
+          "hitch": 0.6,
+          "texas": 0.7
+        },
+        "form": {
+          "spread": 1.5,
+          "heavy": 0.35
+        },
+        "def": {
+          "blitz": 1.1
+        }
+      },
+      {
+        "name": "3rd/4th and medium",
+        "when": {
+          "min_down": 3,
+          "min_to_go": 4,
+          "max_to_go": 6
+        },
+        "off": {
+          "run": 0.7,
+          "pass": 1.1,
+          "quick": 1.15,
+          "snag": 1.3,
+          "choice": 1.2,
+          "rub": 1.2,
+          "texas": 1.15
+        },
+        "form": {
+          "spread": 1.2
+        }
+      },
+      {
+        "name": "2nd and long",
+        "when": {
+          "down": 2,
+          "min_to_go": 8
+        },
+        "off": {
+          "run": 1.3,
+          "screen": 1.1,
+          "deep": 1.1,
+          "draw": 1.3
+        }
+      },
+      {
+        "name": "short yardage",
+        "when": {
+          "max_to_go": 2
+        },
+        "off": {
+          "run": 1.4,
+          "deep": 0.7,
+          "screen": 0.4,
+          "duo": 1.3,
+          "trap": 1.3,
+          "power_o": 1.3,
+          "toss": 0.5,
+          "draw": 0.5
+        },
+        "form": {
+          "heavy": 1.6,
+          "spread": 0.55
+        },
+        "def": {
+          "heavy_box": 1.5
+        }
+      },
+      {
+        "name": "red zone",
+        "when": {
+          "min_ball": 85
+        },
+        "off": {
+          "deep": 0.4,
+          "screen": 0.7,
+          "bootleg": 1.2,
+          "snag": 1.3,
+          "rub": 1.3,
+          "smash": 1.2,
+          "vert": 0.4,
+          "flagpost": 0.6
+        },
+        "def": {
+          "heavy_box": 1.2
+        }
+      },
+      {
+        "name": "goal line",
+        "when": {
+          "min_ball": 96
+        },
+        "off": {
+          "run": 1.5,
+          "deep": 0.2,
+          "screen": 0.2,
+          "duo": 1.4,
+          "power_o": 1.4,
+          "trap": 1.3,
+          "toss": 0.4,
+          "draw": 0.4,
+          "stretch": 0.7,
+          "vert": 0.2,
+          "flagpost": 0.3,
+          "snag": 1.2,
+          "rub": 1.3
+        },
+        "form": {
+          "heavy": 2.0,
+          "spread": 0.3
+        },
+        "def": {
+          "heavy_box": 1.8
+        }
+      },
+      {
+        "name": "backed up",
+        "when": {
+          "max_ball": 8
+        },
+        "off": {
+          "deep": 0.4,
+          "screen": 0.5,
+          "run": 1.2
+        },
+        "form": {
+          "under": 1.2
+        }
+      },
+      {
+        "name": "trailing late",
+        "when": {
+          "q4": true,
+          "min_trailing": 4
+        },
+        "off": {
+          "pass": 1.5,
+          "run": 0.5,
+          "deep": 1.3
+        },
+        "form": {
+          "spread": 1.4
+        },
+        "def": {
+          "blitz": 1.0
+        }
+      },
+      {
+        "name": "leading late",
+        "when": {
+          "q4": true,
+          "min_leading": 4
+        },
+        "off": {
+          "run": 1.5,
+          "pass": 0.75,
+          "deep": 0.5,
+          "toss": 0.8,
+          "draw": 0.6
+        },
+        "form": {
+          "heavy": 1.3
+        },
+        "def": {
+          "two_high": 1.3
+        }
+      },
+      {
+        "name": "two-minute drill",
+        "when": {
+          "two_min": true,
+          "min_trailing": 1
+        },
+        "off": {
+          "quick": 1.3,
+          "deep": 1.2,
+          "run": 0.4,
+          "hitch": 1.2,
+          "choice": 1.2,
+          "flood": 1.1
+        },
+        "form": {
+          "spread": 1.4
+        }
+      },
+      {
+        "name": "goal-line front",
+        "when": {
+          "min_ball": 97
+        },
+        "def": {
+          "goal_line": 12.0,
+          "bear": 2.0
+        }
+      },
+      {
+        "name": "short-yardage front",
+        "when": {
+          "min_down": 3,
+          "max_to_go": 1
+        },
+        "def": {
+          "goal_line": 5.0,
+          "bear": 2.5
+        }
+      },
+      {
+        "name": "long-yardage coverage",
+        "when": {
+          "min_down": 3,
+          "min_to_go": 8
+        },
+        "def": {
+          "four_deep": 1.25,
+          "split_safety": 1.15,
+          "db_blitz": 1.1
+        }
+      }
+    ]
+  },
+  "front_model": {
+    "_note": "Small play-vs-front rating points added to the scheme advantage (not centred): a front mostly changes who fits the run where.",
+    "rules": [
+      {
+        "play": "inside",
+        "front": "goal_line",
+        "v": -2.2
+      },
+      {
+        "play": "outside",
+        "front": "goal_line",
+        "v": -0.6
+      },
+      {
+        "play": "perimeter",
+        "front": "goal_line",
+        "v": 1.0
+      },
+      {
+        "play": "dropback",
+        "front": "goal_line",
+        "v": 1.0
+      },
+      {
+        "play": "zone_run",
+        "front": "under",
+        "v": 0.2
+      },
+      {
+        "play": "gap_run",
+        "front": "under",
+        "v": -0.3
+      },
+      {
+        "play": "inside",
+        "front": "odd",
+        "v": -0.3
+      },
+      {
+        "play": "outside",
+        "front": "odd",
+        "v": 0.4
+      },
+      {
+        "play": "zone_run",
+        "front": "odd",
+        "v": 0.2
+      },
+      {
+        "play": "inside",
+        "front": "bear",
+        "v": -0.6
+      },
+      {
+        "play": "gap_run",
+        "front": "bear",
+        "v": -0.2
+      },
+      {
+        "play": "outside",
+        "front": "bear",
+        "v": 0.6
+      },
+      {
+        "play": "perimeter",
+        "front": "bear",
+        "v": 0.8
+      },
+      {
+        "play": "dropback",
+        "front": "bear",
+        "v": 0.6
+      },
+      {
+        "play": "deep",
+        "front": "bear",
+        "v": 0.4
+      },
+      {
+        "play": "stretch",
+        "front": "odd",
+        "v": 0.4
+      },
+      {
+        "play": "stretch",
+        "front": "bear",
+        "v": 0.5
+      },
+      {
+        "play": "duo",
+        "front": "bear",
+        "v": -0.6
+      },
+      {
+        "play": "duo",
+        "front": "odd",
+        "v": -0.4
+      },
+      {
+        "play": "counter",
+        "front": "bear",
+        "v": 0.6
+      },
+      {
+        "play": "counter",
+        "front": "under",
+        "v": 0.4
+      },
+      {
+        "play": "trap",
+        "front": "odd",
+        "v": 0.5
+      },
+      {
+        "play": "trap",
+        "front": "bear",
+        "v": -0.3
+      },
+      {
+        "play": "draw",
+        "front": "bear",
+        "v": -0.4
+      },
+      {
+        "play": "draw",
+        "front": "odd",
+        "v": 0.3
+      },
+      {
+        "play": "toss",
+        "front": "bear",
+        "v": 0.5
+      },
+      {
+        "play": "toss",
+        "front": "goal_line",
+        "v": -0.8
+      },
+      {
+        "play": "option",
+        "front": "under",
+        "v": -0.3
+      },
+      {
+        "play": "option",
+        "front": "odd",
+        "v": 0.3
+      }
+    ]
+  },
+  "fronts": {
+    "_note": "Defensive fronts: alignment of the same 11 slots plus who fits which blocker. align is keyed by BASE slot, run_front overrides the call's run_front per offensive lineman / tight end, run_mod is added to the call's. The DC picks one by situation and formation (Coordinator.pick_front); a call can force one with a 'front' field.",
+    "over": {
+      "label": "4-3 Over",
+      "weight": 1.0,
+      "packages": [
+        "base",
+        "nickel",
+        "dime"
+      ],
+      "tags": [
+        "even"
+      ],
+      "run_mod": 0.0,
+      "align": {},
+      "run_front": {}
+    },
+    "under": {
+      "label": "4-3 Under",
+      "weight": 0.8,
+      "packages": [
+        "base",
+        "nickel",
+        "dime"
+      ],
+      "tags": [
+        "even",
+        "shade"
+      ],
+      "run_mod": 0.0,
+      "align": {
+        "DE_L": [
+          1.6,
+          -6.2
+        ],
+        "DT_L": [
+          1.2,
+          -3.1
+        ],
+        "DT_R": [
+          1.0,
+          0.7
+        ],
+        "DE_R": [
+          1.3,
+          4.7
+        ],
+        "LB_L": [
+          4.5,
+          -4.0
+        ],
+        "LB_M": [
+          4.2,
+          2.6
+        ],
+        "LB_R": [
+          2.6,
+          7.6
+        ]
+      },
+      "run_front": {
+        "C": "DT_R",
+        "RG": "LB_M",
+        "RT": "DE_R",
+        "TE": "LB_R"
+      }
+    },
+    "odd": {
+      "label": "3-4 look",
+      "weight": 0.25,
+      "packages": [
+        "base",
+        "nickel"
+      ],
+      "tags": [
+        "odd"
+      ],
+      "run_mod": 0.0,
+      "align": {
+        "DE_L": [
+          1.2,
+          -4.0
+        ],
+        "DT_L": [
+          1.0,
+          -0.3
+        ],
+        "DE_R": [
+          1.2,
+          4.0
+        ],
+        "DT_R": [
+          3.0,
+          7.0
+        ],
+        "LB_L": [
+          4.5,
+          -4.5
+        ],
+        "LB_M": [
+          4.5,
+          1.5
+        ],
+        "LB_R": [
+          4.5,
+          4.5
+        ]
+      },
+      "run_front": {
+        "C": "DT_L",
+        "RG": "LB_M",
+        "TE": "DT_R"
+      }
+    },
+    "bear": {
+      "label": "Bear front",
+      "weight": 0.1,
+      "packages": [
+        "base"
+      ],
+      "tags": [
+        "heavy_box",
+        "bear"
+      ],
+      "run_mod": -0.3,
+      "align": {
+        "DT_L": [
+          0.9,
+          -1.4
+        ],
+        "DT_R": [
+          0.9,
+          1.4
+        ],
+        "LB_L": [
+          3.4,
+          -3.4
+        ],
+        "LB_M": [
+          3.2,
+          0.0
+        ],
+        "LB_R": [
+          3.4,
+          3.4
+        ],
+        "S_S": [
+          5.5,
+          6.5
+        ],
+        "S_F": [
+          11.0,
+          0.0
+        ]
+      },
+      "run_front": {
+        "C": "LB_M",
+        "TE": "S_S"
+      }
+    },
+    "goal_line": {
+      "label": "Goal-line front",
+      "weight": 0.02,
+      "packages": [
+        "base"
+      ],
+      "tags": [
+        "heavy_box",
+        "goal_line"
+      ],
+      "run_mod": -1.2,
+      "align": {
+        "DE_L": [
+          0.9,
+          -4.5
+        ],
+        "DT_L": [
+          0.8,
+          -1.4
+        ],
+        "DT_R": [
+          0.8,
+          1.4
+        ],
+        "DE_R": [
+          0.9,
+          4.5
+        ],
+        "LB_L": [
+          2.4,
+          -3.0
+        ],
+        "LB_M": [
+          2.2,
+          0.0
+        ],
+        "LB_R": [
+          2.4,
+          3.0
+        ],
+        "S_S": [
+          4.0,
+          6.0
+        ],
+        "S_F": [
+          6.0,
+          0.0
+        ],
+        "CB_L": [
+          5.0,
+          -15.0
+        ],
+        "CB_R": [
+          5.0,
+          15.0
+        ]
+      },
+      "run_front": {
+        "C": "LB_M",
+        "TE": "S_S"
+      }
+    }
+  },
+  "motions": {
+    "_note": "Pre-snap motion: a receiver (by BASE slot) moves before the snap. needs: detached (a wide / slot receiver), backfield (the back), tight (a tight end on the line). to = [depth, lateral]; cross: end on the other side of the quarterback; side heavy: toward the side with more receivers; otherwise the lateral stays on his own side. In man coverage the man covering him follows (and the offense learns it is man); in zone nobody does (a safety rotates and the offense learns it is zone).",
+    "jet": {
+      "label": "jet motion",
+      "slot": "WR3",
+      "needs": "detached",
+      "to": [
+        -3.0,
+        2.5
+      ],
+      "cross": true,
+      "weight": 1.0
+    },
+    "slot_in": {
+      "label": "short motion",
+      "slot": "WR3",
+      "needs": "detached",
+      "to": [
+        -0.8,
+        4.2
+      ],
+      "weight": 0.9
+    },
+    "orbit": {
+      "label": "orbit motion",
+      "slot": "RB",
+      "needs": "backfield",
+      "to": [
+        -0.8,
+        9.5
+      ],
+      "side": "heavy",
+      "weight": 0.8
+    },
+    "te_across": {
+      "label": "tight end across the formation",
+      "slot": "TE",
+      "needs": "tight",
+      "to": [
+        -0.6,
+        8.0
+      ],
+      "cross": true,
+      "weight": 0.5
+    },
+    "fly": {
+      "label": "fly motion",
+      "slot": "WR1",
+      "needs": "detached",
+      "to": [
+        -2.5,
+        3.5
+      ],
+      "cross": true,
+      "weight": 0.5
+    }
+  },
+  "motion_model": {
+    "_note": "base = chance a snap has motion; play_tags / form_tags multiply it. Effects: route_man / route_zone = rating points for the moving receiver's route reps (free release vs man); tell_adv = scheme points the offense gets from learning the coverage; run_light_box = run yards when the man who follows is a box defender.",
+    "base": 0.15,
+    "play_tags": {
+      "quick": 1.3,
+      "hot": 1.3,
+      "perimeter": 1.5,
+      "play_action": 0.8,
+      "deep": 0.8,
+      "screen": 0.0,
+      "draw": 0.6,
+      "heavy_run": 0.3,
+      "inside": 0.8
+    },
+    "form_tags": {
+      "spread": 1.3,
+      "heavy": 0.5,
+      "empty": 0.4
+    },
+    "route_man": 0.9,
+    "route_zone": 0.3,
+    "tell_adv": 0.15,
+    "run_light_box": 0.3
+  },
+  "shifts": {
+    "_note": "The offense lines up in one formation, then shifts to another of the same personnel. The DC picked his package and front for the first look; he re-checks with a chance from his adaptability, else he is caught in the wrong package (shift_adv rating points to the offense).",
+    "base": 0.07,
+    "per_oc_adapt": 0.0016,
+    "dc_recheck_scale": 1.0,
+    "shift_adv": 0.6
+  }
+}

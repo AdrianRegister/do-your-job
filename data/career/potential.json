@@ -1,0 +1,109 @@
+{
+  "_note": "Potential letters. The player sees the letter; the exact ceiling inside the band (the highest overall he can reach) and the growth profile stay hidden. growth_rate scales how fast stats develop; scouting_noise is how far a scout's letter for an AI prospect may be off (in letters).",
+  "letters": [
+    {
+      "letter": "A+",
+      "ceiling": [
+        97,
+        99
+      ],
+      "growth_rate": 1.35,
+      "scouting_noise": 0.35
+    },
+    {
+      "letter": "A",
+      "ceiling": [
+        93,
+        96
+      ],
+      "growth_rate": 1.25,
+      "scouting_noise": 0.4
+    },
+    {
+      "letter": "B+",
+      "ceiling": [
+        89,
+        92
+      ],
+      "growth_rate": 1.15,
+      "scouting_noise": 0.45
+    },
+    {
+      "letter": "B",
+      "ceiling": [
+        85,
+        88
+      ],
+      "growth_rate": 1.05,
+      "scouting_noise": 0.5
+    },
+    {
+      "letter": "C+",
+      "ceiling": [
+        81,
+        84
+      ],
+      "growth_rate": 0.95,
+      "scouting_noise": 0.5
+    },
+    {
+      "letter": "C",
+      "ceiling": [
+        77,
+        80
+      ],
+      "growth_rate": 0.85,
+      "scouting_noise": 0.55
+    },
+    {
+      "letter": "D+",
+      "ceiling": [
+        73,
+        76
+      ],
+      "growth_rate": 0.75,
+      "scouting_noise": 0.6
+    },
+    {
+      "letter": "D",
+      "ceiling": [
+        69,
+        72
+      ],
+      "growth_rate": 0.65,
+      "scouting_noise": 0.6
+    },
+    {
+      "letter": "F",
+      "ceiling": [
+        60,
+        68
+      ],
+      "growth_rate": 0.55,
+      "scouting_noise": 0.6
+    }
+  ],
+  "growth_profiles": {
+    "early": {
+      "label": "Early bloomer",
+      "growth_mult": 1.15,
+      "peak_shift": -1.0,
+      "decline_shift": -1.0,
+      "weight": 0.25
+    },
+    "steady": {
+      "label": "Steady",
+      "growth_mult": 1.0,
+      "peak_shift": 0.0,
+      "decline_shift": 0.0,
+      "weight": 0.5
+    },
+    "late": {
+      "label": "Late bloomer",
+      "growth_mult": 0.85,
+      "peak_shift": 1.5,
+      "decline_shift": 1.0,
+      "weight": 0.25
+    }
+  }
+}

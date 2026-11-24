@@ -1,0 +1,1810 @@
+{
+ "team": "CLE",
+ "season": 2026,
+ "source": "ESPN depth chart 2026-11-24 (names, positions, depth order); ratings, ages and numbers estimated",
+ "style": "4-3 base",
+ "colors": {
+  "color": "#311D00",
+  "alt": "#FF3C00"
+ },
+ "coordinators": {
+  "head_coach": "Todd Monken",
+  "oc": {
+   "name": "Travis Switzer",
+   "play_calling": 64,
+   "adaptability": 62
+  },
+  "dc": {
+   "name": "Mike Rutenberg",
+   "play_calling": 64,
+   "adaptability": 62
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+ },
+ "players": [
+  {
+   "name": "Denzel Ward",
+   "number": 28,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "LCB"
+   ],
+   "age": 29,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    90,
+    94,
+    81,
+    99,
+    79,
+    87,
+    73
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-001",
+   "ovr": 86
+  },
+  {
+   "name": "Tyson Campbell",
+   "number": 34,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "RCB"
+   ],
+   "age": 26,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    79,
+    83,
+    73,
+    91,
+    78,
+    72,
+    69
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-002",
+   "ovr": 78
+  },
+  {
+   "name": "Myles Harden",
+   "number": 37,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "NB"
+   ],
+   "age": 23,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    75,
+    77,
+    72,
+    81,
+    78,
+    80,
+    70
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-003",
+   "ovr": 76
+  },
+  {
+   "name": "Mekhi Blackmon",
+   "number": 38,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "RCB"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    65,
+    69,
+    72,
+    79,
+    65,
+    66,
+    62
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-004",
+   "ovr": 68
+  },
+  {
+   "name": "Toriano Pride Jr.",
+   "number": 32,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "LCB"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    71,
+    77,
+    59,
+    80,
+    65,
+    69,
+    56
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-005",
+   "ovr": 68
+  },
+  {
+   "name": "Noah Igbinoghene",
+   "number": 35,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "NB"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    72,
+    68,
+    74,
+    81,
+    61,
+    62,
+    57
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-006",
+   "ovr": 68
+  },
+  {
+   "name": "Grant Delpit",
+   "number": 21,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "SS"
+   ],
+   "age": 27,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    72,
+    74,
+    81,
+    73,
+    81,
+    79,
+    73
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-007",
+   "ovr": 76
+  },
+  {
+   "name": "Ronnie Hickman",
+   "number": 30,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "FS"
+   ],
+   "age": 26,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    65,
+    75,
+    81,
+    74,
+    71,
+    71,
+    67
+   ],
+   "confidence": "estimated",
+   "injury_note": "Q",
+   "status": "active",
+   "id": "CLE-008",
+   "ovr": 72
+  },
+  {
+   "name": "Emmanuel McNeil-Warren",
+   "number": 24,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "SS"
+   ],
+   "age": 28,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    61,
+    66,
+    75,
+    66,
+    68,
+    70,
+    71
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-009",
+   "ovr": 68
+  },
+  {
+   "name": "Daniel Thomas",
+   "number": 29,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "FS"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    63,
+    76,
+    71,
+    65,
+    69,
+    73,
+    60
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-010",
+   "ovr": 68
+  },
+  {
+   "name": "Jared Verse",
+   "number": 70,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "RDE"
+   ],
+   "age": 25,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    93,
+    87,
+    92,
+    87,
+    87,
+    84,
+    86
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-011",
+   "ovr": 88
+  },
+  {
+   "name": "Isaiah McGuire",
+   "number": 95,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "LDE"
+   ],
+   "age": 27,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    74,
+    67,
+    71,
+    66,
+    68,
+    73,
+    70
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-012",
+   "ovr": 70
+  },
+  {
+   "name": "Derek Barnett",
+   "number": 92,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "LDE"
+   ],
+   "age": 30,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    76,
+    68,
+    73,
+    73,
+    71,
+    70,
+    64
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-013",
+   "ovr": 71
+  },
+  {
+   "name": "Sam Williams",
+   "number": 78,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "RDE"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    75,
+    71,
+    66,
+    72,
+    77,
+    70,
+    61
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-014",
+   "ovr": 70
+  },
+  {
+   "name": "Alex Wright",
+   "number": 94,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "LDE"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    71,
+    69,
+    65,
+    71,
+    70,
+    63,
+    62
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-015",
+   "ovr": 67
+  },
+  {
+   "name": "Mason Graham",
+   "number": 99,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "LDT"
+   ],
+   "age": 22,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    79,
+    90,
+    84,
+    91,
+    67,
+    83,
+    81
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-016",
+   "ovr": 82
+  },
+  {
+   "name": "Maliek Collins",
+   "number": 96,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "RDT"
+   ],
+   "age": 31,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    75,
+    83,
+    85,
+    81,
+    60,
+    72,
+    76
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-017",
+   "ovr": 76
+  },
+  {
+   "name": "Adin Huntington",
+   "number": 93,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "LDT"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    72,
+    77,
+    76,
+    72,
+    57,
+    69,
+    70
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-018",
+   "ovr": 70
+  },
+  {
+   "name": "Mike Hall Jr.",
+   "number": 91,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "RDT"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    71,
+    76,
+    73,
+    87,
+    56,
+    62,
+    67
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-019",
+   "ovr": 70
+  },
+  {
+   "name": "Kalia Davis",
+   "number": 74,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "LDT"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    70,
+    73,
+    68,
+    77,
+    58,
+    67,
+    60
+   ],
+   "confidence": "estimated",
+   "injury_note": "IR",
+   "status": "active",
+   "id": "CLE-020",
+   "ovr": 68
+  },
+  {
+   "name": "Sam Kamara",
+   "number": 77,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "RDT"
+   ],
+   "age": 26,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    68,
+    72,
+    70,
+    78,
+    47,
+    71,
+    67
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-021",
+   "ovr": 68
+  },
+  {
+   "name": "Michael Burton",
+   "number": 46,
+   "group": "FB",
+   "position": "FB",
+   "positions": [
+    "FB"
+   ],
+   "age": 30,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    72,
+    64,
+    74,
+    60,
+    60
+   ],
+   "confidence": "existing",
+   "injury_note": "IR",
+   "status": "active",
+   "id": "CLE-022",
+   "ovr": 66
+  },
+  {
+   "name": "Carson Schwesinger",
+   "number": 51,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "MLB"
+   ],
+   "age": 23,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    67,
+    89,
+    77,
+    92,
+    85,
+    79,
+    77,
+    83,
+    72
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-023",
+   "ovr": 80
+  },
+  {
+   "name": "Edefuan Ulofoshio",
+   "number": 48,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "MLB"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    53,
+    77,
+    64,
+    72,
+    70,
+    65,
+    68,
+    79,
+    59
+   ],
+   "confidence": "estimated",
+   "injury_note": "IR",
+   "status": "active",
+   "id": "CLE-024",
+   "ovr": 67
+  },
+  {
+   "name": "Quincy Williams",
+   "number": 56,
+   "group": "LB",
+   "position": "OLB",
+   "positions": [
+    "SLB"
+   ],
+   "age": 30,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    64,
+    86,
+    74,
+    86,
+    74,
+    70,
+    82,
+    80,
+    74
+   ],
+   "confidence": "existing",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-025",
+   "ovr": 77
+  },
+  {
+   "name": "Easton Mascarenas-Arnold",
+   "number": 43,
+   "group": "LB",
+   "position": "OLB",
+   "positions": [
+    "WLB"
+   ],
+   "age": 23,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    72,
+    78,
+    69,
+    83,
+    75,
+    71,
+    80,
+    73,
+    79
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-026",
+   "ovr": 76
+  },
+  {
+   "name": "Justin Jefferson",
+   "number": 42,
+   "group": "LB",
+   "position": "OLB",
+   "positions": [
+    "SLB"
+   ],
+   "age": 26,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    57,
+    75,
+    64,
+    76,
+    64,
+    64,
+    70,
+    71,
+    67
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-027",
+   "ovr": 68
+  },
+  {
+   "name": "Winston Reid",
+   "number": 45,
+   "group": "LB",
+   "position": "OLB",
+   "positions": [
+    "WLB"
+   ],
+   "age": 28,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    57,
+    73,
+    64,
+    79,
+    65,
+    64,
+    71,
+    69,
+    65
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-028",
+   "ovr": 67
+  },
+  {
+   "name": "Jeremiah Owusu-Koramoah",
+   "number": 47,
+   "group": "LB",
+   "position": "OLB",
+   "positions": [
+    "WLB"
+   ],
+   "age": 26,
+   "age_source": "note",
+   "depth": 3,
+   "stats": [
+    69,
+    82,
+    78,
+    86,
+    77,
+    78,
+    88,
+    82,
+    79
+   ],
+   "confidence": "estimated",
+   "injury_note": "O",
+   "status": "active",
+   "id": "CLE-029",
+   "ovr": 80
+  },
+  {
+   "name": "Elgton Jenkins",
+   "number": 61,
+   "group": "OL",
+   "position": "C",
+   "positions": [
+    "C"
+   ],
+   "age": 30,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    82,
+    85,
+    83,
+    77,
+    74,
+    62,
+    82
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-030",
+   "ovr": 78
+  },
+  {
+   "name": "Luke Wypler",
+   "number": 72,
+   "group": "OL",
+   "position": "C",
+   "positions": [
+    "C"
+   ],
+   "age": 26,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    70,
+    70,
+    75,
+    69,
+    74,
+    49,
+    63
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-031",
+   "ovr": 67
+  },
+  {
+   "name": "Austin Barber",
+   "number": 64,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "RG",
+    "RT"
+   ],
+   "age": 28,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    80,
+    78,
+    73,
+    80,
+    84,
+    51,
+    80
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-032",
+   "ovr": 75
+  },
+  {
+   "name": "Zion Johnson",
+   "number": 67,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "LG"
+   ],
+   "age": 26,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    79,
+    75,
+    75,
+    75,
+    81,
+    48,
+    72
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-033",
+   "ovr": 72
+  },
+  {
+   "name": "Zak Zinter",
+   "number": 63,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "LG",
+    "RG"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    72,
+    69,
+    66,
+    72,
+    78,
+    49,
+    64
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-034",
+   "ovr": 67
+  },
+  {
+   "name": "Spencer Fano",
+   "number": 65,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "LT"
+   ],
+   "age": 22,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    75,
+    77,
+    78,
+    89,
+    87,
+    56,
+    85
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-035",
+   "ovr": 78
+  },
+  {
+   "name": "Tytus Howard",
+   "number": 60,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "RT"
+   ],
+   "age": 30,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    74,
+    80,
+    70,
+    74,
+    77,
+    55,
+    74
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-036",
+   "ovr": 72
+  },
+  {
+   "name": "Dawand Jones",
+   "number": 62,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "LT",
+    "RT"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    68,
+    69,
+    70,
+    76,
+    74,
+    45,
+    69
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-037",
+   "ovr": 67
+  },
+  {
+   "name": "Deshaun Watson",
+   "number": 3,
+   "group": "QB",
+   "position": "QB",
+   "positions": [
+    "QB"
+   ],
+   "age": 31,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    78,
+    72,
+    82,
+    64
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-038",
+   "ovr": 74
+  },
+  {
+   "name": "Shedeur Sanders",
+   "number": 2,
+   "group": "QB",
+   "position": "QB",
+   "positions": [
+    "QB"
+   ],
+   "age": 24,
+   "age_source": "note",
+   "depth": 2,
+   "stats": [
+    71,
+    63,
+    73,
+    65
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-039",
+   "ovr": 68
+  },
+  {
+   "name": "Dillon Gabriel",
+   "number": 6,
+   "group": "QB",
+   "position": "QB",
+   "positions": [
+    "QB"
+   ],
+   "age": 32,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    69,
+    72,
+    80,
+    71
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-040",
+   "ovr": 73
+  },
+  {
+   "name": "Taylen Green",
+   "number": 1,
+   "group": "QB",
+   "position": "QB",
+   "positions": [
+    "QB"
+   ],
+   "age": 28,
+   "age_source": "estimated",
+   "depth": 4,
+   "stats": [
+    73,
+    73,
+    74,
+    63
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-041",
+   "ovr": 71
+  },
+  {
+   "name": "Quinshon Judkins",
+   "number": 23,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 22,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    82,
+    81,
+    82,
+    88,
+    72,
+    64
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-042",
+   "ovr": 78
+  },
+  {
+   "name": "Dylan Sampson",
+   "number": 20,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 28,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    71,
+    70,
+    74,
+    79,
+    64,
+    57
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-043",
+   "ovr": 69
+  },
+  {
+   "name": "Jaleel McLaughlin",
+   "number": 25,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    68,
+    70,
+    71,
+    72,
+    62,
+    54
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-044",
+   "ovr": 66
+  },
+  {
+   "name": "Harold Fannin Jr.",
+   "number": 84,
+   "group": "TE",
+   "position": "TE",
+   "positions": [
+    "TE"
+   ],
+   "age": 22,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    82,
+    83,
+    81,
+    70,
+    70,
+    72,
+    75
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-045",
+   "ovr": 76
+  },
+  {
+   "name": "Blake Whiteheart",
+   "number": 81,
+   "group": "TE",
+   "position": "TE",
+   "positions": [
+    "TE"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    62,
+    58,
+    68,
+    53,
+    54,
+    67,
+    59
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-046",
+   "ovr": 60
+  },
+  {
+   "name": "Joe Royer",
+   "number": 83,
+   "group": "TE",
+   "position": "TE",
+   "positions": [
+    "TE"
+   ],
+   "age": 23,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    58,
+    59,
+    67,
+    50,
+    53,
+    62,
+    50
+   ],
+   "confidence": "estimated",
+   "injury_note": "O",
+   "status": "active",
+   "id": "CLE-047",
+   "ovr": 57
+  },
+  {
+   "name": "Jerry Jeudy",
+   "number": 15,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR3"
+   ],
+   "age": 27,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    77,
+    86,
+    84,
+    89,
+    76,
+    57
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-048",
+   "ovr": 78
+  },
+  {
+   "name": "Denzel Boston",
+   "number": 10,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR1"
+   ],
+   "age": 22,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    73,
+    79,
+    84,
+    87,
+    81,
+    52
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-049",
+   "ovr": 76
+  },
+  {
+   "name": "KC Concepcion",
+   "number": 17,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR2"
+   ],
+   "age": 22,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    78,
+    75,
+    81,
+    79,
+    73,
+    58
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-050",
+   "ovr": 74
+  },
+  {
+   "name": "Tylan Wallace",
+   "number": 12,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR2"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    68,
+    70,
+    72,
+    86,
+    72,
+    56
+   ],
+   "confidence": "existing",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-051",
+   "ovr": 71
+  },
+  {
+   "name": "Malachi Corley",
+   "number": 14,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR1"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    73,
+    78,
+    77,
+    72,
+    66,
+    52
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-052",
+   "ovr": 70
+  },
+  {
+   "name": "Isaiah Bond",
+   "number": 19,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR3"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    72,
+    75,
+    77,
+    72,
+    72,
+    49
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-053",
+   "ovr": 70
+  },
+  {
+   "name": "Damarri Mathis",
+   "number": 31,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "LCB"
+   ],
+   "age": 29,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    69,
+    65,
+    64,
+    79,
+    68,
+    59,
+    52
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-054",
+   "ovr": 65
+  },
+  {
+   "name": "Colin Ellis",
+   "number": 36,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "CB"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    60,
+    64,
+    58,
+    71,
+    60,
+    57,
+    51
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-055",
+   "ovr": 60
+  },
+  {
+   "name": "Donovan McMillon",
+   "number": 27,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "FS"
+   ],
+   "age": 23,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    58,
+    70,
+    61,
+    61,
+    70,
+    73,
+    62
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-056",
+   "ovr": 65
+  },
+  {
+   "name": "Corey Lowe",
+   "number": 39,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "S"
+   ],
+   "age": 24,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    51,
+    59,
+    64,
+    56,
+    69,
+    61,
+    57
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-057",
+   "ovr": 60
+  },
+  {
+   "name": "Jamree Kromah",
+   "number": 97,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "RDE"
+   ],
+   "age": 26,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    68,
+    65,
+    66,
+    66,
+    70,
+    68,
+    68
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-058",
+   "ovr": 67
+  },
+  {
+   "name": "Terrell Knox",
+   "number": 98,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "DT"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    64,
+    67,
+    65,
+    66,
+    44,
+    57,
+    56
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-059",
+   "ovr": 60
+  },
+  {
+   "name": "Xavier Hayes",
+   "number": 53,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "MLB"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    43,
+    69,
+    54,
+    66,
+    64,
+    50,
+    62,
+    66,
+    55
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-060",
+   "ovr": 59
+  },
+  {
+   "name": "Parker Brailsford",
+   "number": 69,
+   "group": "OL",
+   "position": "C",
+   "positions": [
+    "C"
+   ],
+   "age": 28,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    70,
+    71,
+    67,
+    64,
+    65,
+    45,
+    68
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-061",
+   "ovr": 64
+  },
+  {
+   "name": "Teven Jenkins",
+   "number": 71,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "RG"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    71,
+    67,
+    69,
+    63,
+    71,
+    40,
+    68
+   ],
+   "confidence": "estimated",
+   "injury_note": "IR",
+   "status": "practice_squad",
+   "id": "CLE-062",
+   "ovr": 64
+  },
+  {
+   "name": "Jamal Knox",
+   "number": 75,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "G"
+   ],
+   "age": 23,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    61,
+    66,
+    59,
+    62,
+    57,
+    38,
+    52
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-063",
+   "ovr": 56
+  },
+  {
+   "name": "Shawn Hayes",
+   "number": 66,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "T"
+   ],
+   "age": 22,
+   "age_source": "generated",
+   "depth": 3,
+   "stats": [
+    66,
+    63,
+    64,
+    69,
+    75,
+    47,
+    64
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-064",
+   "ovr": 64
+  },
+  {
+   "name": "Quincy Ellis",
+   "number": 9,
+   "group": "QB",
+   "position": "QB",
+   "positions": [
+    "QB"
+   ],
+   "age": 23,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    65,
+    71,
+    78,
+    69
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-065",
+   "ovr": 71
+  },
+  {
+   "name": "Raheim Sanders",
+   "number": 26,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 4,
+   "stats": [
+    71,
+    60,
+    70,
+    74,
+    59,
+    50
+   ],
+   "confidence": "estimated",
+   "injury_note": "IR",
+   "status": "practice_squad",
+   "id": "CLE-066",
+   "ovr": 64
+  },
+  {
+   "name": "Colin Brooks",
+   "number": 33,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    61,
+    59,
+    67,
+    72,
+    44,
+    35
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-067",
+   "ovr": 56
+  },
+  {
+   "name": "Shawn Vance",
+   "number": 80,
+   "group": "TE",
+   "position": "TE",
+   "positions": [
+    "TE"
+   ],
+   "age": 24,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    50,
+    54,
+    62,
+    48,
+    47,
+    54,
+    47
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-068",
+   "ovr": 52
+  },
+  {
+   "name": "Darnell Carter",
+   "number": 86,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR"
+   ],
+   "age": 22,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    64,
+    64,
+    61,
+    68,
+    53,
+    35
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-069",
+   "ovr": 58
+  }
+ ]
+}

@@ -1,0 +1,770 @@
+{
+ "Lamar Jackson": {
+  "ovr": 94,
+  "age": 29,
+  "mobility_bonus": 12
+ },
+ "Jacoby Brissett": {
+  "ovr": 72,
+  "age": 33
+ },
+ "Derrick Henry": {
+  "ovr": 88,
+  "age": 32
+ },
+ "Justice Hill": {
+  "ovr": 70,
+  "age": 28
+ },
+ "Zay Flowers": {
+  "ovr": 86,
+  "age": 25
+ },
+ "Rashod Bateman": {
+  "ovr": 76,
+  "age": 27
+ },
+ "Mark Andrews": {
+  "ovr": 82,
+  "age": 31
+ },
+ "Ronnie Stanley": {
+  "ovr": 80,
+  "age": 32
+ },
+ "Cam Jurgens": {
+  "ovr": 78,
+  "age": 27
+ },
+ "Roger Rosengarten": {
+  "ovr": 78,
+  "age": 25
+ },
+ "John Simpson": {
+  "ovr": 70,
+  "age": 29
+ },
+ "Roquan Smith": {
+  "ovr": 87,
+  "age": 29
+ },
+ "Trey Hendrickson": {
+  "ovr": 88,
+  "age": 32
+ },
+ "Nate Wiggins": {
+  "ovr": 80,
+  "age": 23
+ },
+ "Marlon Humphrey": {
+  "ovr": 82,
+  "age": 30
+ },
+ "Kyle Hamilton": {
+  "ovr": 92,
+  "age": 24,
+  "position": "S"
+ },
+ "Malaki Starks": {
+  "ovr": 78,
+  "age": 22
+ },
+ "Travis Jones": {
+  "ovr": 82,
+  "age": 26
+ },
+ "Nnamdi Madubuike": {
+  "ovr": 84,
+  "age": 28
+ },
+ "Calais Campbell": {
+  "ovr": 74,
+  "age": 40
+ },
+ "Trenton Simpson": {
+  "ovr": 74,
+  "age": 25
+ },
+ "Mike Green": {
+  "ovr": 76,
+  "age": 24
+ },
+ "Joe Burrow": {
+  "ovr": 91,
+  "age": 29
+ },
+ "Joe Flacco": {
+  "ovr": 72,
+  "age": 41
+ },
+ "Ja'Marr Chase": {
+  "ovr": 96,
+  "age": 26
+ },
+ "Tee Higgins": {
+  "ovr": 85,
+  "age": 28
+ },
+ "Chase Brown": {
+  "ovr": 78,
+  "age": 26
+ },
+ "Samaje Perine": {
+  "ovr": 68,
+  "age": 31
+ },
+ "Orlando Brown Jr.": {
+  "ovr": 78,
+  "age": 30
+ },
+ "Ted Karras": {
+  "ovr": 70,
+  "age": 33
+ },
+ "Amarius Mims": {
+  "ovr": 76,
+  "age": 24
+ },
+ "Dylan Fairchild": {
+  "ovr": 70,
+  "age": 22
+ },
+ "Dexter Lawrence II": {
+  "ovr": 94,
+  "age": 28
+ },
+ "Jonathan Allen": {
+  "ovr": 78,
+  "age": 31
+ },
+ "Boye Mafe": {
+  "ovr": 78,
+  "age": 28
+ },
+ "Myles Murphy": {
+  "ovr": 74,
+  "age": 25
+ },
+ "Jordan Battle": {
+  "ovr": 72,
+  "age": 26
+ },
+ "Bryan Cook": {
+  "ovr": 78,
+  "age": 27
+ },
+ "DJ Turner II": {
+  "ovr": 77,
+  "age": 26
+ },
+ "Dax Hill": {
+  "ovr": 74,
+  "age": 25
+ },
+ "Mike Gesicki": {
+  "ovr": 70,
+  "age": 31
+ },
+ "Demetrius Knight Jr.": {
+  "ovr": 74,
+  "age": 24
+ },
+ "Barrett Carter": {
+  "ovr": 70,
+  "age": 23
+ },
+ "Jack Kiser": {
+  "ovr": 72,
+  "age": 26
+ },
+ "Tacario Davis": {
+  "ovr": 72,
+  "age": 23
+ },
+ "Aaron Rodgers": {
+  "ovr": 82,
+  "age": 42
+ },
+ "Mason Rudolph": {
+  "ovr": 66,
+  "age": 31
+ },
+ "Jaylen Warren": {
+  "ovr": 78,
+  "age": 27
+ },
+ "Rico Dowdle": {
+  "ovr": 74,
+  "age": 28
+ },
+ "DK Metcalf": {
+  "ovr": 86,
+  "age": 28
+ },
+ "Pat Freiermuth": {
+  "ovr": 76,
+  "age": 27
+ },
+ "Darnell Washington": {
+  "ovr": 74,
+  "age": 25
+ },
+ "Troy Fautanu": {
+  "ovr": 76,
+  "age": 24
+ },
+ "Zach Frazier": {
+  "ovr": 78,
+  "age": 25
+ },
+ "T.J. Watt": {
+  "ovr": 94,
+  "age": 32
+ },
+ "Alex Highsmith": {
+  "ovr": 80,
+  "age": 29
+ },
+ "Cameron Heyward": {
+  "ovr": 85,
+  "age": 37
+ },
+ "Keeanu Benton": {
+  "ovr": 78,
+  "age": 26
+ },
+ "Derrick Harmon": {
+  "ovr": 78,
+  "age": 23
+ },
+ "Patrick Queen": {
+  "ovr": 80,
+  "age": 27
+ },
+ "Payton Wilson": {
+  "ovr": 74,
+  "age": 25
+ },
+ "Jaquan Brisker": {
+  "ovr": 80,
+  "age": 27
+ },
+ "DeShon Elliott": {
+  "ovr": 74,
+  "age": 29
+ },
+ "Jalen Ramsey": {
+  "ovr": 82,
+  "age": 31,
+  "position": "S"
+ },
+ "Jamel Dean": {
+  "ovr": 80,
+  "age": 29
+ },
+ "Asante Samuel Jr.": {
+  "ovr": 76,
+  "age": 27
+ },
+ "Michael Pittman Jr.": {
+  "ovr": 80,
+  "age": 28
+ },
+ "Germie Bernard": {
+  "ovr": 72,
+  "age": 23
+ },
+ "Jalen Hurts": {
+  "ovr": 89,
+  "age": 28,
+  "mobility_bonus": 8
+ },
+ "Tanner McKee": {
+  "ovr": 70,
+  "age": 26
+ },
+ "Saquon Barkley": {
+  "ovr": 93,
+  "age": 29
+ },
+ "Will Shipley": {
+  "ovr": 66,
+  "age": 24
+ },
+ "DeVonta Smith": {
+  "ovr": 88,
+  "age": 27
+ },
+ "Makai Lemon": {
+  "ovr": 76,
+  "age": 22
+ },
+ "Elijah Moore": {
+  "ovr": 70,
+  "age": 27
+ },
+ "Dallas Goedert": {
+  "ovr": 82,
+  "age": 31
+ },
+ "Jordan Mailata": {
+  "ovr": 86,
+  "age": 29
+ },
+ "Landon Dickerson": {
+  "ovr": 85,
+  "age": 28
+ },
+ "Lane Johnson": {
+  "ovr": 86,
+  "age": 36
+ },
+ "Tyler Steen": {
+  "ovr": 70,
+  "age": 26
+ },
+ "Jalen Carter": {
+  "ovr": 92,
+  "age": 25
+ },
+ "Moro Ojomo": {
+  "ovr": 76,
+  "age": 25
+ },
+ "Nolan Smith Jr.": {
+  "ovr": 82,
+  "age": 25
+ },
+ "Jonathan Greenard": {
+  "ovr": 86,
+  "age": 29
+ },
+ "Zack Baun": {
+  "ovr": 86,
+  "age": 30
+ },
+ "Jihaad Campbell": {
+  "ovr": 74,
+  "age": 22
+ },
+ "Jeremiah Trotter Jr.": {
+  "ovr": 72,
+  "age": 22
+ },
+ "Quinyon Mitchell": {
+  "ovr": 87,
+  "age": 24
+ },
+ "Jonathan Jones": {
+  "ovr": 76,
+  "age": 32
+ },
+ "Riq Woolen": {
+  "ovr": 78,
+  "age": 27
+ },
+ "Cooper DeJean": {
+  "ovr": 82,
+  "age": 23
+ },
+ "Andrew Mukuba": {
+  "ovr": 76,
+  "age": 24
+ },
+ "Marcus Epps": {
+  "ovr": 72,
+  "age": 30
+ },
+ "Dak Prescott": {
+  "ovr": 87,
+  "age": 33
+ },
+ "Sam Howell": {
+  "ovr": 68,
+  "age": 26
+ },
+ "Javonte Williams": {
+  "ovr": 74,
+  "age": 26
+ },
+ "CeeDee Lamb": {
+  "ovr": 94,
+  "age": 27
+ },
+ "George Pickens": {
+  "ovr": 86,
+  "age": 25
+ },
+ "Jake Ferguson": {
+  "ovr": 76,
+  "age": 27
+ },
+ "Tyler Guyton": {
+  "ovr": 76,
+  "age": 24
+ },
+ "Tyler Smith": {
+  "ovr": 80,
+  "age": 26
+ },
+ "Cooper Beebe": {
+  "ovr": 80,
+  "age": 25
+ },
+ "Tyler Booker": {
+  "ovr": 74,
+  "age": 22
+ },
+ "Terence Steele": {
+  "ovr": 74,
+  "age": 29
+ },
+ "Quinnen Williams": {
+  "ovr": 88,
+  "age": 29
+ },
+ "Kenny Clark": {
+  "ovr": 84,
+  "age": 30
+ },
+ "Otito Ogbonnia": {
+  "ovr": 70,
+  "age": 27
+ },
+ "Rashan Gary": {
+  "ovr": 80,
+  "age": 28
+ },
+ "Von Miller": {
+  "ovr": 72,
+  "age": 37
+ },
+ "Donovan Ezeiruaku": {
+  "ovr": 72,
+  "age": 22
+ },
+ "Shemar James": {
+  "ovr": 72,
+  "age": 23
+ },
+ "DeMarvion Overshown": {
+  "ovr": 76,
+  "age": 25
+ },
+ "Joey Porter Jr.": {
+  "ovr": 80,
+  "age": 26
+ },
+ "Caleb Downs": {
+  "ovr": 84,
+  "age": 22,
+  "position": "S"
+ },
+ "Malik Hooker": {
+  "ovr": 74,
+  "age": 31
+ },
+ "Cobie Durant": {
+  "ovr": 70,
+  "age": 28
+ },
+ "KaVontae Turpin": {
+  "ovr": 72,
+  "age": 29
+ },
+ "J.J. McCarthy": {
+  "ovr": 76,
+  "age": 23,
+  "mobility_bonus": 4
+ },
+ "Jameis Winston": {
+  "ovr": 70,
+  "age": 32
+ },
+ "Malik Nabers": {
+  "ovr": 90,
+  "age": 23
+ },
+ "Cam Skattebo": {
+  "ovr": 78,
+  "age": 24
+ },
+ "Devin Singletary": {
+  "ovr": 70,
+  "age": 28
+ },
+ "Isaiah Likely": {
+  "ovr": 76,
+  "age": 26
+ },
+ "Darnell Mooney": {
+  "ovr": 76,
+  "age": 28
+ },
+ "Andrew Thomas": {
+  "ovr": 88,
+  "age": 27
+ },
+ "Jon Runyan": {
+  "ovr": 74,
+  "age": 26
+ },
+ "Francis Mauigoa": {
+  "ovr": 74,
+  "age": 22
+ },
+ "Jermaine Eluemunor": {
+  "ovr": 74,
+  "age": 31
+ },
+ "Abdul Carter": {
+  "ovr": 86,
+  "age": 22
+ },
+ "Kayvon Thibodeaux": {
+  "ovr": 82,
+  "age": 25
+ },
+ "Brian Burns": {
+  "ovr": 86,
+  "age": 28
+ },
+ "DJ Reader": {
+  "ovr": 76,
+  "age": 32
+ },
+ "Shelby Harris": {
+  "ovr": 70,
+  "age": 34
+ },
+ "Arvell Reese": {
+  "ovr": 78,
+  "age": 22
+ },
+ "Micah McFadden": {
+  "ovr": 72,
+  "age": 26
+ },
+ "Jevon Holland": {
+  "ovr": 78,
+  "age": 26
+ },
+ "Deonte Banks": {
+  "ovr": 74,
+  "age": 25
+ },
+ "Paulson Adebo": {
+  "ovr": 78,
+  "age": 27
+ },
+ "Greg Newsome II": {
+  "ovr": 74,
+  "age": 26
+ },
+ "Dru Phillips": {
+  "ovr": 72,
+  "age": 24
+ },
+ "Tyler Nubin": {
+  "ovr": 72,
+  "age": 25
+ },
+ "Jayden Daniels": {
+  "ovr": 88,
+  "age": 25,
+  "mobility_bonus": 10
+ },
+ "Marcus Mariota": {
+  "ovr": 68,
+  "age": 32
+ },
+ "Stefon Diggs": {
+  "ovr": 82,
+  "age": 32
+ },
+ "Terry McLaurin": {
+  "ovr": 86,
+  "age": 31
+ },
+ "Antonio Williams": {
+  "ovr": 70,
+  "age": 22
+ },
+ "Jacory Croskey-Merritt": {
+  "ovr": 74,
+  "age": 24
+ },
+ "Rachaad White": {
+  "ovr": 70,
+  "age": 27
+ },
+ "Austin Ekeler": {
+  "ovr": 72,
+  "age": 31
+ },
+ "Chig Okonkwo": {
+  "ovr": 70,
+  "age": 25
+ },
+ "Brandon Coleman": {
+  "ovr": 70,
+  "age": 26
+ },
+ "Laremy Tunsil": {
+  "ovr": 86,
+  "age": 32
+ },
+ "Sam Cosmi": {
+  "ovr": 80,
+  "age": 27
+ },
+ "Josh Conerly Jr.": {
+  "ovr": 74,
+  "age": 23
+ },
+ "Lucas Patrick": {
+  "ovr": 70,
+  "age": 32
+ },
+ "Chris Paul": {
+  "ovr": 70,
+  "age": 24
+ },
+ "Odafe Oweh": {
+  "ovr": 80,
+  "age": 27
+ },
+ "Frankie Luvu": {
+  "ovr": 80,
+  "age": 29
+ },
+ "Sonny Styles": {
+  "ovr": 80,
+  "age": 22
+ },
+ "Dorance Armstrong": {
+  "ovr": 74,
+  "age": 29
+ },
+ "Daron Payne": {
+  "ovr": 84,
+  "age": 29
+ },
+ "Tim Settle": {
+  "ovr": 70,
+  "age": 29
+ },
+ "Rasul Douglas": {
+  "ovr": 74,
+  "age": 31
+ },
+ "Trey Amos": {
+  "ovr": 76,
+  "age": 23
+ },
+ "Mike Sainristil": {
+  "ovr": 76,
+  "age": 25
+ },
+ "Nick Cross": {
+  "ovr": 72,
+  "age": 25
+ },
+ "Jeremy Reaves": {
+  "ovr": 70,
+  "age": 29
+ },
+ "Leo Chenal": {
+  "ovr": 74,
+  "age": 25
+ },
+ "Deshaun Watson": {
+  "ovr": 74,
+  "age": 31
+ },
+ "Shedeur Sanders": {
+  "ovr": 68,
+  "age": 24
+ },
+ "Quinshon Judkins": {
+  "ovr": 78,
+  "age": 22
+ },
+ "Jerry Jeudy": {
+  "ovr": 78,
+  "age": 27
+ },
+ "Denzel Boston": {
+  "ovr": 76,
+  "age": 22
+ },
+ "KC Concepcion": {
+  "ovr": 74,
+  "age": 22
+ },
+ "Harold Fannin Jr.": {
+  "ovr": 76,
+  "age": 22
+ },
+ "Spencer Fano": {
+  "ovr": 78,
+  "age": 22
+ },
+ "Elgton Jenkins": {
+  "ovr": 78,
+  "age": 30
+ },
+ "Zion Johnson": {
+  "ovr": 72,
+  "age": 26
+ },
+ "Tytus Howard": {
+  "ovr": 72,
+  "age": 30
+ },
+ "Jared Verse": {
+  "ovr": 88,
+  "age": 25
+ },
+ "Mason Graham": {
+  "ovr": 82,
+  "age": 22
+ },
+ "Maliek Collins": {
+  "ovr": 76,
+  "age": 31
+ },
+ "Isaiah McGuire": {
+  "ovr": 70,
+  "age": 27
+ },
+ "Carson Schwesinger": {
+  "ovr": 80,
+  "age": 23
+ },
+ "Jeremiah Owusu-Koramoah": {
+  "ovr": 80,
+  "age": 26
+ },
+ "Quincy Williams": {
+  "ovr": 76,
+  "age": 30
+ },
+ "Denzel Ward": {
+  "ovr": 86,
+  "age": 29
+ },
+ "Tyson Campbell": {
+  "ovr": 78,
+  "age": 26
+ },
+ "Grant Delpit": {
+  "ovr": 76,
+  "age": 27
+ },
+ "Ronnie Hickman": {
+  "ovr": 72,
+  "age": 26
+ },
+ "_note": "Hand-made estimates from public reputation (2025-26): ovr = the average of the player's stat block, age in 2026. Only notable players are listed; every other player is generated from depth rank. position overrides fix nickel-only players who are safeties."
+}

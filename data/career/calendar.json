@@ -1,0 +1,79 @@
+{
+  "_note": "The phases of a career, in order. 'intro' runs once when a new career starts (you are a prospect). 'year' repeats every season. steps is a number or the name of a league value (regular_season_weeks, playoff_rounds). skip_first_year phases are left out of the first season (the draft and the progression step already happened or do not apply to you yet).",
+  "intro": [
+    {
+      "id": "create_player",
+      "label": "Create your player",
+      "steps": 1
+    },
+    {
+      "id": "combine",
+      "label": "Combine",
+      "steps": 1
+    },
+    {
+      "id": "draft",
+      "label": "The draft",
+      "steps": 1
+    },
+    {
+      "id": "rookie_signing",
+      "label": "Rookie signing",
+      "steps": 1
+    }
+  ],
+  "year": [
+    {
+      "id": "season_review",
+      "label": "Season review and progression",
+      "steps": 1,
+      "skip_first_year": true
+    },
+    {
+      "id": "ai_draft",
+      "label": "The draft (league)",
+      "steps": 1,
+      "skip_first_year": true
+    },
+    {
+      "id": "free_agency",
+      "label": "Free agency",
+      "steps": 1,
+      "skip_first_year": true
+    },
+    {
+      "id": "otas",
+      "label": "OTAs",
+      "steps": 3,
+      "unit": "practice block"
+    },
+    {
+      "id": "training_camp",
+      "label": "Training camp",
+      "steps": 4,
+      "unit": "practice block"
+    },
+    {
+      "id": "preseason",
+      "label": "Preseason and cut-downs",
+      "steps": 1
+    },
+    {
+      "id": "regular_season",
+      "label": "Regular season",
+      "steps": "regular_season_weeks",
+      "unit": "week"
+    },
+    {
+      "id": "playoffs",
+      "label": "Playoffs",
+      "steps": "playoff_rounds",
+      "unit": "round"
+    },
+    {
+      "id": "awards",
+      "label": "Awards and accolades",
+      "steps": 1
+    }
+  ]
+}

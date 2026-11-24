@@ -1,0 +1,59 @@
+class_name RoleRegistry
+extends RefCounted
+## Every position in the game. A position is PLAYABLE once a PlayerRole subclass exists for it and it
+## is listed in create(); planned positions show up in the menu as "coming soon" with their slots.
+## See docs/position_plan.md for the order they are being built in.
+
+const ORDER: Array = ["OL", "TE", "WR", "RB", "DL", "LB", "CB", "S"]
+
+## Positions with a role implementation.
+const AVAILABLE: Array = ["OL", "TE", "WR", "RB", "DL", "LB", "CB", "S"]
+
+
+static func all_positions() -> Dictionary:
+	return {
+		"OL": {"label": "Offensive Lineman", "side": "offense", "slots": OffensiveLinemanRole.SLOTS},
+		"TE": {"label": "Tight End", "side": "offense", "slots": TightEndRole.SLOTS},
+		"WR": {"label": "Wide Receiver", "side": "offense", "slots": WideReceiverRole.SLOTS},
+		"RB": {"label": "Running Back", "side": "offense", "slots": RunningBackRole.SLOTS},
+		"DL": {"label": "Defensive Lineman", "side": "defense", "slots": DefensiveLinemanRole.SLOTS},
+		"LB": {"label": "Linebacker", "side": "defense", "slots": LinebackerRole.SLOTS},
+		"CB": {"label": "Cornerback", "side": "defense", "slots": CornerbackRole.SLOTS},
+		"S": {"label": "Safety", "side": "defense", "slots": SafetyRole.SLOTS},
+	}
+
+
+static func is_available(group: String) -> bool:
+	return AVAILABLE.has(group)
+
+
+## Playable positions only (what the game can start with).
+static func groups() -> Dictionary:
+	var out: Dictionary = {}
+	var all: Dictionary = all_positions()
+	for g in ORDER:
+		if is_available(g):
+			out[g] = all[g]
+	return out
+
+
+static func create(group: String, team: Team, slot: String) -> PlayerRole:
+	match group:
+		"OL":
+			return OffensiveLinemanRole.new(team, slot)
+		"TE":
+			return TightEndRole.new(team, slot)
+		"WR":
+			return WideReceiverRole.new(team, slot)
+		"RB":
+			return RunningBackRole.new(team, slot)
+		"DL":
+			return DefensiveLinemanRole.new(team, slot)
+		"LB":
+			return LinebackerRole.new(team, slot)
+		"CB":
+			return CornerbackRole.new(team, slot)
+		"S":
+			return SafetyRole.new(team, slot)
+	push_error("Unknown or unavailable role group: %s" % group)
+	return null
