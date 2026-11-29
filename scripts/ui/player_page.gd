@@ -51,6 +51,26 @@ func _label(text: String, size: int = 14, color: Color = Color(1, 1, 1), wrap: b
 	return l
 
 
+## Where he stands with the Hall of Fame voters.
+func _hof_text(rec: PlayerRecord, inducted: bool, hof: Dictionary) -> String:
+	var book: Dictionary = HallOfFame.ballot_book(state)
+	if inducted:
+		for e in (state.hall["inducted"] as Array):
+			if String(e["id"]) == player_id:
+				return "Inducted into the Hall of Fame in %d with %d%% of the vote (year %d on the ballot)." % [int(e["year"]), roundi(100.0 * float(e.get("share", 0.0))), int(e.get("years", 1))]
+	var txt: String = "Score %s: %s (a first ballot would give about %d%% of the votes, %d%% elects)." % [str(hof["score"]), String(hof["verdict"]), roundi(100.0 * float(hof["share"])), roundi(100.0 * float(HallOfFame.cfg()["elect_share"]))]
+	if rec.status == "retired" and book.has(player_id):
+		var b: Dictionary = book[player_id]
+		if bool(b.get("dropped", false)):
+			return txt + "  He fell off the ballot after %d years (last vote %d%%)." % [int(b.get("years", 0)), roundi(100.0 * float(b.get("share", 0.0)))]
+		return txt + "  On the ballot: year %d, last vote %d%%." % [int(b.get("years", 0)), roundi(100.0 * float(b.get("share", 0.0)))]
+	if rec.status != "retired":
+		return txt + "  Retired players are on the ballot from five seasons after they retire."
+	if rec.id != state.user_player_id and rec.retired_season > 0:
+		return txt + "  Eligible for the ballot in %d." % (rec.retired_season + int(HallOfFame.cfg()["ballot_after_seasons"]))
+	return txt
+
+
 func _head(text: String) -> Label:
 	return _label(text, 16, GOLD, false)
 
@@ -137,7 +157,7 @@ func _build(root: VBoxContainer) -> void:
 	for e in (state.hall["inducted"] as Array):
 		if String(e["id"]) == player_id:
 			inducted = true
-	root.add_child(_label(("Inducted into the Hall of Fame." if inducted else "Score %s (line %s): %s." % [str(hof["score"]), str(HallOfFame.cfg()["induct_at"]), String(hof["verdict"])]) + ("  Retired players are voted on five seasons after they retire." if rec.status != "retired" or inducted else ""), 14, GREEN if inducted else Color(1, 1, 1)))
+	root.add_child(_label(_hof_text(rec, inducted, hof), 14, GREEN if inducted else Color(1, 1, 1)))
 	# draft, contract, combine, history
 	root.add_child(_head("DRAFT AND CONTRACT"))
 	var d: Dictionary = rec.draft

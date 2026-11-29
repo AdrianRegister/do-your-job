@@ -264,7 +264,13 @@ func _pct(n: int, d: int) -> String:
 
 # ---------------------------------------------------------------- grades
 
+## The coverage grade as the recap shows it (with the plays on the ball).
 func coverage_grade() -> float:
+	var b: float = coverage_base()
+	return clampf(b + event_points(), 20.0, 99.0) if b >= 0.0 else -1.0
+
+
+func coverage_base() -> float:
 	var n: int = int(tally["cov_snaps"])
 	if n == 0:
 		return -1.0
@@ -273,8 +279,13 @@ func coverage_grade() -> float:
 	var elite: float = _base("yards_per_coverage_snap", "elite", 0.7)
 	var g: float = coverage_blend(65.0 + (avg - ypcs) * (25.0 / (avg - elite)), 0.478)
 	g = 65.0 + (g - 65.0) * float(n) / (float(n) + SAMPLE)
-	g += float(tally["ints"]) * 5.0 + float(tally["pbu"]) * 2.0 - float(tally["pi"]) * 3.0 - float(tally["tds"]) * 2.0      # events count in full
-	return clampf(g, 20.0, 99.0)
+	return g
+
+
+## What his plays on the ball are worth, in grade points: they count in full on the overall grade (a safety has few coverage snaps, so a
+## bonus inside the coverage part would be diluted to almost nothing).
+func event_points() -> float:
+	return float(tally["ints"]) * 5.0 + float(tally["pbu"]) * 2.0 - float(tally["pi"]) * 3.0 - float(tally["tds"]) * 2.0
 
 
 func help_grade() -> float:
@@ -311,7 +322,7 @@ static func grade_word(g: float) -> String:
 
 
 func grade() -> float:
-	var parts: Array = [[coverage_grade(), 1.2 * float(tally["cov_snaps"])], [help_grade(), 0.9 * float(tally["help_reps"])],
+	var parts: Array = [[coverage_base(), 1.2 * float(tally["cov_snaps"])], [help_grade(), 0.9 * float(tally["help_reps"])],
 			[run_grade(), 1.0 * float(int(tally["run_reps"]) + int(tally["tackles"]) + int(tally["missed"]))]]
 	var total: float = 0.0
 	var wsum: float = 0.0
@@ -321,7 +332,7 @@ func grade() -> float:
 			wsum += float(p[1])
 	if wsum <= 0.0:
 		return -1.0
-	return clampf(total / wsum, 20.0, 99.0)
+	return clampf(total / wsum + event_points(), 20.0, 99.0)
 
 
 func live_stat_lines() -> Array:

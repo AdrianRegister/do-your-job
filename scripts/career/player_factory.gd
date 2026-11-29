@@ -8,6 +8,7 @@ const NUMBER_RANGES: Dictionary = {"QB": [1, 19], "RB": [20, 39], "FB": [40, 49]
 
 static var _arch: Dictionary = {}
 static var _names: Dictionary = {}
+static var _colleges: Array = []
 
 
 static func archetypes() -> Dictionary:
@@ -20,6 +21,36 @@ static func names() -> Dictionary:
 	if _names.is_empty():
 		_names = DataLoader.load_json("res://data/career/names.json")
 	return _names
+
+
+## The fifty colleges (data/career/colleges.json) every player's college comes from.
+static func colleges() -> Array:
+	if _colleges.is_empty():
+		_colleges = DataLoader.load_json("res://data/career/colleges.json")["colleges"]
+	return _colleges
+
+
+static func random_college(rng: RandomNumberGenerator) -> String:
+	var list: Array = colleges()
+	return String(list[rng.randi_range(0, list.size() - 1)])
+
+
+## A generated prospect's college: picked from his name, so it takes nothing from the random stream (a draft class is made the same as before).
+static func college_for(name: String) -> String:
+	var list: Array = colleges()
+	return String(list[absi(name.hash()) % list.size()])
+
+
+## The typical body of a position, slot and archetype: {height_in, weight_lb}. It starts from the combine's table for the finer position
+## (so the combine reads him as an average body) and adds the offsets in archetypes.json ("body").
+static func typical_body(position: String, slot: String, arch_id: String) -> Dictionary:
+	var detail: String = detail_for_slot(position, slot)
+	var table_key: String = String(Combine.data()["table_of"].get(detail, Combine.data()["table_of"].get(position, "WR")))
+	var tb: Dictionary = Combine.data()["tables"][table_key]
+	var body: Dictionary = archetypes().get("body", {})
+	var d_off: Array = (body.get("detail", {}) as Dictionary).get(detail, [0, 0])
+	var a_off: Array = ((body.get("archetype", {}) as Dictionary).get(position, {}) as Dictionary).get(arch_id, [0, 0])
+	return {"height_in": roundi(float(tb["height"][0]) + float(d_off[0]) + float(a_off[0])), "weight_lb": roundi(float(tb["weight"][0]) + float(d_off[1]) + float(a_off[1]))}
 
 
 ## The playable positions in menu order.
@@ -185,6 +216,7 @@ static func generate_prospect(rec_id: String, position: String, detail: String, 
 	var rec := PlayerRecord.new()
 	rec.id = rec_id
 	rec.name = random_name(rng, used_names)
+	rec.college = college_for(rec.name)
 	rec.position = position
 	rec.detail = detail
 	rec.archetype = arch_id

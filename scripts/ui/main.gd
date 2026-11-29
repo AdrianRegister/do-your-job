@@ -143,7 +143,7 @@ func _build_menu() -> void:
 	box.add_child(start)
 
 	var career_btn := Button.new()
-	career_btn.text = "Career mode: create a player (early preview)"
+	career_btn.text = "Career mode: create a new player (new save slot)"
 	career_btn.custom_minimum_size = Vector2(0, 36)
 	career_btn.pressed.connect(_open_career_create)
 	box.add_child(career_btn)
@@ -152,6 +152,11 @@ func _build_menu() -> void:
 	continue_btn.custom_minimum_size = Vector2(0, 36)
 	continue_btn.pressed.connect(_on_continue_career)
 	box.add_child(continue_btn)
+	saves_btn = Button.new()
+	saves_btn.text = "Saved careers"
+	saves_btn.custom_minimum_size = Vector2(0, 36)
+	saves_btn.pressed.connect(_open_slots)
+	box.add_child(saves_btn)
 	_refresh_continue()
 
 	var note := Label.new()
@@ -168,6 +173,9 @@ var career_screen: CareerCreateScreen
 
 
 func _open_career_create() -> void:
+	if OS.get_environment("CAREER_SLOT") == "" and CareerSave.slot_count() >= CareerSave.MAX_SLOTS:
+		_open_slots()      # every slot is in use: delete one first
+		return
 	career_screen = CareerCreateScreen.new()
 	career_screen.closed.connect(_close_career_create)
 	career_screen.created.connect(_open_career_intro)
@@ -200,6 +208,7 @@ func _close_career_intro() -> void:
 
 var hub_screen: CareerHubScreen
 var stats_screen: StatsTableScreen
+var hall_screen: HallOfFameScreen
 var wrapup_screen: SeasonWrapupScreen
 var my_page: PlayerPageScreen
 
@@ -223,6 +232,24 @@ func _open_team() -> void:
 	stats_screen.my_team = true
 	stats_screen.closed.connect(_close_stats)
 	add_child(stats_screen)
+
+
+func _open_hall() -> void:
+	if hub_screen == null:
+		return
+	hub_screen.visible = false
+	hall_screen = HallOfFameScreen.new()
+	hall_screen.state = hub_screen.state
+	hall_screen.closed.connect(_close_hall)
+	add_child(hall_screen)
+
+
+func _close_hall() -> void:
+	if hall_screen != null:
+		hall_screen.queue_free()
+		hall_screen = null
+	if hub_screen != null:
+		hub_screen.visible = true
 
 
 func _open_wrapup(year: int) -> void:
@@ -280,6 +307,7 @@ func _open_career_hub(st: CareerState) -> void:
 	hub_screen.play_game.connect(_on_hub_play)
 	hub_screen.open_stats.connect(_open_stats)
 	hub_screen.open_team.connect(_open_team)
+	hub_screen.open_hall.connect(_open_hall)
 	hub_screen.open_wrapup.connect(_open_wrapup)
 	hub_screen.open_my_player.connect(_open_my_player)
 	add_child(hub_screen)
@@ -305,22 +333,64 @@ func _on_hub_game_done(setup: Dictionary) -> void:
 
 
 var continue_btn: Button
+var saves_btn: Button
+var slots_screen: CareerSlotsScreen
 
 
 func _refresh_continue() -> void:
-	if continue_btn != null:
-		continue_btn.disabled = not FileAccess.file_exists(CareerSave.path_for(CareerSave.main_slot()))
+	if continue_btn == null:
+		return
+	var slots: Array = CareerSave.list_slots()
+	var latest: String = CareerSave.latest_slot()
+	continue_btn.disabled = latest == ""
+	continue_btn.text = "Continue career"
+	if latest != "" and OS.get_environment("CAREER_SLOT") == "":
+		for m in slots:
+			if String(m["slot"]) == latest:
+				continue_btn.text = "Continue: %s (%s, %s)" % [String(m["player"]), String(m["position"]), String(m["when"])]
+	if saves_btn != null:
+		saves_btn.text = "Saved careers (%d)" % slots.size() if slots.size() > 0 else "Saved careers"
 
 
 func _on_continue_career() -> void:
-	var res: Dictionary = CareerSave.load_slot(CareerSave.main_slot())
+	var slot: String = CareerSave.latest_slot()
+	if slot != "":
+		_load_slot(slot)
+
+
+## Loads a saved career and opens it (the combine or draft screen if it was saved during the intro).
+func _load_slot(slot: String) -> void:
+	var res: Dictionary = CareerSave.load_slot(slot)
 	if not bool(res["ok"]):
 		return
+	if OS.get_environment("CAREER_SLOT") == "":
+		CareerSave.active_slot = slot
 	var st: CareerState = res["state"]
 	if st.calendar.in_intro:
 		_open_career_create_from(st)
 		return
 	_open_career_hub(st)
+
+
+func _open_slots() -> void:
+	slots_screen = CareerSlotsScreen.new()
+	slots_screen.closed.connect(_close_slots)
+	slots_screen.load_slot.connect(func(slot: String) -> void:
+		_close_slots()
+		_load_slot(slot))
+	slots_screen.new_career.connect(func() -> void:
+		_close_slots()
+		_open_career_create())
+	add_child(slots_screen)
+	menu_root.visible = false
+
+
+func _close_slots() -> void:
+	if slots_screen != null:
+		slots_screen.queue_free()
+		slots_screen = null
+	menu_root.visible = true
+	_refresh_continue()
 
 
 ## A career saved during the intro (combine or draft not finished): resumes at the combine / draft screen.

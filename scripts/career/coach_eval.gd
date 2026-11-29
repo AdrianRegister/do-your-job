@@ -31,8 +31,8 @@ static func ahead(rec: PlayerRecord, book: Dictionary, roster: TeamRoster) -> Pl
 		if id == rec.id:
 			continue
 		var other: PlayerRecord = book[id]
-		if DepthRules.detail_of(other) != det and DepthRules.cut_group(other) != DepthRules.cut_group(rec):
-			continue
+		if DepthRules.detail_of(other) != det:
+			continue      # his competition is the men at his own spot: a defensive end is not measured against the tackles
 		var o: float = CareerProgression.overall(other)
 		if o > my_o and o < best_o:
 			best_o = o

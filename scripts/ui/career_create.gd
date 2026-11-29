@@ -99,7 +99,9 @@ func _build_form() -> Control:
 	pos_opt.item_selected.connect(_on_position_changed)
 	_row(left, "Position", pos_opt)
 	slot_opt = OptionButton.new()
-	slot_opt.item_selected.connect(func(_i: int) -> void: _refresh())
+	slot_opt.item_selected.connect(func(_i: int) -> void:
+		_apply_typical_body()
+		_refresh())
 	_row(left, "Slot", slot_opt)
 	arch_opt = OptionButton.new()
 	arch_opt.item_selected.connect(_on_arch_changed)
@@ -117,7 +119,16 @@ func _build_form() -> Control:
 	name_edit = LineEdit.new()
 	name_edit.placeholder_text = "First Last"
 	name_edit.text_changed.connect(func(_t: String) -> void: _refresh())
-	_row(left, "Name", name_edit)
+	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 6)
+	name_row.add_child(name_edit)
+	var random_btn := Button.new()
+	random_btn.text = "Random name"
+	random_btn.tooltip_text = "A name made the same way as every generated player's name"
+	random_btn.pressed.connect(_on_random_name)
+	name_row.add_child(random_btn)
+	_row(left, "Name", name_row)
 	number_spin = SpinBox.new()
 	number_spin.min_value = 1
 	number_spin.max_value = 99
@@ -125,7 +136,16 @@ func _build_form() -> Control:
 	_row(left, "Number", number_spin)
 	college_edit = LineEdit.new()
 	college_edit.placeholder_text = "College"
-	_row(left, "College", college_edit)
+	college_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var college_row := HBoxContainer.new()
+	college_row.add_theme_constant_override("separation", 6)
+	college_row.add_child(college_edit)
+	var college_btn := Button.new()
+	college_btn.text = "Random college"
+	college_btn.tooltip_text = "One of the country's 50 biggest college football programs (the colleges every generated prospect comes from)"
+	college_btn.pressed.connect(_on_random_college)
+	college_row.add_child(college_btn)
+	_row(left, "College", college_row)
 	height_spin = SpinBox.new()
 	height_spin.min_value = 64
 	height_spin.max_value = 84
@@ -195,7 +215,17 @@ func _on_arch_changed(_i: int) -> void:
 				slot_opt.select(i)
 				break
 	base_stats = PlayerFactory.template_stats(pos_id, String(a["id"]))
+	_apply_typical_body()
 	_reset_points()
+
+
+## A new position, slot or archetype puts his height and weight at the typical body for it (he can still change them).
+func _apply_typical_body() -> void:
+	if height_spin == null or weight_spin == null or slot_opt.selected < 0 or arch_opt.selected < 0:
+		return
+	var b: Dictionary = PlayerFactory.typical_body(pos_id, String(_slots[slot_opt.selected]), String(_archs[arch_opt.selected]["id"]))
+	height_spin.value = int(b["height_in"])
+	weight_spin.value = int(b["weight_lb"])
 
 
 func _reset_points() -> void:
@@ -286,6 +316,29 @@ func _refresh() -> void:
 		error_label.text = err
 
 
+var _used_names: Dictionary = {}
+
+
+## A generated name, from the same function that names every generated player (PlayerFactory.random_name); it avoids the names of the
+## real players on the starting rosters and the ones this button already gave.
+func _on_random_name() -> void:
+	if _used_names.is_empty():
+		for t in DataLoader.load_teams().values():
+			for p in (t as Team).all_players():
+				_used_names[(p as Player).full_name] = true
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	name_edit.text = PlayerFactory.random_name(rng, _used_names)
+	_refresh()
+
+
+## One of the fifty colleges every generated prospect's college comes from (PlayerFactory.random_college).
+func _on_random_college() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	college_edit.text = PlayerFactory.random_college(rng)
+
+
 func _on_create() -> void:
 	var req: Dictionary = request()
 	var seed: int = int(Time.get_ticks_usec()) % 2000000000 + 1
@@ -300,7 +353,7 @@ func _on_create() -> void:
 	st.log_event("career", "%s creates a %s with %s potential." % [rec.name, String(PlayerFactory.archetype(rec.position, rec.archetype)["label"]), String(rec.potential["letter"])])
 	created_state = st
 	st.advance()   # the intro moves on to the combine
-	created_save = CareerSave.save(st, CareerSave.main_slot())
+	created_save = CareerSave.save(st, CareerSave.begin_new_slot())      # a new career gets its own slot: nothing saved is overwritten
 	_show_done(rec)
 
 

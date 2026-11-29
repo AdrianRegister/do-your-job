@@ -50,9 +50,16 @@ func stance_pick(g: Dictionary, stance: String, ctx: PlayContext) -> String:
 		"conservative", "aggressive":
 			key = String((stances.get(String(g["id"]), {}) as Dictionary).get(stance, def))
 	for o in g["options"]:
-		if String(o["key"]) == key:
+		if String(o["key"]) == key and preset_allows(o, stance):
 			return key
 	return def
+
+
+## An option marked "preset_only" (data/choices.json) is picked only by that stance's preset (or by hand): the coach's call, the conservative
+## and the balanced presets never choose it. (Jumping the snap risks an offside flag, so only the aggressive preset takes the gamble.)
+static func preset_allows(option: Dictionary, stance: String) -> bool:
+	var only: String = String(option.get("preset_only", ""))
+	return only == "" or only == stance
 
 
 ## The coach's call for a group: with a read, the option the matrix scores best against what you BELIEVE you saw (a wrong read gives a
@@ -65,16 +72,24 @@ func coach_pick(g: Dictionary, ctx: PlayContext) -> String:
 		var rd: Dictionary = ctx.reads.get(read_id, {})
 		if rd.is_empty():
 			return def
-		var best: String = best_option(read_id, String(rd.get("shown", "")))
+		var row: Dictionary = matrix_row(read_id, String(rd.get("shown", "")))
+		var best: String = def
+		var best_v: float = -1e9
 		for o in g["options"]:
-			if String(o["key"]) == best:
-				return best
-		return def
+			if not preset_allows(o, "coach") or not row.has(String(o["key"])):
+				continue      # (an option only a preset takes is never the coach's call)
+			var rv: float = float(row[String(o["key"])])
+			if rv > best_v or (rv == best_v and String(o["key"]) == def):
+				best_v = rv
+				best = String(o["key"])
+		return best
 	if String(g["handler"]) != "matchup":
 		return def
 	var best_k: String = def
 	var best_v: float = -1e9
 	for o in g["options"]:
+		if not preset_allows(o, "coach"):
+			continue
 		var v: float = float(o["bonus"]) - 3.0 * (float(o["stamina"]) - 1.0) - 2.0 * (float(o["hold"]) - 1.0)
 		if String(o["key"]) == def:
 			v += 0.01   # ties keep the default
@@ -129,7 +144,7 @@ func build_group(id: String, style: String, truth: String = "") -> Dictionary:
 		(g["options"] as Array).append({
 			"key": String(o["key"]), "label": String(o["label"]), "desc": String(o.get("desc", "")),
 			"bonus": fx["bonus"], "hold": fx["hold"], "stamina": fx["stamina"],
-			"help": o.get("help", {}), "fx": o.get("fx", {}),
+			"help": o.get("help", {}), "fx": o.get("fx", {}), "preset_only": String(o.get("preset_only", "")),
 		})
 	return g
 

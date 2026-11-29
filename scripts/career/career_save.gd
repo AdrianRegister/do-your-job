@@ -153,7 +153,12 @@ static func list_slots() -> Array:
 		meta["saved_at"] = int(parsed.get("saved_at", 0))
 		meta["version"] = int(parsed.get("version", 0))
 		out.append(meta)
-	out.sort_custom(func(a, b): return int(a["saved_at"]) > int(b["saved_at"]))
+	out.sort_custom(func(a, b) -> bool:
+		if int(a["saved_at"]) != int(b["saved_at"]):
+			return int(a["saved_at"]) > int(b["saved_at"])
+		var sa: String = String(a["slot"])      # saved in the same second: the later slot number is the newer career
+		var sb: String = String(b["slot"])
+		return sa.length() > sb.length() or (sa.length() == sb.length() and sa > sb))
 	return out
 
 
@@ -164,10 +169,51 @@ static func delete_slot(slot: String) -> void:
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
 
 
+const MAX_SLOTS: int = 20
+
+## The career the game is playing now (set when a career is loaded or created).
+static var active_slot: String = "career_1"
+
+
 ## The slot the game itself uses. Tests set the CAREER_SLOT environment variable so they never touch a real career.
 static func main_slot() -> String:
 	var s: String = OS.get_environment("CAREER_SLOT")
-	return s if s != "" else "career_1"
+	return s if s != "" else active_slot
+
+
+## The most recently saved career ("" when there is none); a test slot when CAREER_SLOT is set.
+static func latest_slot() -> String:
+	var s: String = OS.get_environment("CAREER_SLOT")
+	if s != "":
+		return s if FileAccess.file_exists(path_for(s)) else ""
+	var slots: Array = list_slots()
+	return String(slots[0]["slot"]) if not slots.is_empty() else ""
+
+
+## The first slot name that is not used yet (career_1, career_2, ...).
+static func new_slot_name() -> String:
+	var i: int = 1
+	while FileAccess.file_exists(path_for("career_%d" % i)) or FileAccess.file_exists(path_for("career_%d" % i, "bak")):
+		i += 1
+	return "career_%d" % i
+
+
+## A new career goes into its own slot, so no saved career is ever overwritten: makes it the active one and returns its name.
+static func begin_new_slot() -> String:
+	if OS.get_environment("CAREER_SLOT") == "":
+		active_slot = new_slot_name()
+	return main_slot()
+
+
+static func slot_count() -> int:
+	return list_slots().size()
+
+
+## "Nov 28, 15:21" for a save time.
+static func when_text(saved_at: int) -> String:
+	var d: Dictionary = Time.get_datetime_dict_from_unix_time(saved_at + int(Time.get_time_zone_from_system()["bias"]) * 60)
+	var months: Array = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+	return "%s %d, %02d:%02d" % [months[int(d["month"]) - 1], int(d["day"]), int(d["hour"]), int(d["minute"])]
 
 
 ## For tools that write or delete the main slot: refuses to run against the real career unless CAREER_SLOT names another slot.

@@ -54,8 +54,7 @@ func _credit_defense(def_team: Team, ctx: PlayContext, res: PlayResult) -> void:
 		var v: float = float(res.sack_credits[s2])
 		var sp: Player = def_team.player_at(String(s2))
 		_add_p(sp, "sacks", v)
-		_add_p(sp, "sack_yds", -float(res.yards) * v)
-		_add_p(sp, "tfl", v)
+		_add_p(sp, "sack_yds", -float(res.yards) * v)      # (a sack is not also a tackle for loss: the NFL counts them separately)
 		if v >= 1.0:
 			_bump_p(sp, "solo")
 		else:

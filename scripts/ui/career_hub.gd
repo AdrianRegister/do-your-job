@@ -10,6 +10,7 @@ signal open_stats
 signal open_team
 signal open_wrapup(year: int)
 signal open_my_player
+signal open_hall
 
 const MUTED := Color(0.62, 0.68, 0.76)
 const GOLD := Color(1.0, 0.84, 0.3)
@@ -161,6 +162,11 @@ func _ready() -> void:
 	me_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	me_btn.pressed.connect(func() -> void: open_my_player.emit())
 	foot.add_child(me_btn)
+	var hall_btn := Button.new()
+	hall_btn.text = "Hall of Fame"
+	hall_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hall_btn.pressed.connect(func() -> void: open_hall.emit())
+	foot.add_child(hall_btn)
 	var wrap_btn := Button.new()
 	wrap_btn.text = "Season wrap-up"
 	wrap_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -435,8 +441,13 @@ func _review_panel() -> void:
 		action_box.add_child(dec)
 	elif review_result.has("extension_text") and String(review_result["extension_text"]) != "":
 		action_box.add_child(_label(String(review_result["extension_text"]), 15, GOLD))
-	if (review_result["inducted"] as Array).size() > 0:
-		action_box.add_child(_label("Hall of Fame class: " + ", ".join(review_result["inducted"]), 13, MUTED))
+	var hall_votes: Array = state.hall.get("votes", [])
+	if not hall_votes.is_empty() and int((hall_votes.back() as Dictionary)["year"]) == state.calendar.year():
+		var hv: Dictionary = hall_votes.back()
+		var hv_top: Array = []
+		for hr in (hv["rows"] as Array).slice(0, 3):
+			hv_top.append("%s %d%%" % [String(hr["name"]), roundi(100.0 * float(hr["share"]))])
+		action_box.add_child(_label("Hall of Fame vote: " + (("class of " + ", ".join(hv["class"])) if not (hv["class"] as Array).is_empty() else "nobody reached %d%%" % roundi(100.0 * float(HallOfFame.cfg()["elect_share"]))) + ".  Top vote-getters: " + ", ".join(hv_top) + ".", 13, MUTED))
 	var lg: Dictionary = review_result["league"]
 	action_box.add_child(_label("Around the league: %d players retired, %d rookies joined." % [int(lg["retired"]), int(lg["rookies"])], 13, MUTED))
 	var b := Button.new()
@@ -600,9 +611,9 @@ func _summary_panel(final: bool) -> void:
 		acc.append("%s x%d" % [k2, int(counts[k2])])
 	action_box.add_child(_label("Accolades: " + (", ".join(acc) if not acc.is_empty() else "none"), 15, GOLD))
 	var hof: Dictionary = sm["hof"]
-	action_box.add_child(_label("Hall of Fame score %s (line %s): %s" % [str(hof["score"]), str(HallOfFame.cfg()["induct_at"]), String(hof["verdict"])], 16, GREEN if String(hof["verdict"]) == "Hall of Famer" else MUTED))
+	action_box.add_child(_label("Hall of Fame score %s: %s (a first ballot would give about %d%% of the votes, %d%% elects)" % [str(hof["score"]), String(hof["verdict"]), roundi(100.0 * float(hof["share"])), roundi(100.0 * float(HallOfFame.cfg()["elect_share"]))], 16, GREEN if String(hof["verdict"]) == "Hall of Famer" else MUTED))
 	if final:
-		action_box.add_child(_label("Retired players are voted on five seasons after they retire.", 12, MUTED))
+		action_box.add_child(_label("Retired players are on the ballot from five seasons after they retire.", 12, MUTED))
 
 
 func _show_overlay(kind: String) -> void:

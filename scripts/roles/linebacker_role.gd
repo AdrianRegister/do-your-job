@@ -290,7 +290,13 @@ func run_grade() -> float:
 	return clampf(g, 20.0, 99.0)
 
 
+## The coverage grade as the recap shows it (with the plays on the ball).
 func coverage_grade() -> float:
+	var b: float = coverage_base()
+	return clampf(b + event_points(), 20.0, 99.0) if b >= 0.0 else -1.0
+
+
+func coverage_base() -> float:
 	var n: int = int(tally["cov_snaps"])
 	if n == 0:
 		return -1.0
@@ -299,8 +305,12 @@ func coverage_grade() -> float:
 	var elite: float = _base("yards_per_coverage_snap_" + slot, "elite", _base("yards_per_coverage_snap", "elite", 0.4))
 	var g: float = coverage_blend(65.0 + clampf((avg - ypcs) * (25.0 / (avg - elite)), -30.0, 30.0), 0.568)
 	g = 65.0 + (g - 65.0) * float(n) / (float(n) + 10.0)
-	g += float(tally["ints"]) * 5.0 + float(tally["pbu"]) * 2.0      # events count in full
-	return clampf(g, 20.0, 99.0)
+	return g
+
+
+## His plays on the ball in grade points: they count in full on the overall grade (not diluted by the run and blitz parts).
+func event_points() -> float:
+	return float(tally["ints"]) * 5.0 + float(tally["pbu"]) * 2.0
 
 
 func blitz_grade() -> float:
@@ -320,7 +330,7 @@ static func grade_word(g: float) -> String:
 func grade() -> float:
 	var parts: Array = [
 			[run_grade(), 1.3 * float(int(tally["fit_reps"]) + int(tally["tackles"]) + int(tally["missed"]))],
-			[coverage_grade(), 0.9 * (0.2 * float(tally["cov_snaps"]) + 5.0 * float(tally["targets"]))],   # a coverage snap nobody threw at tells little
+			[coverage_base(), 0.9 * (0.2 * float(tally["cov_snaps"]) + 5.0 * float(tally["targets"]))],   # a coverage snap nobody threw at tells little
 			[blitz_grade(), 0.7 * float(tally["blitz_reps"])]]
 	var total: float = 0.0
 	var wsum: float = 0.0
@@ -330,7 +340,7 @@ func grade() -> float:
 			wsum += float(p[1])
 	if wsum <= 0.0:
 		return -1.0
-	return clampf(total / wsum, 20.0, 99.0)
+	return clampf(total / wsum + event_points(), 20.0, 99.0)
 
 
 func live_stat_lines() -> Array:

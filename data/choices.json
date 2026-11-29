@@ -883,6 +883,7 @@
         {
           "key": "jump",
           "label": "Jump the snap",
+          "preset_only": "aggressive",
           "bonus": {
             "base": 0.5,
             "vs_pass": 3.5,

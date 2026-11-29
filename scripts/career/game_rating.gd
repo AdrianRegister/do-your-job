@@ -71,18 +71,18 @@ static func rate(pos: String, d: Dictionary) -> float:
 				comp += (bw2 - 63.4) * 0.4 * nb
 			r = 71.0 + comp / (np + nb) * 1.0 - 2.5 * _v(d, "pressures_allowed")
 		"DL":
-			r = 57.0 + 3.0 * _v(d, "pressures") + 7.0 * _v(d, "sacks") + 3.5 * _v(d, "tfl") + 0.6 * (_v(d, "solo") + _v(d, "ast") - 3.0) + 3.0 * _v(d, "pd") + 4.0 * _v(d, "ff")
+			r = 57.0 + 3.0 * _v(d, "pressures") + 10.5 * _v(d, "sacks") + 3.5 * _v(d, "tfl") + 0.6 * (_v(d, "solo") + _v(d, "ast") - 3.0) + 3.0 * _v(d, "pd") + 4.0 * _v(d, "ff")
 			var dw: float = _pct(d, "d_block_w", "d_block")
 			if dw >= 0.0 and _v(d, "d_block") >= 6.0:
 				r += 0.18 * (dw - 39.0)
 		"LB":
-			r = 59.0 + 0.8 * (_v(d, "solo") + _v(d, "ast") - 5.0) + 7.0 * _v(d, "sacks") + 3.5 * _v(d, "tfl") + 6.0 * _v(d, "def_ints") + 3.0 * _v(d, "pd") + 3.0 * _v(d, "ff")
+			r = 59.0 + 0.8 * (_v(d, "solo") + _v(d, "ast") - 5.0) + 10.5 * _v(d, "sacks") + 3.5 * _v(d, "tfl") + 6.0 * _v(d, "def_ints") + 3.0 * _v(d, "pd") + 3.0 * _v(d, "ff")
 			var lw: float = _pct(d, "d_block_w", "d_block")
 			if lw >= 0.0 and _v(d, "d_block") >= 5.0:
 				r += 0.2 * (lw - 29.0)
 			r += _coverage(d)
 		"DB":
-			r = 62.5 + 0.7 * (_v(d, "solo") + _v(d, "ast") - 3.5) + 7.0 * _v(d, "def_ints") + 3.0 * _v(d, "pd") + 3.0 * _v(d, "ff") + 2.0 * _v(d, "tfl")
+			r = 62.5 + 0.7 * (_v(d, "solo") + _v(d, "ast") - 3.5) + 7.0 * _v(d, "def_ints") + 3.0 * _v(d, "pd") + 3.0 * _v(d, "ff") + 2.0 * _v(d, "tfl") + 2.0 * _v(d, "sacks")
 			r += _coverage(d)
 	return clampf(r, 25.0, 99.0)
 

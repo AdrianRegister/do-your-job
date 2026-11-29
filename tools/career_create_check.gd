@@ -43,6 +43,11 @@ func _process(_d: float) -> bool:
 		# a left tackle, pass protector, B potential, spend the pool
 		s.pos_opt.select(0)
 		s.call("_on_position_changed", 0)
+		s.call("_on_random_name")
+		var n1: String = s.name_edit.text
+		s.call("_on_random_name")
+		ok(n1.split(" ").size() >= 2 and s.name_edit.text.split(" ").size() >= 2 and n1 != s.name_edit.text, "the random name button gives a first and last name, a different one each time (%s, %s)" % [n1, s.name_edit.text])
+		ok(not s.create_btn.disabled or s.error_label.text != "", "a random name is accepted by the form (error: %s)" % s.error_label.text)
 		s.name_edit.text = "Test Lineman"
 		s.name_edit.text_changed.emit("Test Lineman")
 		s.number_spin.value = 72
@@ -114,7 +119,7 @@ func _process(_d: float) -> bool:
 		ok(bool(loaded2["ok"]), "the career after the draft loads")
 		if bool(loaded2["ok"]):
 			var st2: CareerState = loaded2["state"]
-			ok(st2.user_player().team_id != "" and st2.rosters.size() == 8, "the loaded career has the user on a team and 8 rosters")
+			ok(st2.user_player().team_id != "" and st2.rosters.size() == st2.league.team_count(), "the loaded career has the user on a team and a roster for every team of the league (%d)" % st2.rosters.size())
 		CareerSave.delete_slot(CareerSave.main_slot())
 		print("passed %d, failed %d" % [passed, failed])
 		quit(1 if failed > 0 else 0)

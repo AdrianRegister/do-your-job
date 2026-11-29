@@ -2,6 +2,20 @@
  "_note": "Starting archetypes of the playable positions. A block is base + shape (engine stat names). Starting overall is about 55-70; a pool of points can be added (pool_points, at most max_per_stat to any one stat).",
  "pool_points": 8,
  "max_per_stat": 5,
+ "body": {
+  "_note": "A created player starts at the typical body of his position (the combine tables) plus these offsets [height in, weight lb]: by finer position and by archetype. He may change both.",
+  "detail": {"T": [0.3, 2], "G": [-0.8, 5], "C": [-1.5, -8]},
+  "archetype": {
+   "OL": {"pass_protector": [0.5, -6], "run_mauler": [-0.5, 8], "zone_blocker": [0, -6], "balanced": [0, 0]},
+   "TE": {"receiving": [0, -10], "inline_blocker": [0, 8], "balanced": [0, 0]},
+   "WR": {"deep_threat": [0, -5], "route_technician": [-1, -4], "possession": [0, 3], "physical_slot": [1.5, 10]},
+   "RB": {"power_back": [0, 10], "elusive_back": [-1, -8], "receiving_back": [0.5, -3], "all_purpose": [0, 0]},
+   "DL": {"speed_rusher": [0.5, -8], "power_rusher": [0, 6], "run_stuffer": [-0.5, 10], "interior_disruptor": [-0.5, -2]},
+   "LB": {"run_stuffer": [0, 6], "coverage": [0.5, -8], "blitzer": [0, -2], "balanced": [0, 0]},
+   "CB": {"man_shutdown": [0, -2], "zone_ball_hawk": [0.5, 0], "press_physical": [1, 8]},
+   "S": {"free_safety": [0, -4], "box_safety": [-0.5, 10], "hybrid": [0, 2]}
+  }
+ },
  "positions": {
   "OL": {
    "label": "Offensive line",

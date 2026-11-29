@@ -185,7 +185,6 @@ func tackle_credit(ctx: PlayContext, res: PlayResult) -> Dictionary:
 	if res.sack_credits.has(slot):
 		var v: float = float(res.sack_credits[slot])
 		out["sack"] = v
-		out["tfl"] = float(out["tfl"]) + v
 		if v >= 1.0:
 			out["solo"] = int(out["solo"]) + 1
 		else:
