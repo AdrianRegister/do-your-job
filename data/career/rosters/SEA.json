@@ -1,0 +1,1808 @@
+{
+ "team": "SEA",
+ "season": 2026,
+ "source": "ESPN depth chart 2026-11-24 (names, positions, depth order); ratings, ages and numbers estimated",
+ "style": "3-4 base on the source depth chart (mapped to this game's 4-3 slots)",
+ "colors": {
+  "color": "#002244",
+  "alt": "#69BE28"
+ },
+ "coordinators": {
+  "head_coach": "Mike Macdonald",
+  "oc": {
+   "name": "Brian Fleury",
+   "play_calling": 68,
+   "adaptability": 66
+  },
+  "dc": {
+   "name": "Aden Durde",
+   "play_calling": 74,
+   "adaptability": 72
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+ },
+ "players": [
+  {
+   "name": "Devon Witherspoon",
+   "number": 29,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "LCB"
+   ],
+   "age": 25,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    87,
+    98,
+    82,
+    98,
+    87,
+    84,
+    80
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-001",
+   "ovr": 88
+  },
+  {
+   "name": "Nick Emmanwori",
+   "number": 36,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "NB"
+   ],
+   "age": 22,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    71,
+    76,
+    77,
+    89,
+    73,
+    77,
+    70
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-002",
+   "ovr": 76
+  },
+  {
+   "name": "Josh Jobe",
+   "number": 38,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "RCB"
+   ],
+   "age": 27,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    75,
+    69,
+    73,
+    81,
+    70,
+    76,
+    61
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-003",
+   "ovr": 72
+  },
+  {
+   "name": "Trevon Diggs",
+   "number": 35,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "RCB"
+   ],
+   "age": 28,
+   "age_source": "note",
+   "depth": 2,
+   "stats": [
+    84,
+    80,
+    77,
+    90,
+    68,
+    79,
+    68
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-004",
+   "ovr": 78
+  },
+  {
+   "name": "Nehemiah Pritchett",
+   "number": 22,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "LCB"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    77,
+    71,
+    62,
+    72,
+    66,
+    70,
+    59
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-005",
+   "ovr": 68
+  },
+  {
+   "name": "Julian Neal",
+   "number": 34,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "RCB"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    62,
+    72,
+    68,
+    77,
+    56,
+    68,
+    53
+   ],
+   "confidence": "estimated",
+   "injury_note": "IR",
+   "status": "active",
+   "id": "SEA-006",
+   "ovr": 65
+  },
+  {
+   "name": "Terrion Arnold",
+   "number": 26,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "LCB"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    70,
+    67,
+    65,
+    77,
+    56,
+    63,
+    57
+   ],
+   "confidence": "estimated",
+   "injury_note": "O",
+   "status": "active",
+   "id": "SEA-007",
+   "ovr": 65
+  },
+  {
+   "name": "Julian Love",
+   "number": 21,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "FS"
+   ],
+   "age": 28,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    80,
+    76,
+    80,
+    80,
+    79,
+    81,
+    70
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-008",
+   "ovr": 78
+  },
+  {
+   "name": "Ty Okada",
+   "number": 24,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "SS"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    67,
+    82,
+    80,
+    77,
+    74,
+    75,
+    77
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-009",
+   "ovr": 76
+  },
+  {
+   "name": "Rodney Thomas II",
+   "number": 37,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "FS"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    60,
+    71,
+    69,
+    69,
+    67,
+    76,
+    66
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-010",
+   "ovr": 68
+  },
+  {
+   "name": "Bud Clark",
+   "number": 27,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "SS"
+   ],
+   "age": 23,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    58,
+    78,
+    70,
+    64,
+    65,
+    73,
+    69
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-011",
+   "ovr": 68
+  },
+  {
+   "name": "DeMarcus Lawrence",
+   "number": 97,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "WLB"
+   ],
+   "age": 34,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    78,
+    80,
+    83,
+    76,
+    77,
+    78,
+    74
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-012",
+   "ovr": 78
+  },
+  {
+   "name": "Uchenna Nwosu",
+   "number": 93,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "SLB"
+   ],
+   "age": 30,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    86,
+    76,
+    70,
+    70,
+    75,
+    68,
+    73
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-013",
+   "ovr": 74
+  },
+  {
+   "name": "Derick Hall",
+   "number": 92,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "SLB"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    76,
+    67,
+    69,
+    67,
+    76,
+    70,
+    69
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-014",
+   "ovr": 71
+  },
+  {
+   "name": "Dante Fowler Jr.",
+   "number": 74,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "WLB"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    72,
+    62,
+    76,
+    68,
+    75,
+    73,
+    66
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-015",
+   "ovr": 70
+  },
+  {
+   "name": "Leonard Williams",
+   "number": 91,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "LDE"
+   ],
+   "age": 32,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    81,
+    86,
+    84,
+    92,
+    69,
+    85,
+    78
+   ],
+   "confidence": "estimated",
+   "injury_note": "Q",
+   "status": "active",
+   "id": "SEA-016",
+   "ovr": 82
+  },
+  {
+   "name": "Byron Murphy II",
+   "number": 95,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "NT"
+   ],
+   "age": 23,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    73,
+    84,
+    88,
+    86,
+    67,
+    80,
+    82
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-017",
+   "ovr": 80
+  },
+  {
+   "name": "Jarran Reed",
+   "number": 96,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "RDE"
+   ],
+   "age": 33,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    76,
+    75,
+    76,
+    88,
+    56,
+    74,
+    73
+   ],
+   "confidence": "estimated",
+   "injury_note": "Q",
+   "status": "active",
+   "id": "SEA-018",
+   "ovr": 74
+  },
+  {
+   "name": "Rylie Mills",
+   "number": 77,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "RDE"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    76,
+    74,
+    79,
+    77,
+    59,
+    62,
+    67
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-019",
+   "ovr": 71
+  },
+  {
+   "name": "Brandon Pili",
+   "number": 99,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "NT"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    65,
+    79,
+    79,
+    77,
+    53,
+    73,
+    67
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-020",
+   "ovr": 70
+  },
+  {
+   "name": "Mike Morris",
+   "number": 90,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "LDE"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    68,
+    79,
+    73,
+    81,
+    57,
+    68,
+    66
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-021",
+   "ovr": 70
+  },
+  {
+   "name": "Brady Russell",
+   "number": 41,
+   "group": "FB",
+   "position": "FB",
+   "positions": [
+    "FB"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    72,
+    65,
+    79,
+    60,
+    59
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-022",
+   "ovr": 67
+  },
+  {
+   "name": "Ernest Jones IV",
+   "number": 50,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "RILB"
+   ],
+   "age": 27,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    71,
+    87,
+    74,
+    95,
+    81,
+    79,
+    77,
+    84,
+    73
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-023",
+   "ovr": 80
+  },
+  {
+   "name": "Drake Thomas",
+   "number": 49,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "LILB"
+   ],
+   "age": 26,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    63,
+    85,
+    74,
+    81,
+    77,
+    70,
+    72,
+    73,
+    71
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-024",
+   "ovr": 74
+  },
+  {
+   "name": "Tyrice Knight",
+   "number": 46,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "LILB"
+   ],
+   "age": 28,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    53,
+    74,
+    61,
+    73,
+    73,
+    66,
+    65,
+    77,
+    64
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-025",
+   "ovr": 67
+  },
+  {
+   "name": "Patrick O'Connell",
+   "number": 40,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "RILB"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    51,
+    79,
+    66,
+    74,
+    69,
+    60,
+    70,
+    73,
+    64
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-026",
+   "ovr": 67
+  },
+  {
+   "name": "Chazz Surratt",
+   "number": 31,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "LILB"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    58,
+    72,
+    64,
+    76,
+    70,
+    64,
+    74,
+    68,
+    68
+   ],
+   "confidence": "existing",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-027",
+   "ovr": 68
+  },
+  {
+   "name": "Connor O'Toole",
+   "number": 53,
+   "group": "LB",
+   "position": "OLB",
+   "positions": [
+    "SLB"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    57,
+    71,
+    58,
+    69,
+    67,
+    58,
+    65,
+    65,
+    69
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-028",
+   "ovr": 64
+  },
+  {
+   "name": "Jalen Sundell",
+   "number": 66,
+   "group": "OL",
+   "position": "C",
+   "positions": [
+    "C"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    79,
+    76,
+    81,
+    72,
+    78,
+    57,
+    85
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-029",
+   "ovr": 75
+  },
+  {
+   "name": "Olu Oluwatimi",
+   "number": 71,
+   "group": "OL",
+   "position": "C",
+   "positions": [
+    "C"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    71,
+    72,
+    68,
+    67,
+    69,
+    54,
+    68
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-030",
+   "ovr": 67
+  },
+  {
+   "name": "Quenton Nelson",
+   "number": 61,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "LG"
+   ],
+   "age": 30,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    92,
+    86,
+    83,
+    84,
+    90,
+    57,
+    83
+   ],
+   "confidence": "estimated",
+   "injury_note": "D",
+   "status": "active",
+   "id": "SEA-031",
+   "ovr": 82
+  },
+  {
+   "name": "Grey Zabel",
+   "number": 64,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "LG",
+    "RG"
+   ],
+   "age": 23,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    79,
+    84,
+    80,
+    81,
+    89,
+    59,
+    73
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-032",
+   "ovr": 78
+  },
+  {
+   "name": "Anthony Bradford",
+   "number": 73,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "RG"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    73,
+    70,
+    73,
+    72,
+    76,
+    41,
+    64
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-033",
+   "ovr": 67
+  },
+  {
+   "name": "Charles Cross",
+   "number": 65,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "LT"
+   ],
+   "age": 26,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    85,
+    85,
+    84,
+    83,
+    89,
+    59,
+    88
+   ],
+   "confidence": "estimated",
+   "injury_note": "Q",
+   "status": "active",
+   "id": "SEA-034",
+   "ovr": 82
+  },
+  {
+   "name": "Abraham Lucas",
+   "number": 72,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "RT"
+   ],
+   "age": 28,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    73,
+    82,
+    78,
+    75,
+    82,
+    54,
+    74
+   ],
+   "confidence": "estimated",
+   "injury_note": "Q",
+   "status": "active",
+   "id": "SEA-035",
+   "ovr": 74
+  },
+  {
+   "name": "Josh Jones",
+   "number": 70,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "LT",
+    "RT"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    66,
+    68,
+    66,
+    68,
+    78,
+    52,
+    62
+   ],
+   "confidence": "existing",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-036",
+   "ovr": 66
+  },
+  {
+   "name": "Chase Lundt",
+   "number": 75,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "RT"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    69,
+    63,
+    64,
+    69,
+    72,
+    45,
+    68
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-037",
+   "ovr": 64
+  },
+  {
+   "name": "Bobby Hart",
+   "number": 60,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "LT"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    64,
+    71,
+    67,
+    65,
+    72,
+    45,
+    65
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-038",
+   "ovr": 64
+  },
+  {
+   "name": "Sam Darnold",
+   "number": 6,
+   "group": "QB",
+   "position": "QB",
+   "positions": [
+    "QB"
+   ],
+   "age": 29,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    84,
+    83,
+    85,
+    68
+   ],
+   "confidence": "estimated",
+   "injury_note": "Q",
+   "status": "active",
+   "id": "SEA-039",
+   "ovr": 80
+  },
+  {
+   "name": "Drew Lock",
+   "number": 9,
+   "group": "QB",
+   "position": "QB",
+   "positions": [
+    "QB"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    75,
+    81,
+    79,
+    68
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-040",
+   "ovr": 76
+  },
+  {
+   "name": "Jalen Milroe",
+   "number": 8,
+   "group": "QB",
+   "position": "QB",
+   "positions": [
+    "QB"
+   ],
+   "age": 29,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    77,
+    74,
+    77,
+    63
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-041",
+   "ovr": 73
+  },
+  {
+   "name": "Zach Charbonnet",
+   "number": 23,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 25,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    79,
+    88,
+    79,
+    86,
+    67,
+    57
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-042",
+   "ovr": 76
+  },
+  {
+   "name": "Jadarian Price",
+   "number": 25,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    75,
+    75,
+    68,
+    78,
+    61,
+    57
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-043",
+   "ovr": 69
+  },
+  {
+   "name": "Emanuel Wilson",
+   "number": 28,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 30,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    75,
+    68,
+    74,
+    70,
+    58,
+    50
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-044",
+   "ovr": 66
+  },
+  {
+   "name": "AJ Barner",
+   "number": 81,
+   "group": "TE",
+   "position": "TE",
+   "positions": [
+    "TE"
+   ],
+   "age": 25,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    74,
+    75,
+    85,
+    69,
+    63,
+    68,
+    69
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-045",
+   "ovr": 72
+  },
+  {
+   "name": "Eric Saubert",
+   "number": 80,
+   "group": "TE",
+   "position": "TE",
+   "positions": [
+    "TE"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    60,
+    66,
+    69,
+    52,
+    55,
+    59,
+    60
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-046",
+   "ovr": 60
+  },
+  {
+   "name": "Nick Kallerup",
+   "number": 86,
+   "group": "TE",
+   "position": "TE",
+   "positions": [
+    "TE"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    59,
+    61,
+    60,
+    58,
+    53,
+    55,
+    54
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-047",
+   "ovr": 57
+  },
+  {
+   "name": "Jaxon Smith-Njigba",
+   "number": 15,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR1"
+   ],
+   "age": 24,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    95,
+    98,
+    97,
+    96,
+    92,
+    75
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-048",
+   "ovr": 92
+  },
+  {
+   "name": "Cooper Kupp",
+   "number": 13,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR3"
+   ],
+   "age": 33,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    82,
+    87,
+    79,
+    83,
+    74,
+    62
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-049",
+   "ovr": 78
+  },
+  {
+   "name": "Rashid Shaheed",
+   "number": 14,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR2"
+   ],
+   "age": 28,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    83,
+    78,
+    77,
+    87,
+    77,
+    55
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-050",
+   "ovr": 76
+  },
+  {
+   "name": "Irv Charles",
+   "number": 12,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR2"
+   ],
+   "age": 28,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    75,
+    69,
+    75,
+    75,
+    69,
+    55
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-051",
+   "ovr": 70
+  },
+  {
+   "name": "Jake Bobo",
+   "number": 17,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR3"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    70,
+    71,
+    72,
+    85,
+    75,
+    45
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-052",
+   "ovr": 70
+  },
+  {
+   "name": "Tory Horton",
+   "number": 11,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR1"
+   ],
+   "age": 26,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    75,
+    76,
+    72,
+    76,
+    63,
+    55
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-053",
+   "ovr": 70
+  },
+  {
+   "name": "Trevor Brooks",
+   "number": 32,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "CB"
+   ],
+   "age": 24,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    60,
+    61,
+    58,
+    69,
+    55,
+    51,
+    51
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "SEA-054",
+   "ovr": 58
+  },
+  {
+   "name": "Shawn Knox",
+   "number": 33,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "S"
+   ],
+   "age": 23,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    55,
+    69,
+    67,
+    59,
+    56,
+    62,
+    55
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "SEA-055",
+   "ovr": 60
+  },
+  {
+   "name": "Isaiah Ellis",
+   "number": 98,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "DT"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    65,
+    67,
+    68,
+    70,
+    52,
+    69,
+    62
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "SEA-056",
+   "ovr": 65
+  },
+  {
+   "name": "Caleb Odom",
+   "number": 94,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "DT"
+   ],
+   "age": 24,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    61,
+    63,
+    61,
+    71,
+    47,
+    59,
+    52
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "SEA-057",
+   "ovr": 59
+  },
+  {
+   "name": "Robbie Ouzts",
+   "number": 44,
+   "group": "FB",
+   "position": "FB",
+   "positions": [
+    "FB"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    66,
+    60,
+    59,
+    57,
+    52
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "SEA-058",
+   "ovr": 59
+  },
+  {
+   "name": "Shawn Dawson",
+   "number": 45,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "MLB"
+   ],
+   "age": 24,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    42,
+    71,
+    57,
+    62,
+    59,
+    55,
+    66,
+    67,
+    52
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "SEA-059",
+   "ovr": 59
+  },
+  {
+   "name": "Beau Stephens",
+   "number": 68,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "LG"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    71,
+    66,
+    62,
+    67,
+    73,
+    48,
+    61
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "SEA-060",
+   "ovr": 64
+  },
+  {
+   "name": "Mason Richman",
+   "number": 67,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "LG"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 4,
+   "stats": [
+    61,
+    63,
+    64,
+    72,
+    70,
+    43,
+    63
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "SEA-061",
+   "ovr": 62
+  },
+  {
+   "name": "Quincy Pierce",
+   "number": 62,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "G"
+   ],
+   "age": 23,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    57,
+    60,
+    63,
+    62,
+    68,
+    35,
+    69
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "SEA-062",
+   "ovr": 59
+  },
+  {
+   "name": "Jaylen Ellis",
+   "number": 76,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "G"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    63,
+    60,
+    53,
+    59,
+    66,
+    42,
+    55
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "SEA-063",
+   "ovr": 57
+  },
+  {
+   "name": "Corey Odom",
+   "number": 4,
+   "group": "QB",
+   "position": "QB",
+   "positions": [
+    "QB"
+   ],
+   "age": 24,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    69,
+    69,
+    73,
+    61
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "SEA-064",
+   "ovr": 68
+  },
+  {
+   "name": "George Holani",
+   "number": 20,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 4,
+   "stats": [
+    69,
+    63,
+    70,
+    71,
+    55,
+    56
+   ],
+   "confidence": "estimated",
+   "injury_note": "IR",
+   "status": "practice_squad",
+   "id": "SEA-065",
+   "ovr": 64
+  },
+  {
+   "name": "Jordan York",
+   "number": 30,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 23,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    63,
+    57,
+    62,
+    68,
+    50,
+    48
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "SEA-066",
+   "ovr": 58
+  },
+  {
+   "name": "Elijah Arroyo",
+   "number": 85,
+   "group": "TE",
+   "position": "TE",
+   "positions": [
+    "TE"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 4,
+   "stats": [
+    55,
+    57,
+    65,
+    51,
+    48,
+    52,
+    58
+   ],
+   "confidence": "estimated",
+   "injury_note": "IR",
+   "status": "practice_squad",
+   "id": "SEA-067",
+   "ovr": 55
+  },
+  {
+   "name": "Caleb Knox",
+   "number": 84,
+   "group": "TE",
+   "position": "TE",
+   "positions": [
+    "TE"
+   ],
+   "age": 24,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    50,
+    51,
+    54,
+    44,
+    42,
+    48,
+    47
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "SEA-068",
+   "ovr": 48
+  },
+  {
+   "name": "Reggie Dawson",
+   "number": 89,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR"
+   ],
+   "age": 22,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    69,
+    63,
+    72,
+    67,
+    52,
+    43
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "SEA-069",
+   "ovr": 61
+  }
+ ]
+}

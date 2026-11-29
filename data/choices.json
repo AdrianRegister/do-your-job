@@ -1,7 +1,43 @@
 {
   "_note": "Pre-snap choices for every playable position. A GROUP is a set of options the player picks from before the snap. handler 'matchup' changes the player's own matchup (rating bonus, flag risk, stamina cost); handler 'protection_call' changes a whole-unit effect (see PlayResolver). Option bonus = base + vs_<style> where style is the opponent's profile (speed / power / balanced). READS are hidden truths the player gets a hint of; the hint is right with a probability set by one of his stats, and the matrix scores each option against each truth. Nothing here lets a player change the play call.",
   "styles": {
-    "speed_gap": 8.0
+    "speed_gap": 8.0,
+    "split": 0.6,
+    "_note": "An opponent's type is how far his (speed minus strength) sits from the average of HIS position, in standard deviations: 'speed' above +split, 'power' below -split. (Raw speed minus strength made every lineman a power type and every back, receiver and defensive back a speed type, so the type never varied.) baseline = [mean, sd] by engine position group, measured over the 32-team league with tools/style_dist.gd.",
+    "baseline": {
+      "OL": [
+        -26.5,
+        6.7
+      ],
+      "RB": [
+        30.5,
+        7.3
+      ],
+      "TE": [
+        9.9,
+        9.9
+      ],
+      "WR": [
+        31.7,
+        6.8
+      ],
+      "FB": [
+        3.7,
+        7.8
+      ],
+      "DL": [
+        -11.3,
+        14.2
+      ],
+      "LB": [
+        4.6,
+        4.8
+      ],
+      "DB": [
+        28.6,
+        8.0
+      ]
+    }
   },
   "groups": {
     "ol_pass_technique": {
@@ -1595,8 +1631,410 @@
       ]
     }
   },
+  "stances": {
+    "_note": "What each stance picks in a group (balanced = the group's default; the center's protection call has no stance entry: only the coach's call picks it). The coach's call is computed (ChoiceBook.coach_pick): the best option against the opponent's style you can see, or against your read.",
+    "picks": {
+      "ol_pass_technique": {
+        "conservative": "kick",
+        "aggressive": "punch"
+      },
+      "ol_run_technique": {
+        "conservative": "reach",
+        "aggressive": "cut"
+      },
+      "te_run_technique": {
+        "conservative": "seal",
+        "aggressive": "cut"
+      },
+      "te_pass_technique": {
+        "conservative": "anchor",
+        "aggressive": "punch"
+      },
+      "te_route": {
+        "conservative": "sit",
+        "aggressive": "separate"
+      },
+      "wr_release": {
+        "conservative": "balanced",
+        "aggressive": "physical"
+      },
+      "wr_route": {
+        "conservative": "sit",
+        "aggressive": "vertical"
+      },
+      "wr_catch": {
+        "conservative": "secure",
+        "aggressive": "contested"
+      },
+      "wr_block_technique": {
+        "conservative": "stalk",
+        "aggressive": "crack"
+      },
+      "rb_approach": {
+        "conservative": "standard",
+        "aggressive": "bounce"
+      },
+      "rb_contact": {
+        "conservative": "protect",
+        "aggressive": "shoulder"
+      },
+      "rb_short": {
+        "conservative": "fall",
+        "aggressive": "dive"
+      },
+      "rb_pickup": {
+        "conservative": "anchor",
+        "aggressive": "cut"
+      },
+      "rb_route": {
+        "conservative": "settle",
+        "aggressive": "vertical"
+      },
+      "dl_rush": {
+        "conservative": "swim",
+        "aggressive": "spin"
+      },
+      "dl_run": {
+        "conservative": "squeeze",
+        "aggressive": "penetrate"
+      },
+      "dl_jump": {
+        "conservative": "delay",
+        "aggressive": "jump"
+      },
+      "lb_key": {
+        "conservative": "standard",
+        "aggressive": "attack"
+      },
+      "lb_engage": {
+        "conservative": "standard",
+        "aggressive": "take_on"
+      },
+      "lb_cover": {
+        "conservative": "drop",
+        "aggressive": "collision"
+      },
+      "lb_tackle": {
+        "conservative": "wrap",
+        "aggressive": "hit"
+      },
+      "lb_blitz": {
+        "conservative": "balanced",
+        "aggressive": "spin"
+      },
+      "cb_man": {
+        "conservative": "standard",
+        "aggressive": "press"
+      },
+      "cb_zone": {
+        "conservative": "standard",
+        "aggressive": "click"
+      },
+      "cb_route": {
+        "conservative": "standard",
+        "aggressive": "jump"
+      },
+      "cb_gamble": {
+        "conservative": "safe",
+        "aggressive": "gamble"
+      },
+      "cb_support": {
+        "conservative": "contain",
+        "aggressive": "spill"
+      },
+      "s_key": {
+        "conservative": "stay_deep",
+        "aggressive": "break_early"
+      },
+      "s_help": {
+        "conservative": "middle",
+        "aggressive": "rob"
+      },
+      "s_run": {
+        "conservative": "leverage",
+        "aggressive": "fill"
+      },
+      "s_tackle": {
+        "conservative": "secure",
+        "aggressive": "shot"
+      }
+    }
+  },
+  "cue_model": {
+    "_note": "What a player can see before the snap and what it points to. weights = naive-Bayes log-likelihood ratios fitted from simulated snaps (tools/cue_fit.gd, merged with tools/cue_apply.py): the weight of a cue value for each play kind. notice = the chance each cue is picked up at average awareness (scaled by the player's read accuracy). defense_notice does the same for the looks of a defense.",
+    "prior": {
+      "pass": -0.68,
+      "play_action": -2.4,
+      "run": -0.91
+    },
+    "notice": {
+      "qb": 0.95,
+      "form": 0.9,
+      "pers": 0.75,
+      "dd": 1.0,
+      "zone": 0.9,
+      "motion": 0.7
+    },
+    "defense_notice": {
+      "shell": 0.95,
+      "box": 0.85,
+      "type": 0.6,
+      "press": 0.55
+    },
+    "tell": {
+      "p": 0.55,
+      "honest": {
+        "run": 0.85,
+        "pass": 0.85,
+        "play_action": 0.8
+      },
+      "weights": {
+        "run": {
+          "run": 1.2,
+          "play_action": 0.9,
+          "pass": -1.2
+        },
+        "pass": {
+          "run": -1.3,
+          "play_action": -0.6,
+          "pass": 1.0
+        }
+      },
+      "words": {
+        "run": "the linemen leaning forward on their hands",
+        "pass": "the linemen sitting back in light stances"
+      }
+    },
+    "inference": {
+      "two": {
+        "run": "That reads as a run set.",
+        "pass": "That reads as a pass set."
+      },
+      "three": {
+        "run": "That points to a run.",
+        "pass": "That points to a straight dropback pass.",
+        "play_action": "That could be play-action: it shows run first."
+      }
+    },
+    "labels": {
+      "form": {
+        "ace": "Ace (TE and slot right)",
+        "bunch_r": "Bunch right (3x1)",
+        "double_tight": "Double tight",
+        "doubles": "Doubles (2x2)",
+        "empty_l": "Empty (3x2)",
+        "i_form": "I-formation",
+        "pistol": "Pistol",
+        "trips_l": "Trips left (3x1)",
+        "trips_r": "Trips right (3x1)",
+        "under": "Singleback, under center"
+      },
+      "pers": {
+        "11": "11 personnel (1 RB, 1 TE, 3 WR)",
+        "12": "12 personnel (1 RB, 2 TE, 2 WR)",
+        "13": "13 personnel (1 RB, 3 TE, 1 WR)",
+        "21": "21 personnel (2 RB, 1 TE, 2 WR)",
+        "22": "22 personnel (2 RB, 2 TE, 1 WR)"
+      },
+      "qb": {
+        "gun": "shotgun",
+        "pistol": "pistol",
+        "under": "under center"
+      }
+    },
+    "weights": {
+      "dd": {
+        "1st": {
+          "pass": -0.14,
+          "play_action": -0.07,
+          "run": 0.16
+        },
+        "2_long": {
+          "pass": 0.08,
+          "play_action": -0.09,
+          "run": -0.1
+        },
+        "2_mid": {
+          "pass": 0.04,
+          "play_action": 0.04,
+          "run": -0.06
+        },
+        "2_short": {
+          "pass": -0.24,
+          "play_action": -0.09,
+          "run": 0.26
+        },
+        "3_long": {
+          "pass": 0.36,
+          "play_action": 0.43,
+          "run": -1.1
+        },
+        "3_mid": {
+          "pass": 0.15,
+          "play_action": -0.12,
+          "run": -0.19
+        },
+        "3_short": {
+          "pass": -0.33,
+          "play_action": -0.12,
+          "run": 0.33
+        },
+        "4_long": {
+          "pass": 0.44,
+          "play_action": 0.86,
+          "run": -1.54
+        },
+        "4_mid": {
+          "pass": 0.57,
+          "play_action": 0.44,
+          "run": -1.33
+        },
+        "4_short": {
+          "pass": -0.31,
+          "play_action": 0.1,
+          "run": 0.38
+        }
+      },
+      "form": {
+        "ace": {
+          "pass": -0.05,
+          "play_action": 0.13,
+          "run": 0.02
+        },
+        "bunch_r": {
+          "pass": 0.68,
+          "play_action": -1.98,
+          "run": -3.47
+        },
+        "double_tight": {
+          "pass": -1.61,
+          "play_action": 0.99,
+          "run": 0.48
+        },
+        "doubles": {
+          "pass": 0.24,
+          "play_action": -1.5,
+          "run": -0.18
+        },
+        "empty_l": {
+          "pass": 0.54,
+          "play_action": -1.74,
+          "run": -1.03
+        },
+        "i_form": {
+          "pass": -2.61,
+          "play_action": 0.88,
+          "run": 0.62
+        },
+        "pistol": {
+          "pass": -0.13,
+          "play_action": -0.24,
+          "run": 0.18
+        },
+        "trips_l": {
+          "pass": 0.6,
+          "play_action": -3.34,
+          "run": -1.63
+        },
+        "trips_r": {
+          "pass": 0.6,
+          "play_action": -3.52,
+          "run": -1.57
+        },
+        "under": {
+          "pass": -0.39,
+          "play_action": 0.54,
+          "run": 0.21
+        }
+      },
+      "motion": {
+        "no": {
+          "pass": -0.04,
+          "play_action": 0.03,
+          "run": 0.04
+        },
+        "yes": {
+          "pass": 0.23,
+          "play_action": -0.21,
+          "run": -0.32
+        }
+      },
+      "pers": {
+        "11": {
+          "pass": 0.14,
+          "play_action": -0.55,
+          "run": -0.11
+        },
+        "12": {
+          "pass": -0.17,
+          "play_action": 0.7,
+          "run": -0.03
+        },
+        "13": {
+          "pass": -3.94,
+          "play_action": -2.23,
+          "run": 0.91
+        },
+        "21": {
+          "pass": -1.44,
+          "play_action": 0.86,
+          "run": 0.51
+        },
+        "22": {
+          "pass": -4.19,
+          "play_action": 0.93,
+          "run": 0.65
+        }
+      },
+      "qb": {
+        "gun": {
+          "pass": 0.21,
+          "play_action": -0.47,
+          "run": -0.23
+        },
+        "pistol": {
+          "pass": -0.13,
+          "play_action": -0.23,
+          "run": 0.19
+        },
+        "under": {
+          "pass": -0.8,
+          "play_action": 0.75,
+          "run": 0.36
+        }
+      },
+      "zone": {
+        "back": {
+          "pass": -0.08,
+          "play_action": -0.12,
+          "run": 0.13
+        },
+        "goal": {
+          "pass": -0.15,
+          "play_action": 0.12,
+          "run": 0.16
+        },
+        "mid": {
+          "pass": 0.01,
+          "play_action": -0.02,
+          "run": -0.01
+        },
+        "red": {
+          "pass": 0.0,
+          "play_action": 0.12,
+          "run": -0.03
+        }
+      }
+    },
+    "fit_snaps": {
+      "pass": 6439,
+      "play_action": 1151,
+      "run": 5143
+    }
+  },
   "reads": {
     "coverage_look": {
+      "cues": "coverage",
       "truth": "def_coverage",
       "stat": [
         "route_man",
@@ -1629,6 +2067,7 @@
       }
     },
     "defense_look": {
+      "cues": "defense",
       "truth": "def_call",
       "stat": "awareness",
       "accuracy": {
@@ -1778,6 +2217,7 @@
       }
     },
     "wr_coverage_look": {
+      "cues": "coverage",
       "truth": "def_coverage",
       "stat": [
         "route_man",
@@ -1810,6 +2250,7 @@
       }
     },
     "front_look": {
+      "cues": "defense",
       "truth": "def_call",
       "stat": "vision",
       "accuracy": {
@@ -2003,6 +2444,7 @@
       }
     },
     "rb_coverage_look": {
+      "cues": "coverage",
       "truth": "def_coverage",
       "stat": [
         "vision",
@@ -2035,6 +2477,7 @@
       }
     },
     "snap_look": {
+      "cues": "offense",
       "truth": "play_type",
       "stat": "awareness",
       "accuracy": {
@@ -2064,6 +2507,7 @@
       }
     },
     "lb_key": {
+      "cues": "offense",
       "truth": "play_kind",
       "stat": "awareness",
       "accuracy": {
@@ -2102,6 +2546,7 @@
       }
     },
     "route_look": {
+      "cues": "route",
       "truth": "route_family",
       "stat": "awareness",
       "accuracy": {
@@ -2140,6 +2585,7 @@
       }
     },
     "s_key": {
+      "cues": "offense",
       "truth": "play_kind",
       "stat": "awareness",
       "accuracy": {

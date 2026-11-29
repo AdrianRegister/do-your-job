@@ -20,9 +20,9 @@ func _init(t: Team, s: String) -> void:
 	tally = {
 		"snaps": 0, "bench_snaps": 0,
 		"cov_snaps": 0, "cov_wins": 0, "targets": 0, "completions": 0, "cov_yards": 0, "tds": 0,
-		"ints": 0, "pbu": 0, "pi": 0, "explosive": 0,
+		"ints": 0, "pbu": 0, "pi": 0, "qb_miss": 0, "dropped": 0, "explosive": 0,
 		"blitz_reps": 0, "blitz_wins": 0, "help_reps": 0, "help_wins": 0, "help_targets": 0, "help_big_stopped": 0,
-		"run_reps": 0, "run_wins": 0, "tackles": 0, "solo": 0, "assists": 0, "tfl": 0.0, "missed": 0, "forced_fumbles": 0, "sacks": 0.0, "ff": 0, "fr": 0,
+		"run_reps": 0, "run_wins": 0, "tackles": 0, "solo": 0, "assists": 0, "tfl": 0.0, "missed": 0, "forced_fumbles": 0, "big_hits": 0, "sacks": 0.0, "ff": 0, "fr": 0,
 		"team_pass_att": 0, "team_pass_yds": 0, "team_run_att": 0, "team_run_yds": 0, "team_explosive": 0,
 		"energy_sum": 0.0, "energy_min": 100.0,
 		"calls_made": 0, "calls_best": 0, "reads_right": 0, "choices": {},
@@ -37,6 +37,12 @@ func _base(stat: String, field: String, fallback: float) -> float:
 
 func _is_cover(m: Matchup) -> bool:
 	return m.role == "route" or m.role == "route_rep"
+
+
+func style_for(gid: String, foe: Player) -> String:
+	if gid == "lb_blitz":
+		return ChoiceBook.shared().style_of(foe)
+	return _receiver_style(foe)
 
 
 func _receiver_style(r: Player) -> String:
@@ -78,6 +84,13 @@ func outcome_text(m: Matchup) -> String:
 	if m.role == "help":
 		match g:
 			"DOMINANT WIN", "WIN":
+				# winning the help rep means nothing got BEHIND you; the ball can still be caught in front of you
+				if cv_outcome == "complete" and cv_target != "" and cv_target == their_slot(m):
+					if cv_td:
+						return "You stay on top of %s, so nothing gets behind you, but he catches it in front of you and takes it all the way." % foe
+					if cv_yards >= 15:
+						return "You stay on top of %s, so nothing gets behind you, but he catches it in front of you and takes it %s." % [foe, _yards_text(cv_yards)]
+					return "You stay on top of %s and the catch is held to %s." % [foe, _yards_text(cv_yards)]
 				return "You stay on top of %s: nothing gets behind you." % foe
 			"LOSS":
 				return "%s works the gap: you are late over the top." % foe
@@ -86,10 +99,12 @@ func outcome_text(m: Matchup) -> String:
 	elif _is_cover(m):
 		match g:
 			"DOMINANT WIN":
-				return "You blanket %s: there is nowhere to throw." % foe
+				return cover_win_text(m, foe, true)
 			"WIN":
-				return "You stay with %s." % foe
+				return cover_win_text(m, foe, false)
 			"LOSS":
+				if cv_outcome == "incomplete" and cv_defended == slot:
+					return "%s gets a step on you, but you recover and get a hand on the ball." % foe
 				return "%s gets a step on you." % foe
 			"BEATEN BADLY":
 				return "%s burns you!" % foe
@@ -114,9 +129,9 @@ func outcome_text(m: Matchup) -> String:
 	elif m.role == "carry":
 		match g:
 			"DOMINANT WIN":
-				return "You drop %s on the spot!" % foe
+				return carry_win_text(foe, true)
 			"WIN":
-				return "You bring %s down." % foe
+				return carry_win_text(foe, false)
 			"LOSS":
 				return "%s slips past you." % foe
 			"BEATEN BADLY":
@@ -133,7 +148,8 @@ func outcome_text(m: Matchup) -> String:
 func record(ctx: PlayContext, res: PlayResult) -> void:
 	if ctx.kind != "scrimmage" or ctx.def_team != team:
 		return
-	if on_bench():
+	note_cover_result(res)
+	if on_bench() or (strict_snaps and not is_on_field(ctx)):
 		tally["bench_snaps"] += 1
 		return
 	if not ctx.slot_active(false, slot):
@@ -185,9 +201,15 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 						if res.explosive:
 							tally["explosive"] += 1
 					"interception":
-						tally["ints"] += 1
+						if _int_is_his(res):
+							tally["ints"] += 1
 					"incomplete":
-						tally["pbu"] += 1
+						if res.defended_by == slot:
+							tally["pbu"] += 1
+						elif res.miss_reason == "dropped":
+							tally["dropped"] += 1
+						else:
+							tally["qb_miss"] += 1
 					"penalty":
 						tally["pi"] += 1
 		elif rm.role == "rush":
@@ -208,8 +230,14 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			if (rm.grade == "DOMINANT WIN" or (rm == support_m and not won)) and not was_tied_up and _led_to_gain(res, rm.role == "yac"):
 				tally["missed"] += 1
 				_missed_now = true
+	if _window_int(res):
+		tally["ints"] += 1
+	if res.big_hit == slot:
+		tally["big_hits"] += 1
+		if not _hit_by_route_owner(res):
+			tally["pbu"] += 1
 	apply_defense_credit(ctx, res)   # tackles, assists, sacks, forced fumbles, recoveries (NFL-style)
-	if res.lines.has("FUMBLE!") and ctx.run_fx.has("s_tackle") and float(ctx.run_fx["s_tackle"].get("fumble", 0.0)) > 0.0:
+	if res.lines.has("FUMBLE!") and res.forced_by == slot and ctx.run_fx.has("s_tackle") and float(ctx.run_fx["s_tackle"].get("fumble", 0.0)) > 0.0:
 		tally["forced_fumbles"] += 1
 	if res.explosive:
 		tally["team_explosive"] += 1
@@ -243,8 +271,9 @@ func coverage_grade() -> float:
 	var ypcs: float = float(tally["cov_yards"]) / float(n)
 	var avg: float = _base("yards_per_coverage_snap", "average", 1.6)
 	var elite: float = _base("yards_per_coverage_snap", "elite", 0.7)
-	var g: float = 65.0 + (avg - ypcs) * (25.0 / (avg - elite)) + float(tally["ints"]) * 4.0 + float(tally["pbu"]) * 1.5 - float(tally["pi"]) * 3.0 - float(tally["tds"]) * 2.0
+	var g: float = coverage_blend(65.0 + (avg - ypcs) * (25.0 / (avg - elite)), 0.478)
 	g = 65.0 + (g - 65.0) * float(n) / (float(n) + SAMPLE)
+	g += float(tally["ints"]) * 5.0 + float(tally["pbu"]) * 2.0 - float(tally["pi"]) * 3.0 - float(tally["tds"]) * 2.0      # events count in full
 	return clampf(g, 20.0, 99.0)
 
 
@@ -301,7 +330,7 @@ func live_stat_lines() -> Array:
 	out.append("Deep help: won %d of %d" % [int(tally["help_wins"]), int(tally["help_reps"])])
 	out.append("Coverage: %d/%d tgt, %d yds, %d PBU, %d INT" % [int(tally["completions"]), int(tally["targets"]), int(tally["cov_yards"]), int(tally["pbu"]), int(tally["ints"])])
 	if int(tally["blitz_reps"]) > 0:
-		out.append("Blitz reps won: %d/%d, %.1f sack%s" % [int(tally["blitz_wins"]), int(tally["blitz_reps"]), float(tally["sacks"]), "" if float(tally["sacks"]) == 1.0 else "s"])
+		out.append("QB pressures: %d of %d rushes, %.1f sack%s" % [int(tally["blitz_wins"]), int(tally["blitz_reps"]), float(tally["sacks"]), "" if float(tally["sacks"]) == 1.0 else "s"])
 	out.append("Explosive passes allowed (team): %d" % int(tally["team_explosive"]))
 	return out
 
@@ -322,15 +351,18 @@ func recap_rows() -> Array:
 	rows.append(["Coverage snaps / targets", "%d / %d" % [int(tally["cov_snaps"]), int(tally["targets"])]])
 	rows.append(["Completions / yards allowed", "%d / %d" % [int(tally["completions"]), int(tally["cov_yards"])]])
 	rows.append(["Passes defended / interceptions", "%d / %d" % [int(tally["pbu"]), int(tally["ints"])]])
+	rows.append(["Incomplete: QB missed / dropped", "%d / %d" % [int(tally["qb_miss"]), int(tally["dropped"])]])
 	rows.append(["Explosive plays allowed in coverage", str(tally["explosive"])])
 	rows.append(["Explosive plays by the offense while on field", str(tally["team_explosive"])])
 	rows.append(["Run-support reps won", _pct(int(tally["run_wins"]), int(tally["run_reps"]))])
-	rows.append(["Blitz wins / sacks", "%s / %.1f" % [_pct(int(tally["blitz_wins"]), int(tally["blitz_reps"])), float(tally["sacks"])]])
+	rows.append(["QB pressures / sacks", "%d / %.1f" % [int(tally["blitz_wins"]), float(tally["sacks"])]])
+	rows.append(["Pressure rate (blitz reps won)", _pct(int(tally["blitz_wins"]), int(tally["blitz_reps"]))])
 	rows.append(["Tackles", "%d  (%d solo, %d assists)" % [int(tally["tackles"]), int(tally["solo"]), int(tally["assists"])]])
 	rows.append(["Tackles for loss", "%.1f" % float(tally["tfl"])])
 	rows.append(["Forced fumbles / recoveries", "%d / %d" % [int(tally["ff"]), int(tally["fr"])]])
 	rows.append(["Missed tackles", "n/a" if att == 0 else "%d of %d  (%.0f%%)" % [int(tally["missed"]), att, 100.0 * float(tally["missed"]) / float(att)]])
 	rows.append(["Forced fumbles from big hits", str(tally["forced_fumbles"])])
+	rows.append(["Big hits (ball knocked loose)", str(tally["big_hits"])])
 	rows.append(["Opponent passing while on field", "%d att, %d yds" % [int(tally["team_pass_att"]), int(tally["team_pass_yds"])]])
 	rows.append(["Opponent rushing while on field", "%d-%d (%.1f ypc)" % [int(tally["team_run_att"]), int(tally["team_run_yds"]),
 			float(tally["team_run_yds"]) / float(maxi(int(tally["team_run_att"]), 1))]])
@@ -356,10 +388,36 @@ func _choice_summary() -> String:
 # ------------------------------------------------------ decisions & momentum
 
 func read_ids(ctx: PlayContext) -> Array:
-	var m: Matchup = primary_matchup(ctx)
-	if m == null or m.role == "rush":
-		return []
-	return ["route_look"] if _is_cover(m) else ["s_key"]
+	match call_job(ctx):
+		"rush":
+			return []
+		"cover":
+			return ["route_look"]
+	return ["s_key"]
+
+
+## Before the snap he does not know run from pass: the key read, the technique for a pass given his call, and the run technique.
+func presnap_groups(ctx: PlayContext, m: Matchup) -> Array:
+	var out: Array = []
+	if m == null or ctx.kind != "scrimmage":
+		return out
+	var zone: bool = String(ctx.def_call.get("coverage", "")) == "zone"
+	var job: String = call_job(ctx)
+	if job == "cover":
+		out.append(read_group("cb_route", "route_look", ctx, "better awareness", "pass"))
+	elif job != "rush":
+		out.append(read_group("s_key", "s_key", ctx, "better safeties", ""))
+	match job:
+		"rush":
+			out.append(plain_group("lb_blitz", "pass", ctx))
+		"cover":
+			out.append(plain_group("cb_zone" if zone else "cb_man", "pass", ctx))
+			out.append(plain_group("cb_gamble", "pass", ctx))
+		_:
+			out.append(plain_group("s_help", "pass", ctx))
+	out.append(plain_group("s_run", "run", ctx))
+	out.append(plain_group("s_tackle", "run", ctx))
+	return out
 
 
 func choice_groups(ctx: PlayContext, m: Matchup) -> Array:
@@ -368,11 +426,11 @@ func choice_groups(ctx: PlayContext, m: Matchup) -> Array:
 		return out
 	var book: ChoiceBook = ChoiceBook.shared()
 	if m.role == "rush":
-		out.append(book.build_group("lb_blitz", book.style_of(their_player(m))))   # the same rush moves a linebacker has
+		out.append(book.build_group("lb_blitz", apply_style(ctx, "lb_blitz")))   # the same rush moves a linebacker has
 		return out
 	if _is_cover(m):
 		var zone: bool = String(ctx.def_call.get("coverage", "")) == "zone"
-		out.append(book.build_group("cb_zone" if zone else "cb_man", _receiver_style(their_player(m))))
+		out.append(book.build_group("cb_zone" if zone else "cb_man", apply_style(ctx, "cb_zone" if zone else "cb_man")))
 		var g: Dictionary = book.build_group("cb_route", "", book.truth_key("route_look", ctx))
 		var rd: Dictionary = ctx.reads.get("route_look", {})
 		if not rd.is_empty():
@@ -451,11 +509,21 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 				delta = -0.45
 				hes = -0.45
 				note = "You get beaten and the offense takes advantage."
+	if note.begins_with("You get beaten") and not (res.touchdown or res.yards >= 8 or (res.outcome == "complete" and m != null and res.target_slot == m.off_slot)):
+		note = ""      # beaten on the rep, but the offense gained nothing from it: no "takes advantage"
 	if res.outcome == "sack" and m != null and m.role == "rush" and res.blame_slot == m.off_slot:
 		delta += 0.9
 		note = "Your sack swings the momentum to the defense!"
 	if not is_run:
-		if res.outcome == "interception" and m != null and m.off_slot == res.target_slot:
+		if res.big_hit == slot:
+			delta += 0.9
+			hes += 0.5
+			note = "Your big hit knocks the ball loose!"
+		if _window_int(res):
+			delta += 1.4
+			hes += 0.7
+			note = "Your interception swings the game!"
+		elif res.outcome == "interception" and m != null and m.off_slot == res.target_slot and _int_is_his(res):
 			delta += 1.4
 			hes += 0.7
 			note = "Your interception swings the game!"

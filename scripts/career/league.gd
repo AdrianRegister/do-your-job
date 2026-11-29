@@ -159,6 +159,15 @@ func validate() -> Array:
 	var games: int = games_per_team()
 	if kind == "double_round_robin" and games != 2 * (n_teams - 1):
 		errs.append("a double round robin of %d teams is %d games, not %d" % [n_teams, 2 * (n_teams - 1), games])
+	if kind == "division_rotation":
+		for c2 in conferences:
+			if (c2["divisions"] as Array).size() != 4:
+				errs.append("the division rotation needs 4 divisions in each conference")
+			for d2 in c2["divisions"]:
+				if (d2["teams"] as Array).size() != 4:
+					errs.append("the division rotation needs 4 teams in division %s" % String(d2["id"]))
+		if games != 17:
+			errs.append("the division rotation is 17 games")
 	if regular_season_weeks() < games + int(schedule.get("bye_weeks", 0)):
 		errs.append("%d weeks cannot hold %d games and %d bye(s)" % [regular_season_weeks(), games, int(schedule.get("bye_weeks", 0))])
 	return errs

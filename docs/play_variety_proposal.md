@@ -178,3 +178,9 @@ Still uneven: LB_M reads about 71 (rarely tested in coverage), and OL slots shar
 
 - Passes-defensed leaderboard: re-checked after Phase 4: seven DBs and three LBs in the top ten, top DB about 16 PD per season (NFL range). Consider the reminder resolved unless it drifts.
 - Baselines re-measured 2026-11-24 (see "Baselines re-measured"); re-run `tools/baseline_measure.gd` + `tools/baseline_apply.py` after any big gameplay change.
+
+
+**3-4 look switched off (2026-11-24):** the "odd" front has `"disabled": true` in data/playbook.json and `Coordinator.pick_front` skips disabled fronts. It put corners on backs and linebackers on WR1. Remove the flag to bring it back; its alignment, run-fit data and scheme rules are kept.
+
+
+**Baselines re-measured again (2026-11-24, after the pass-coverage calibration, 8 games per team per slot):** CB completion allowed 72.5% -> 61.9%, CB yards per coverage snap 1.87 -> 1.71, S yards per coverage snap 1.41 -> 1.26, LB yards per coverage snap 0.68 -> 0.75 (LB_L 0.92 -> 1.10, LB_R 1.52 -> 1.36), RB carry win rate 0.541 -> 0.570, TE route win 0.455 -> 0.475 and block win 0.503 -> 0.533, WR route win 0.561 -> 0.573; the other entries moved by less than 0.015. A 4-game re-check puts the average grade near 65 at most slots: CB 60.7 / 65.1 (was 70.0 / 73.0), S 65.4 / 65.6, LB 63.0 / 69.2 / 65.6, RB 64.9, TE 64.5, WR 71.0 / 65.8 / 57.9, DL 63 / 73 / 56 / 63, OL 66.8 / 60.0 / 77.2 / 70.6 / 59.4 (the pooled OL run-block baseline and the per-slot differences between WR1 and WR3 are the known leftovers).

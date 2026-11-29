@@ -27,7 +27,9 @@ func outcome_text(m: Matchup) -> String:
 		"DOMINANT WIN":
 			if pass_rep:
 				return "Total shutdown. %s never gets near the quarterback." % foe
-			return "PANCAKE! You drive %s into the dirt." % foe
+			if m.is_pancake():
+				return "PANCAKE! You drive %s into the dirt." % foe
+			return "You drive %s off the ball." % foe
 		"WIN":
 			if pass_rep:
 				return "You mirror %s and hold your ground." % foe
@@ -46,7 +48,7 @@ func outcome_text(m: Matchup) -> String:
 func record(ctx: PlayContext, res: PlayResult) -> void:
 	if ctx.kind != "scrimmage" or ctx.off_team != team:
 		return
-	if on_bench():
+	if on_bench() or (strict_snaps and not is_on_field(ctx)):
 		tally["bench_snaps"] += 1
 		return
 	tally["snaps"] += 1
@@ -65,7 +67,9 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			tally["calls_best"] += 1
 	tally["energy_sum"] += me.energy
 	tally["energy_min"] = minf(float(tally["energy_min"]), me.energy)
-	if m != null and m.rolled and rep_mattered(m, res):
+	# a rep against a defender who is dropping into coverage is not graded (a free win) - unless it ended in a sack on him: that is a lost rep and a pressure
+	var free_rep: bool = m != null and m.role == "rush" and bool(m.meta.get("dropping", false)) and res.blame_slot != slot
+	if m != null and m.rolled and rep_mattered(m, res) and not free_rep:
 		tally["reps"] += 1
 		tally["expected"] += your_win_prob(m)
 		if m.won:
@@ -80,7 +84,7 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			tally["run_reps"] += 1
 			if m.won:
 				tally["run_wins"] += 1
-				if m.grade == "DOMINANT WIN":
+				if m.is_pancake():
 					tally["pancakes"] += 1
 	if res.blame_slot == slot:
 		tally["sacks"] += 1
@@ -147,7 +151,7 @@ func run_grade() -> float:
 	if n == 0:
 		return -1.0
 	var win: float = float(tally["run_wins"]) / float(n)
-	var g: float = 65.0 + (win - _base("run_block_win_rate", "average", 0.61)) * 150.0 + minf(float(tally["pancakes"]) * 0.7, 8.0)
+	var g: float = 65.0 + (win - _base("run_block_win_rate", "average", 0.61)) * 150.0 + minf(float(tally["pancakes"]) * 3.0, 8.0)
 	g = 65.0 + (g - 65.0) * float(n) / (float(n) + SAMPLE)
 	return clampf(g, 20.0, 99.0)
 
@@ -262,14 +266,18 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 		match m.grade:
 			"DOMINANT WIN":
 				delta = 0.5 if pass_rep else 0.7
-				note = "Your shutdown of the rusher gives the offense confidence." if pass_rep else "Your pancake fires up the offense."
+				if pass_rep and res.outcome != "sack":
+					note = "Your shutdown of the rusher gives the offense confidence."
+				elif not pass_rep and res.outcome == "run" and (res.yards >= 3 or res.touchdown):
+					note = "Your pancake fires up the offense." if m.is_pancake() else "Your block fires up the offense."       # a pancake on a run that went nowhere is not a pancake story
 			"WIN":
 				delta = 0.15 if pass_rep else 0.2
 			"LOSS":
 				delta = -0.35
 			"BEATEN BADLY":
 				delta = -0.9
-				note = "You got beaten badly; the offense loses its rhythm."
+				if res.outcome == "sack" or res.outcome == "interception" or res.outcome == "fumble_lost" or res.yards <= 1:
+					note = "You got beaten badly; the offense loses its rhythm."       # only when the play really failed
 		if res.explosive and m.won and not pass_rep:
 			delta += 0.4
 			note = "Your block springs a big play!"

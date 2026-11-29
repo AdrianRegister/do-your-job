@@ -15,7 +15,11 @@ var coordinators: Dictionary = {}     # {head_coach, oc{name,play_calling,adapta
 var style: String = ""
 var active_ids: Array = []            # player ids on the 53-man roster
 var practice_ids: Array = []          # player ids on the practice squad
+var ir_ids: Array = []                # player ids on injured reserve (they do not count against the 53)
 var depth: Dictionary = {}            # engine slot -> player id (the 27 starters)
+var benched: Array = []               # ids the coaches keep out of the starting slots (a backup or role player, even if he rates higher)
+var rank_hint: Dictionary = {}        # id -> where the coaches put him in the bench order of his position (0 = first man off the bench)
+var pinned: Dictionary = {}           # slot -> player id the coaches have decided to start (honoured by auto_depth)
 
 
 # --------------------------------------------------------------------- loading
@@ -67,6 +71,39 @@ static func _record_from_row(row: Dictionary, tid: String, schema: Dictionary) -
 	return rec
 
 
+# ---------------------------------------------------------------------- save
+
+func to_dict() -> Dictionary:
+	return {"team_id": team_id, "city": city, "nickname": nickname, "color": color_hex, "alt": alt_hex, "coordinators": coordinators.duplicate(true),
+			"style": style, "active": active_ids.duplicate(), "practice": practice_ids.duplicate(), "ir": ir_ids.duplicate(), "depth": depth.duplicate(), "pinned": pinned.duplicate(), "benched": benched.duplicate(), "rank_hint": rank_hint.duplicate()}
+
+
+static func from_dict(d: Dictionary) -> TeamRoster:
+	var r := TeamRoster.new()
+	r.team_id = String(d.get("team_id", ""))
+	r.city = String(d.get("city", ""))
+	r.nickname = String(d.get("nickname", ""))
+	r.color_hex = String(d.get("color", "#FFFFFF"))
+	r.alt_hex = String(d.get("alt", "#F2F2F2"))
+	r.coordinators = CareerJson.ints(d.get("coordinators", {}))
+	r.style = String(d.get("style", ""))
+	for id in d.get("active", []):
+		r.active_ids.append(String(id))
+	for id2 in d.get("practice", []):
+		r.practice_ids.append(String(id2))
+	for id4 in d.get("ir", []):
+		r.ir_ids.append(String(id4))
+	for s in d.get("depth", {}):
+		r.depth[String(s)] = String(d["depth"][s])
+	for s2 in d.get("pinned", {}):
+		r.pinned[String(s2)] = String(d["pinned"][s2])
+	for b in d.get("benched", []):
+		r.benched.append(String(b))
+	for h in d.get("rank_hint", {}):
+		r.rank_hint[String(h)] = int(d["rank_hint"][h])
+	return r
+
+
 # --------------------------------------------------------------------- queries
 
 func records(book: Dictionary, which: String = "active") -> Array:
@@ -84,10 +121,27 @@ func display_name() -> String:
 
 ## Fills the 27 engine slots from the active players: best fit first, in FILL_ORDER, nobody twice. Sets each starter's slot
 ## and squad tier on the records (starter / role / backup).
+## When a slot has nobody who fits (a wave of injuries): the groups that can stand in for it, best first. A quarterback never plays
+## anywhere else.
+const SUBSTITUTES: Dictionary = {
+	"QB": ["QB"], "RB": ["RB", "FB", "WR", "TE"], "FB": ["FB", "RB", "TE", "OL"], "TE": ["TE", "WR", "RB", "FB", "OL"], "WR": ["WR", "TE", "RB"],
+	"OL_T": ["OL", "TE"], "OL_G": ["OL", "TE"], "OL_C": ["OL"],
+	"DE": ["DL", "LB"], "DT": ["DL", "LB"], "LB": ["LB", "DL", "DB"], "CB": ["DB", "LB"], "S": ["DB", "LB"]}
+
+
 func auto_depth(book: Dictionary) -> void:
 	depth = {}
 	var taken: Dictionary = {}
-	var pool: Array = records(book, "active")
+	var pool: Array = records(book, "active").filter(func(rc): return InjuryCare.available(rc))   # the hurt do not play
+	for pslot in pinned.keys():
+		var pid: String = String(pinned[pslot])
+		if active_ids.has(pid) and not taken.has(pid):
+			if InjuryCare.available(book[pid]):
+				depth[pslot] = pid
+				taken[pid] = true
+			# (a hurt player's pin stays for when he is back)
+		else:
+			pinned.erase(pslot)
 	# two passes: every slot first goes to the best man who plays that position naturally; only the slots that are still
 	# empty (a team short of centers, say) take the best out-of-position fit
 	for natural_only in [true, false]:
@@ -99,6 +153,8 @@ func auto_depth(book: Dictionary) -> void:
 			for rec in pool:
 				if taken.has(rec.id):
 					continue
+				if benched.has(rec.id) and DepthRules.BASE_SLOTS.has(slot):
+					continue
 				if natural_only and int(DepthRules.SLOTS[slot]["prefer"].get(DepthRules.detail_of(rec), 1)) != 0:
 					continue
 				var f: float = DepthRules.fit(rec, String(slot))
@@ -108,9 +164,49 @@ func auto_depth(book: Dictionary) -> void:
 			if best != null:
 				depth[slot] = best.id
 				taken[best.id] = true
-	for rec in pool:
-		rec.slot = ""
-		rec.squad_tier = "backup"
+	# a slot nobody fits (the only fullback is hurt): the best healthy player takes it, out of position; when the healthy run out
+	# (a wave of injuries between two roster top-ups) the hurt and the practice squad play
+	var last_resort: Array = pool.duplicate()
+	for rec8 in records(book, "active") + records(book, "practice"):
+		if not last_resort.has(rec8):
+			last_resort.append(rec8)
+	for slot3 in DepthRules.FILL_ORDER:
+		if depth.has(slot3):
+			continue
+		var fb_best: PlayerRecord = null
+		var fb_v: float = -1e9
+		# who may stand in, in order: a tight end slot takes a receiver or a back, never a quarterback or a lineman first
+		var kind3: String = String(DepthRules.SLOTS[slot3]["kind"])
+		var near_groups: Array = SUBSTITUTES.get(kind3, [])
+		for stage in [pool, last_resort]:         # the healthy first; the hurt and the practice squad only when no healthy player can stand in
+			for rec3 in stage:
+				if taken.has(rec3.id):
+					continue
+				var grp3: String = rec3.engine_group()
+				var rank3: int = near_groups.find(grp3)
+				if rank3 < 0:
+					continue
+				var v3: float = DepthRules.overall_at(rec3.stats, kind3) - 25.0 - 8.0 * float(rank3)
+				if v3 > fb_v:
+					fb_v = v3
+					fb_best = rec3
+			if fb_best != null:
+				break
+		if fb_best == null:
+			# nobody of a close position: any healthy-first non-quarterback (a roster this thin should not happen; the weekly top-up prevents it)
+			for rec4 in last_resort:
+				if taken.has(rec4.id) or rec4.engine_group() == "QB":
+					continue
+				var v4: float = DepthRules.overall_at(rec4.stats, kind3) - 25.0
+				if v4 > fb_v:
+					fb_v = v4
+					fb_best = rec4
+		if fb_best != null:
+			depth[slot3] = fb_best.id
+			taken[fb_best.id] = true
+	for rec0 in records(book, "active"):
+		rec0.slot = ""
+		rec0.squad_tier = "backup"
 	for slot in depth:
 		var rec2: PlayerRecord = book[depth[slot]]
 		rec2.slot = String(slot)
@@ -160,6 +256,8 @@ func build_engine_team(book: Dictionary) -> Team:
 	t.id = team_id
 	t.city = city
 	t.nickname = nickname
+	t.depth_ordered = true
+	t.rest_in_blowouts = true
 	t.color = Color.html(color_hex)
 	t.base_color = t.color
 	t.alt_color = Color.html(alt_hex)
@@ -172,6 +270,10 @@ func build_engine_team(book: Dictionary) -> Team:
 	t.dc_calling = float(dc.get("play_calling", 70))
 	t.dc_adapt = float(dc.get("adaptability", 70))
 	var used: Dictionary = {}
+	for chk in DepthRules.FILL_ORDER:
+		if not depth.has(chk):
+			auto_depth(book)          # (a slot is empty: the depth chart is stale after a wave of injuries)
+			break
 	for side in [["offense", DepthRules.OFFENSE_SLOTS], ["defense", DepthRules.DEFENSE_SLOTS]]:
 		for slot in side[1]:
 			var rec: PlayerRecord = book[depth[slot]]
@@ -185,21 +287,52 @@ func build_engine_team(book: Dictionary) -> Team:
 			else:
 				t.def_slots.append(p.slot)
 	for id in active_ids:
-		if not used.has(id):
+		if not used.has(id) and InjuryCare.available(book[id]):
 			var bp: Player = (book[id] as PlayerRecord).to_engine_player()
 			bp.slot = ""
 			t.bench_all.append(bp)
+	# the coaches' order off the bench: best player of each position first (a role player or backup the coaches have chosen to
+	# keep behind others keeps his place through `benched` only for starting slots)
+	var by_pos: Dictionary = {}
+	for bp2 in t.bench_all:
+		var arr: Array = by_pos.get((bp2 as Player).pos, [])
+		arr.append(bp2)
+		by_pos[(bp2 as Player).pos] = arr
+	for g in by_pos:
+		var lst: Array = by_pos[g]
+		lst.sort_custom(func(a, b): return _bench_value(book, a) > _bench_value(book, b))
+		for hp in lst.duplicate():
+			if rank_hint.has((hp as Player).uid):
+				lst.erase(hp)
+				lst.insert(mini(int(rank_hint[(hp as Player).uid]), lst.size()), hp)
+		for i in lst.size():
+			(lst[i] as Player).depth_rank = i
 	t.bench = t.bench_all.duplicate()
 	return t
 
 
+func _bench_value(book: Dictionary, p: Player) -> float:
+	var rec: PlayerRecord = book[p.uid]
+	var v: float = DepthRules.natural_overall(rec)
+	if rec.squad_tier == "role":
+		v += 20.0      # the coaches' role players come in before the rest of the bench (see also rank_hint)
+	return v
+
+
 # --------------------------------------------------------------------- cut-down
+
+## How much a team wants to keep a player: what he is now, plus a little for the room a young player still has.
+static func keep_value(rec: PlayerRecord) -> float:
+	var o: float = DepthRules.natural_overall(rec)
+	var ceiling: float = float(rec.potential.get("ceiling", o))
+	return o + maxf(0.0, 25.0 - float(rec.age)) * 0.05 * maxf(0.0, ceiling - o)
+
 
 ## Trims a set of records to `active_n` active and `ps_n` practice-squad players, keeping every position's minimum
 ## (DepthRules.MIN_ACTIVE) and otherwise the best players. Returns {active: [], practice: [], released: []}.
 static func cut_down(recs: Array, active_n: int = 53, ps_n: int = 16) -> Dictionary:
 	var sorted: Array = recs.duplicate()
-	sorted.sort_custom(func(a, b): return DepthRules.natural_overall(a) > DepthRules.natural_overall(b))
+	sorted.sort_custom(func(a, b): return keep_value(a) > keep_value(b))
 	var active: Array = []
 	var rest: Array = []
 	var counts: Dictionary = {}

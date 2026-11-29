@@ -1,0 +1,187 @@
+{
+ "_note": "Progression parameters. Each offseason a player's overall moves toward his ceiling (a share of the gap, growth_close by age) while he is young, then declines from decline_start. Decline hits physical stats hardest.",
+ "growth_close": {
+  "21": 0.168,
+  "22": 0.168,
+  "23": 0.161,
+  "24": 0.147,
+  "25": 0.133,
+  "26": 0.112,
+  "27": 0.091,
+  "28": 0.07,
+  "29": 0.049,
+  "30": 0.035,
+  "31": 0.021,
+  "32": 0.014,
+  "33": 0.007
+ },
+ "positions": {
+  "QB": {
+   "decline_start": 33,
+   "decline_rate": 1.2,
+   "retire_shift": 3
+  },
+  "RB": {
+   "decline_start": 27,
+   "decline_rate": 1.9,
+   "retire_shift": -2
+  },
+  "FB": {
+   "decline_start": 29,
+   "decline_rate": 1.5,
+   "retire_shift": -1
+  },
+  "WR": {
+   "decline_start": 29,
+   "decline_rate": 1.5,
+   "retire_shift": 0
+  },
+  "TE": {
+   "decline_start": 30,
+   "decline_rate": 1.4,
+   "retire_shift": 0
+  },
+  "OL": {
+   "decline_start": 31,
+   "decline_rate": 1.2,
+   "retire_shift": 1
+  },
+  "DL": {
+   "decline_start": 29,
+   "decline_rate": 1.5,
+   "retire_shift": 0
+  },
+  "LB": {
+   "decline_start": 29,
+   "decline_rate": 1.5,
+   "retire_shift": -1
+  },
+  "CB": {
+   "decline_start": 28,
+   "decline_rate": 1.7,
+   "retire_shift": -1
+  },
+  "S": {
+   "decline_start": 29,
+   "decline_rate": 1.5,
+   "retire_shift": 0
+  }
+ },
+ "stat_class": {
+  "physical": [
+   "speed",
+   "elusiveness",
+   "strength",
+   "power",
+   "mobility"
+  ],
+  "mental": [
+   "awareness",
+   "processing",
+   "vision"
+  ]
+ },
+ "decline_mult": {
+  "physical": 1.45,
+  "technique": 0.85,
+  "mental": 0.35
+ },
+ "growth_mult_by_class": {
+  "physical": 0.9,
+  "technique": 1.05,
+  "mental": 1.1
+ },
+ "noise": 0.8,
+ "xp": {
+  "full": 1000,
+  "low_factor": 0.75,
+  "high_factor": 1.3
+ },
+ "injury": {
+  "_note": "growth lost to injury = (weeks hurt this season + rehab weeks still to come, at most offseason_weeks) / season_weeks * growth_loss",
+  "season_weeks": 18,
+  "offseason_weeks": 8,
+  "growth_loss": 0.9
+ },
+ "auto_xp_by_tier": {
+  "starter": 950,
+  "role": 700,
+  "backup": 450,
+  "practice_squad": 300,
+  "none": 450
+ },
+ "retire": {
+  "by_age": {
+   "30": 0.01,
+   "31": 0.04,
+   "32": 0.08,
+   "33": 0.14,
+   "34": 0.22,
+   "35": 0.33,
+   "36": 0.46,
+   "37": 0.6,
+   "38": 0.75,
+   "39": 0.9,
+   "40": 1.0
+  },
+  "weak_mult": 1.7,
+  "weak_gap": 14,
+  "washout_age": 26,
+  "washout_overall": 55,
+  "washout_chance": 0.35
+ },
+ "prospects": {
+  "letter_weights": {
+   "A+": 0.8,
+   "A": 2.4,
+   "B+": 5,
+   "B": 9,
+   "C+": 14,
+   "C": 20,
+   "D+": 21,
+   "D": 17,
+   "F": 11
+  },
+  "start_by_letter": {
+   "A+": [
+    76,
+    82
+   ],
+   "A": [
+    73,
+    79
+   ],
+   "B+": [
+    70,
+    76
+   ],
+   "B": [
+    67,
+    73
+   ],
+   "C+": [
+    64,
+    70
+   ],
+   "C": [
+    61,
+    67
+   ],
+   "D+": [
+    58,
+    64
+   ],
+   "D": [
+    55,
+    61
+   ],
+   "F": [
+    50,
+    58
+   ]
+  },
+  "age22_bonus": 1.5,
+  "start_noise": 1.8,
+  "gap_to_ceiling_min": 3
+ }
+}

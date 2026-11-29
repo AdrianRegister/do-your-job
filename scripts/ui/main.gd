@@ -51,6 +51,7 @@ var log_box: RichTextLabel
 var action_btn: Button
 var you_panel: StatPanel
 var opp_panel: StatPanel
+var _snap_m: Matchup = null          # the matchup of the snap being shown (the defender's card is corrected to it afterwards)
 var odds_label: RichTextLabel
 var odds_bar: ProgressBar
 var decision_box: VBoxContainer
@@ -60,6 +61,15 @@ var flavor_lbl: Label
 var live_box: RichTextLabel
 var auto_off: bool = false          # tools can switch the auto-play off
 var cur_m: Matchup
+var stance: String = "balanced"      # the stance for the technique groups: coach | conservative | balanced | aggressive
+var picks: Dictionary = {}           # group id -> option key: choices you made yourself, kept from snap to snap (read groups are not kept)
+var _stance_slot: String = ""        # whose stance and picks these are (they reset when you change spot)
+const STANCES: Array = [["coach", "Coach's call"], ["conservative", "Conservative"], ["balanced", "Balanced"], ["aggressive", "Aggressive"]]
+const STANCE_TIPS: Dictionary = {
+	"coach": "The coach picks the best option on what you can see: your man's style, and your read (a wrong read gives a wrong call).",
+	"conservative": "Safe options: low risk, low stamina cost, no flags.",
+	"balanced": "The default option in every group.",
+	"aggressive": "The high-risk, high-reward option in every group."}
 
 
 func _ready() -> void:
@@ -132,6 +142,18 @@ func _build_menu() -> void:
 	start.pressed.connect(_start_game)
 	box.add_child(start)
 
+	var career_btn := Button.new()
+	career_btn.text = "Career mode: create a player (early preview)"
+	career_btn.custom_minimum_size = Vector2(0, 36)
+	career_btn.pressed.connect(_open_career_create)
+	box.add_child(career_btn)
+	continue_btn = Button.new()
+	continue_btn.text = "Continue career"
+	continue_btn.custom_minimum_size = Vector2(0, 36)
+	continue_btn.pressed.connect(_on_continue_career)
+	box.add_child(continue_btn)
+	_refresh_continue()
+
 	var note := Label.new()
 	note.text = "Ratings are approximate, hand-assigned (see data/teams.json)."
 	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -140,6 +162,181 @@ func _build_menu() -> void:
 	box.add_child(note)
 
 	_on_team_changed(0)
+
+
+var career_screen: CareerCreateScreen
+
+
+func _open_career_create() -> void:
+	career_screen = CareerCreateScreen.new()
+	career_screen.closed.connect(_close_career_create)
+	career_screen.created.connect(_open_career_intro)
+	add_child(career_screen)
+	menu_root.visible = false
+
+
+var intro_screen: CareerIntroScreen
+
+
+func _open_career_intro(st: CareerState) -> void:
+	_close_career_create()
+	menu_root.visible = false
+	intro_screen = CareerIntroScreen.new()
+	intro_screen.state = st
+	intro_screen.closed.connect(_close_career_intro)
+	add_child(intro_screen)
+
+
+func _close_career_intro() -> void:
+	var st: CareerState = intro_screen.state if intro_screen != null else null
+	if intro_screen != null:
+		intro_screen.queue_free()
+		intro_screen = null
+	if st != null and not st.calendar.in_intro:
+		_open_career_hub(st)
+		return
+	menu_root.visible = true
+
+
+var hub_screen: CareerHubScreen
+var stats_screen: StatsTableScreen
+var wrapup_screen: SeasonWrapupScreen
+var my_page: PlayerPageScreen
+
+
+func _open_stats() -> void:
+	if hub_screen == null:
+		return
+	hub_screen.visible = false
+	stats_screen = StatsTableScreen.new()
+	stats_screen.state = hub_screen.state
+	stats_screen.closed.connect(_close_stats)
+	add_child(stats_screen)
+
+
+func _open_team() -> void:
+	if hub_screen == null:
+		return
+	hub_screen.visible = false
+	stats_screen = StatsTableScreen.new()
+	stats_screen.state = hub_screen.state
+	stats_screen.my_team = true
+	stats_screen.closed.connect(_close_stats)
+	add_child(stats_screen)
+
+
+func _open_wrapup(year: int) -> void:
+	if hub_screen == null or hub_screen.state.history.is_empty():
+		return
+	hub_screen.visible = false
+	wrapup_screen = SeasonWrapupScreen.new()
+	wrapup_screen.state = hub_screen.state
+	wrapup_screen.year = year
+	wrapup_screen.closed.connect(_close_wrapup)
+	add_child(wrapup_screen)
+
+
+func _open_my_player() -> void:
+	if hub_screen == null:
+		return
+	hub_screen.visible = false
+	my_page = PlayerPageScreen.new()
+	my_page.state = hub_screen.state
+	my_page.player_id = hub_screen.state.user_player_id
+	my_page.back_text = "Back to the hub"
+	my_page.closed.connect(_close_my_player)
+	add_child(my_page)
+
+
+func _close_my_player() -> void:
+	if my_page != null:
+		my_page.queue_free()
+		my_page = null
+	if hub_screen != null:
+		hub_screen.visible = true
+
+
+func _close_wrapup() -> void:
+	if wrapup_screen != null:
+		wrapup_screen.queue_free()
+		wrapup_screen = null
+	if hub_screen != null:
+		hub_screen.visible = true
+
+
+func _close_stats() -> void:
+	if stats_screen != null:
+		stats_screen.queue_free()
+		stats_screen = null
+	if hub_screen != null:
+		hub_screen.visible = true
+
+
+func _open_career_hub(st: CareerState) -> void:
+	menu_root.visible = false
+	hub_screen = CareerHubScreen.new()
+	hub_screen.state = st
+	hub_screen.closed.connect(_close_career_hub)
+	hub_screen.play_game.connect(_on_hub_play)
+	hub_screen.open_stats.connect(_open_stats)
+	hub_screen.open_team.connect(_open_team)
+	hub_screen.open_wrapup.connect(_open_wrapup)
+	hub_screen.open_my_player.connect(_open_my_player)
+	add_child(hub_screen)
+
+
+func _close_career_hub() -> void:
+	if hub_screen != null:
+		hub_screen.queue_free()
+		hub_screen = null
+	menu_root.visible = true
+	_refresh_continue()
+
+
+func _on_hub_play(setup: Dictionary, speed: int) -> void:
+	hub_screen.visible = false
+	start_career_game(setup, Callable(self, "_on_hub_game_done"), speed)
+
+
+func _on_hub_game_done(setup: Dictionary) -> void:
+	if hub_screen != null:
+		hub_screen.visible = true
+		hub_screen.after_game(setup)
+
+
+var continue_btn: Button
+
+
+func _refresh_continue() -> void:
+	if continue_btn != null:
+		continue_btn.disabled = not FileAccess.file_exists(CareerSave.path_for(CareerSave.main_slot()))
+
+
+func _on_continue_career() -> void:
+	var res: Dictionary = CareerSave.load_slot(CareerSave.main_slot())
+	if not bool(res["ok"]):
+		return
+	var st: CareerState = res["state"]
+	if st.calendar.in_intro:
+		_open_career_create_from(st)
+		return
+	_open_career_hub(st)
+
+
+## A career saved during the intro (combine or draft not finished): resumes at the combine / draft screen.
+func _open_career_create_from(st: CareerState) -> void:
+	menu_root.visible = false
+	intro_screen = CareerIntroScreen.new()
+	intro_screen.state = st
+	intro_screen.closed.connect(_close_career_intro)
+	add_child(intro_screen)
+
+
+func _close_career_create() -> void:
+	if career_screen != null:
+		career_screen.queue_free()
+		career_screen = null
+	menu_root.visible = true
 
 
 func _add_option(parent: Control, caption: String) -> OptionButton:
@@ -290,6 +487,9 @@ func _refresh_slots(_index: int = 0) -> void:
 
 func _show_menu() -> void:
 	phase = "menu"
+	if speed_row != null and speed_row.visible:
+		Engine.time_scale = _base_scale
+		speed_row.visible = false
 	menu_root.visible = true
 	game_root.visible = false
 	if recap_root != null:
@@ -344,6 +544,35 @@ func _build_game() -> void:
 	action_btn.add_theme_font_size_override("font_size", 20)
 	action_btn.pressed.connect(_on_action)
 	left.add_child(action_btn)
+	speed_row = HBoxContainer.new()
+	speed_row.visible = false
+	speed_row.add_theme_constant_override("separation", 8)
+	var spl := Label.new()
+	spl.text = "Game speed:"
+	spl.add_theme_font_size_override("font_size", 13)
+	speed_row.add_child(spl)
+	speed_opt = OptionButton.new()
+	for i in GAME_SPEEDS.size():
+		speed_opt.add_item(String(GAME_LABELS[i]))
+	speed_opt.item_selected.connect(func(i: int) -> void: Engine.time_scale = _base_scale * float(GAME_SPEEDS[i]))
+	speed_row.add_child(speed_opt)
+	skip_chk = CheckBox.new()
+	skip_chk.text = "Skip to my snaps"
+	skip_chk.tooltip_text = "Whenever you are not on the field (a backup or role player), the game plays itself instantly up to your next snap."
+	skip_chk.add_theme_font_size_override("font_size", 13)
+	skip_chk.button_pressed = skip_pref
+	skip_chk.toggled.connect(func(on: bool) -> void:
+		skip_pref = on
+		if on and phase == "presnap" and not busy and _not_involved(ctx):
+			_skip_to_my_snap())
+	speed_row.add_child(skip_chk)
+	skip_btn = Button.new()
+	skip_btn.text = "Skip to my next snap"
+	skip_btn.visible = false
+	skip_btn.add_theme_font_size_override("font_size", 13)
+	skip_btn.pressed.connect(_skip_to_my_snap)
+	speed_row.add_child(skip_btn)
+	left.add_child(speed_row)
 
 	# right column: your player, your last rep, momentum, the matchup, live stats
 	var scroll := ScrollContainer.new()
@@ -429,8 +658,8 @@ func _build_popup() -> void:
 	var panel := PanelContainer.new()
 	panel.anchor_left = 0.07
 	panel.anchor_right = 0.93
-	panel.anchor_top = 0.05
-	panel.anchor_bottom = 0.95
+	panel.anchor_top = 0.025
+	panel.anchor_bottom = 0.975
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.095, 0.115, 0.155, 0.99)
 	sb.border_color = Color(0.3, 0.36, 0.48)
@@ -441,10 +670,10 @@ func _build_popup() -> void:
 
 	var mg := MarginContainer.new()
 	for side in ["left", "right", "top", "bottom"]:
-		mg.add_theme_constant_override("margin_" + side, 24)
+		mg.add_theme_constant_override("margin_" + side, 18)
 	panel.add_child(mg)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 14)
+	vb.add_theme_constant_override("separation", 9)
 	mg.add_child(vb)
 
 	pop_title = Label.new()
@@ -465,10 +694,6 @@ func _build_popup() -> void:
 	lc.add_child(_section_head("PLAY CALLS"))
 	pop_calls = _card_text()
 	lc.add_child(pop_calls)
-	lc.add_child(Control.new())
-	lc.add_child(_section_head("YOUR ASSIGNMENT"))
-	pop_assign = _card_text()
-	lc.add_child(pop_assign)
 
 	var rc := VBoxContainer.new()
 	rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -483,6 +708,9 @@ func _build_popup() -> void:
 	odds_bar.show_percentage = false
 	odds_bar.custom_minimum_size = Vector2(0, 18)
 	rc.add_child(odds_bar)
+	rc.add_child(_section_head("YOUR ASSIGNMENT"))
+	pop_assign = _card_text()
+	rc.add_child(pop_assign)
 
 	vb.add_child(HSeparator.new())
 	vb.add_child(_section_head("YOUR CHOICES"))
@@ -553,7 +781,12 @@ func _start_game() -> void:
 	var group: String = String(group_keys[group_opt.selected])
 	var slot: String = String(slot_keys[slot_opt.selected])
 	game = GameState.new()
+	recap_ledger = GameLedger.new()
+	game.observer = Callable(recap_ledger, "observe")
 	game.start(user_team, opp_team, playbook)
+	stance = "balanced"
+	picks.clear()
+	_stance_slot = ""
 	role = RoleRegistry.create(group, user_team, slot)
 	game.role = role
 	_update_momentum()
@@ -566,6 +799,81 @@ func _start_game() -> void:
 	game_root.visible = true
 	busy = false
 	_next_call()
+
+
+var recap_ledger: GameLedger = null   # watches every play of this game, for the recap's player stats tab
+var career_setup: Dictionary = {}     # a career game in progress (see CareerSeason.prepare_user_game); empty in Quick Game
+var career_done: Callable = Callable()
+var auto_delay: float = 0.7           # seconds between the snaps that play themselves (the ticker speed)
+const GAME_SPEEDS: Array = [1.0, 2.0, 3.0]       # the whole game, animations and pauses included (Engine.time_scale)
+const GAME_LABELS: Array = ["Normal", "2x faster", "3x faster"]
+var _base_scale: float = 1.0          # the engine's time scale outside a game (tests run it fast)
+var speed_row: HBoxContainer
+var speed_opt: OptionButton
+var skip_chk: CheckBox
+var skip_btn: Button
+static var skip_pref: bool = false    # "Skip to my snaps": remembered between games
+
+
+## Starts the user's career game from CareerSeason.prepare_user_game(). `done` is called when the user leaves the recap.
+func start_career_game(setup: Dictionary, done: Callable, speed: int = 1) -> void:
+	career_setup = setup
+	career_done = done
+	auto_delay = [0.7, 0.3, 0.06][clampi(speed, 1, 3) - 1]
+	_base_scale = Engine.time_scale if Engine.time_scale != 1.0 or _base_scale == 1.0 else _base_scale
+	Engine.time_scale = _base_scale * float(GAME_SPEEDS[speed_opt.selected])
+	speed_row.visible = true
+	game = setup["gs"]
+	role = setup["role"]
+	recap_ledger = setup["ledger"]
+	if not game.observer.is_valid():
+		game.observer = Callable(recap_ledger, "observe")      # a practice squad game: nothing is merged, but the recap still shows everyone
+	_update_momentum()
+	log_box.clear()
+	var half: String = " (half-length game)" if String(setup["kind"]) == "practice_squad" else ""
+	log_box.append_text("[b]%s[/b] vs [b]%s[/b]%s.
+" % [game.user_team.display_name(), game.opp_team.display_name(), half])
+	if bool(setup.get("snow", false)):
+		log_box.append_text("[color=#cfe3ff]Snow is falling: the field is covered.[/color]\n")
+	menu_root.visible = false
+	if recap_root != null:
+		recap_root.visible = false
+	game_root.visible = true
+	busy = false
+	_next_call()
+
+
+func _leave_recap() -> void:
+	if not career_setup.is_empty():
+		var cb: Callable = career_done
+		var setup: Dictionary = career_setup
+		career_setup = {}
+		career_done = Callable()
+		auto_delay = 0.7
+		speed_row.visible = false
+		Engine.time_scale = _base_scale
+		game_root.visible = false
+		if recap_root != null:
+			recap_root.visible = false
+		if cb.is_valid():
+			cb.call(setup)
+		return
+	_show_menu()
+
+
+## Space does what the big button does: confirm the pre-snap choices (snap the ball) and go to the next play.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventKey) or not event.pressed or event.echo or event.keycode != KEY_SPACE:
+		return
+	if game_root == null or not game_root.is_visible_in_tree() or (recap_root != null and recap_root.visible):
+		return
+	if phase != "presnap" and phase != "postsnap":
+		return
+	var fo: Control = get_viewport().gui_get_focus_owner()
+	if fo is LineEdit or fo is TextEdit:
+		return
+	get_viewport().set_input_as_handled()
+	_on_action()
 
 
 func _on_action() -> void:
@@ -585,6 +893,11 @@ func _on_action() -> void:
 
 func _next_call() -> void:
 	ctx = game.prepare_play()
+	_present_call()
+
+
+## Shows the call that was just prepared (ctx).
+func _present_call() -> void:
 	phase = "presnap"
 	for line in game.sub_log:
 		var mine: bool = String(line).contains(role.me.full_name)
@@ -602,13 +915,70 @@ func _next_call() -> void:
 	_maybe_auto(ctx)
 
 
+## Is your player out of this snap (sideline, bench, special teams)?
+func _not_involved(c: PlayContext) -> bool:
+	return not (c.kind == "scrimmage" and role.primary_matchup(c) != null)
+
+
+## Plays the game on without animation until your player is in a snap again (or the game ends): the backup or role player's way to get
+## to his snaps quickly. Everything counts as normal (stats, fatigue, substitutions); only the animation and the play-by-play are skipped.
+func _skip_to_my_snap() -> void:
+	if busy or phase != "presnap" or not _not_involved(ctx) or game.game_over:
+		return
+	busy = true
+	decision_box.visible = false
+	popup_root.visible = false
+	skip_btn.visible = false
+	var n: int = 0
+	var key_lines: Array = []
+	var from_text: String = game.status_text()
+	while n < 700:
+		var res: PlayResult = game.execute(ctx)
+		var events: Array = game.apply_result(ctx, res)
+		n += 1
+		for e in events:
+			var s: String = String(e)
+			for kw in ["TOUCHDOWN", "ield goal", "afety", "ntercept", "umble", "return it"]:
+				if s.contains(kw):
+					key_lines.append(s)
+					break
+		if game.game_over:
+			break
+		ctx = game.prepare_play()
+		if not _not_involved(ctx):
+			break
+		for line in game.sub_log:
+			if String(line).contains(role.me.full_name):
+				key_lines.append("[color=#ffd54a]%s[/color]" % String(line))
+	var summary: String = "[color=#7fa6d6][b]Skipped %d plays[/b] (from %s)[/color]\n" % [n, from_text]
+	for kl in key_lines:
+		summary += "[color=#9aa7b8]%s[/color]\n" % String(kl)
+	log_box.append_text(summary)
+	busy = false
+	score_label.text = game.scoreboard_text()
+	_update_momentum()
+	rep_label.clear()
+	if game.game_over:
+		phase = "final"
+		action_btn.visible = true
+		action_btn.disabled = false
+		action_btn.text = "See the recap"
+		skip_btn.visible = false
+		return
+	_present_call()
+
+
 ## When your player is not part of the snap (sideline, bench, special teams) the game plays itself.
 func _maybe_auto(c: PlayContext) -> void:
-	var involved: bool = c.kind == "scrimmage" and role.primary_matchup(c) != null
+	var involved: bool = not _not_involved(c)
+	skip_btn.visible = not involved and not auto_off and not game.game_over and not career_setup.is_empty()
 	if involved or auto_off:
 		return
+	if skip_pref and not career_setup.is_empty():
+		call_deferred("_skip_to_my_snap")
+		return
 	var token: PlayContext = c
-	await get_tree().create_timer(0.7).timeout
+	await get_tree().create_timer(auto_delay).timeout
 	if phase == "presnap" and not busy and ctx == token:
 		_snap()
 
@@ -618,11 +988,12 @@ func _field_state(with_players: bool, m: Matchup) -> Dictionary:
 	var direction: float = 1.0 if user_has_ball else -1.0
 	var los: float = float(game.ball_on) if user_has_ball else float(100 - game.ball_on)
 	var fd: float = clampf(los + direction * float(game.to_go), 0.0, 100.0)
-	var foe: String = role.their_slot(m) if m != null else ""
+	var foe: String = role.their_slot(m) if (m != null and not role.hides_play()) else ""
 	return {
 		"los_abs": los, "dir": direction, "first_down_abs": fd,
 		"left_color": game.user_team.color, "right_color": game.opp_team.color,
 		"left_name": game.user_team.nickname.to_upper(), "right_name": game.opp_team.nickname.to_upper(),
+		"snow": bool(career_setup.get("snow", false)),
 		"off_color": game.offense.color, "def_color": game.defense().color,
 		"show_players": with_players,
 		"you_slot": role.slot if (with_players and m != null) else "",
@@ -658,19 +1029,33 @@ func _refresh_presnap() -> void:
 	else:
 		var oc: Dictionary = ctx.off_call
 		var dc: Dictionary = ctx.def_call
-		calls_text = "[b]%s offense[/b] (OC %s): [color=#ffd54a][b]%s[/b][/color]\n[color=#9aa7b8]%s[/color]\n\n" % [
+		# You know your own side's call. The other side's call is hidden: you read the look (the formation, personnel, down and distance...).
+		var off_known: String = "[b]%s offense[/b] (OC %s): [color=#ffd54a][b]%s[/b][/color]\n[color=#9aa7b8]%s[/color]\n\n" % [
 				ctx.off_team.nickname, ctx.off_team.oc_name, String(oc["name"]), String(oc["description"])]
-		calls_text += "[b]%s defense[/b] (DC %s): [b]%s[/b]\n[color=#9aa7b8]%s[/color]\n\n" % [
+		var def_known: String = "[b]%s defense[/b] (DC %s): [color=#ffd54a][b]%s[/b][/color]\n[color=#9aa7b8]%s[/color]\n\n" % [
 				ctx.def_team.nickname, ctx.def_team.dc_name, String(dc["name"]),
 				String(dc["label"]) if ctx.package == "base" else "%s, %s" % [_pkg_label(ctx.package), String(dc["coverage"])]]
+		var off_hidden: String = "[b]%s offense[/b] (OC %s): [color=#9aa7b8]the call is hidden: read the look.[/color]\n\n" % [ctx.off_team.nickname, ctx.off_team.oc_name]
+		var def_hidden: String = "[b]%s defense[/b] (DC %s): [color=#9aa7b8]the call is hidden: read the look.[/color]\n\n" % [ctx.def_team.nickname, ctx.def_team.dc_name]
+		calls_text = (off_known + def_hidden) if role.side == "offense" else (off_hidden + def_known)
 		calls_text += _scheme_line()
-		if m != null:
+		if m != null and role.hides_play():
+			# a defender does not know the play: the card shows what his call asks of him, not the matchup he will get
+			assign_text = "[color=#ffd54a][b]%s[/b][/color]\n%s" % [Slots.label(role.slot), role.presnap_text(ctx)]
+			var foe_p: Player = role.call_foe(ctx)
+			if foe_p != null:
+				var bits: Array = []
+				for k in role.call_foe_keys(ctx):
+					bits.append("%s %d" % [String(k).replace("_", " "), roundi(foe_p.stat(String(k)))])
+				assign_text += "\n\n[b]%s:[/b] %s, %s\n[color=#9aa7b8]%s[/color]" % [
+						("The man you cover" if String(ctx.def_call.get("coverage", "")) == "man" else "The receiver nearest your zone") if role.call_job(ctx) == "cover" else "Across from you", Slots.label(role.call_foe_slot(ctx)), foe_p.full_name, ", ".join(bits)]
+			_show_hidden_cards()
+		elif m != null:
 			assign_text = "[color=#ffd54a][b]%s[/b][/color]\n%s\n\n[b]Facing:[/b] %s, %s" % [
 					Slots.label(role.slot), role.assignment_text(ctx), Slots.label(role.their_slot(m)), role.their_player(m).full_name]
 			_show_cards(m)
 		elif role.on_bench():
-			note = "[color=#ffd54a]The coach has you on the bench to catch your breath (%d%% stamina). %s is in your spot.[/color]" % [
-					roundi(role.me.energy), role.team.player_at(role.slot).full_name]
+			note = "[color=#ffd54a]%s[/color]" % _bench_text()
 			_clear_cards("On the bench")
 		elif not ctx.slot_active(role.side == "offense", role.slot):
 			var pk: String = _pers_label(ctx.personnel) if role.side == "offense" else _pkg_label(ctx.package)
@@ -688,25 +1073,38 @@ func _refresh_presnap() -> void:
 			log_box.append_text(note + "\n")
 
 
+## Why the user is on the bench this snap, in the coach's words.
+func _bench_text() -> String:
+	var who: String = role.team.player_at(role.slot).full_name
+	match role.me.bench_reason:
+		"tired":
+			return "The coach has you on the bench to catch your breath (%d%% stamina). %s is in your spot." % [roundi(role.me.energy), who]
+		"comfortable lead":
+			return "The coach is resting you with the lead comfortable. %s is in your spot." % who
+		"game in hand":
+			return "The game is in hand, so the coach is giving the backups snaps. %s is in your spot." % who
+		"planned rotation":
+			return "The coaches rotate in %s for a couple of snaps, as they plan to." % who
+		"injured":
+			return "You are hurt (%s) and out for the game. %s is in your spot." % [String(role.me.injury_text), who]
+		"rotation over", "rested", "back in, the game is close":
+			return "%s is in your spot for now." % who
+		_:
+			return "You are not in the lineup on this snap: %s is ahead of you on the depth chart." % who
+
+
 ## Rating points YOUR side gets from the call pairing and its coordinator this snap.
 func _your_plan_adj() -> float:
+	# (the scheme edge between the two calls is not part of this: it would give the hidden call away)
 	if role.side == "offense":
-		return ctx.scheme_adv + ctx.oc_adj + ctx.momentum_adj
-	return -ctx.scheme_adv + ctx.dc_adj + ctx.def_momentum_adj
+		return ctx.oc_adj + ctx.momentum_adj
+	return ctx.dc_adj + ctx.def_momentum_adj
 
 
 ## Who has the scheme edge, the two coordinators, and any pre-snap reads.
 func _scheme_line() -> String:
-	var adv: float = ctx.scheme_adv
-	var mine: float = adv if ctx.off_team == game.user_team else -adv   # + is good for YOUR team
-	var edge: String
-	if absf(adv) < 1.5:
-		edge = "[color=#9aa7b8]Scheme: the two calls are an even matchup.[/color]"
-	elif mine > 0.0:
-		edge = "[color=#6ddf7a]Scheme edge for your team (%+.0f rating).[/color]" % mine
-	else:
-		edge = "[color=#ff9a9a]Scheme edge for the opponent (%+.0f rating against you).[/color]" % mine
-	var s: String = "%s  [color=#9aa7b8]OC %s (%d) vs DC %s (%d)[/color]\n" % [edge, ctx.off_team.oc_name,
+	# (the scheme edge between the two calls is not shown before the snap: it would give the hidden call away)
+	var s: String = "[color=#9aa7b8]OC %s (%d) vs DC %s (%d)[/color]\n" % [ctx.off_team.oc_name,
 			roundi(ctx.off_team.oc_rating()), ctx.def_team.dc_name, roundi(ctx.def_team.dc_rating())]
 	s += "[color=#9aa7b8]%s vs %s[/color]\n" % [String(ctx.off_team.nickname) + " " + _pers_label(ctx.personnel), _pkg_label(ctx.package) + ", " + _front_label(ctx.front)]
 	var qb_lbl: String = String(playbook.qb_depth.get(ctx.qb_class, {}).get("label", ctx.qb_class))
@@ -795,12 +1193,29 @@ func _show_cards(m: Matchup) -> void:
 		if not bool(ctx.choice_fx[gid].get("hidden", false)):   # read-driven picks stay a surprise
 			shown_bonus += float(ctx.choice_fx[gid].get("bonus", 0.0))
 			any_shown = true
+	if not career_setup.is_empty():
+		var prep: float = game.user_bonus
+		extra += "\nPreparation (scheme mastery, film study, readiness): [color=%s]%+.1f rating[/color]" % [GREEN if prep >= 0.0 else RED, prep]
 	if any_shown:
 		extra += "\nYour choice: [color=%s]%+.1f rating[/color]" % [GREEN if shown_bonus >= 0.0 else RED, shown_bonus]
-	odds_label.append_text("[b]%s[/b]\nYour rating [color=#ffd54a]%.0f[/color] vs [color=#ff9a9a]%.0f[/color]  |  win chance [b]%d%%[/b]\nStamina %d%% vs %d%%  ([color=%s]%+.1f rating[/color])\nGame plan: scheme + coordinator + momentum  ([color=%s]%+.1f rating[/color])%s" % [
+	odds_label.append_text("[b]%s[/b]\nYour rating [color=#ffd54a]%.0f[/color] vs [color=#ff9a9a]%.0f[/color]  |  win chance [b]%d%%[/b]\nStamina %d%% vs %d%%  ([color=%s]%+.1f rating[/color])\nGame plan: coordinator + momentum  ([color=%s]%+.1f rating[/color])%s" % [
 			role.matchup_label(m), rating_you, rating_them, roundi(p * 100.0),
 			roundi(me.energy), roundi(foe.energy), GREEN if adj >= 0.0 else RED, adj,
 			GREEN if plan >= 0.0 else RED, plan, extra])
+
+
+## The cards of a defender before the snap: his own player, the foe and the odds stay hidden until the play shows who he faces.
+func _show_hidden_cards() -> void:
+	you_panel.show_player(role.me, "%s  -  %s" % [Slots.label(role.slot), game.user_team.display_name()], [])
+	var foe: Player = role.call_foe(ctx)
+	if foe != null:
+		# the man the call ties him to is known from the alignment (his man, the blocker across from him)
+		opp_panel.show_player(foe, "%s  -  %s" % [Slots.label(role.call_foe_slot(ctx)), ctx.off_team.display_name()], role.call_foe_keys(ctx))
+	else:
+		opp_panel.clear("No set man: you are deep, so who you face depends on the play.")
+	odds_bar.value = 0.0
+	odds_label.clear()
+	odds_label.append_text("[color=#9aa7b8]Read the look and make your calls. Your matchup, and its odds, show after the snap.[/color]")
 
 
 func _clear_cards(msg: String) -> void:
@@ -858,12 +1273,17 @@ func _snap() -> void:
 	for e in events:
 		out += "[b]%s[/b]\n" % String(e)
 	_pending_log = out
+	_snap_m = m
 
 	field.play(anim, _after_snap)
 
 
 func _after_snap() -> void:
 	log_box.append_text(_pending_log)
+	if _snap_m != null and role.side == "defense" and _snap_m.rolled:
+		# the card shown before the snap was the man the alignment pointed at: now show the man he really faced
+		opp_panel.show_player(role.their_player(_snap_m), "%s  -  %s" % [Slots.label(role.their_slot(_snap_m)), ctx.off_team.display_name()], role.their_stat_keys(_snap_m))
+	_snap_m = null
 	rep_label.clear()
 	if _pending_odds != "":
 		rep_label.append_text(_pending_odds)
@@ -879,7 +1299,9 @@ func _after_snap() -> void:
 	else:
 		phase = "postsnap"
 		action_btn.text = "Next play"
-		if not auto_off and role.primary_matchup(ctx) == null:
+		if not auto_off and role.primary_matchup(ctx) == null and skip_pref and not career_setup.is_empty():
+			_next_call()   # (the next call skips ahead by itself)
+		elif not auto_off and role.primary_matchup(ctx) == null:
 			# you were not in that snap: keep the game moving
 			var token: PlayContext = ctx
 			await get_tree().create_timer(0.6).timeout
@@ -910,8 +1332,8 @@ func _choice_style(bg: Color, border: Color, width: int = 2) -> StyleBoxFlat:
 
 ## Big toggle cards instead of small buttons: the selected one is outlined in gold.
 func _style_choice_button(b: Button) -> void:
-	b.custom_minimum_size = Vector2(170, 58)
-	b.add_theme_font_size_override("font_size", 16)
+	b.custom_minimum_size = Vector2(104, 40)
+	b.add_theme_font_size_override("font_size", 15)
 	b.add_theme_stylebox_override("normal", _choice_style(Color(0.15, 0.18, 0.24), Color(0.30, 0.36, 0.46)))
 	b.add_theme_stylebox_override("hover", _choice_style(Color(0.20, 0.24, 0.32), Color(0.45, 0.53, 0.66)))
 	b.add_theme_stylebox_override("pressed", _choice_style(Color(0.30, 0.25, 0.10), GOLD, 3))
@@ -928,46 +1350,122 @@ func _build_decisions(m: Matchup) -> void:
 	if m == null or ctx.kind != "scrimmage" or not role.is_on_field(ctx):
 		decision_box.visible = false
 		return
-	var groups: Array = role.choice_groups(ctx, m)
+	var groups: Array = role.presnap_groups(ctx, m)
 	decision_box.visible = not groups.is_empty()
+	if groups.is_empty():
+		return
+	if _stance_slot != role.slot:
+		_stance_slot = role.slot
+		stance = "balanced"
+		picks.clear()
+	# The stance row: one pick sets every technique group (and the coach's call the read groups too); your own picks stay from snap to snap.
+	var srow := HBoxContainer.new()
+	srow.add_theme_constant_override("separation", 8)
+	decision_box.add_child(srow)
+	var slab := Label.new()
+	slab.text = "Stance"
+	slab.add_theme_font_size_override("font_size", 15)
+	slab.add_theme_color_override("font_color", GOLD)
+	srow.add_child(slab)
+	var sgroup := ButtonGroup.new()
+	for st in STANCES:
+		var sb := Button.new()
+		sb.toggle_mode = true
+		sb.button_group = sgroup
+		sb.text = String(st[1])
+		sb.tooltip_text = String(STANCE_TIPS[String(st[0])])
+		_style_choice_button(sb)
+		sb.custom_minimum_size = Vector2(120, 34)
+		sb.button_pressed = stance == String(st[0])
+		var skey: String = String(st[0])
+		sb.pressed.connect(func() -> void:
+			stance = skey
+			picks.clear()
+			_build_decisions(cur_m))
+		srow.add_child(sb)
+	var snote := Label.new()
+	snote.text = "  + your own picks stay" if not picks.is_empty() else ""
+	snote.add_theme_font_size_override("font_size", 14)
+	snote.add_theme_color_override("font_color", Color(0.65, 0.72, 0.82))
+	srow.add_child(snote)
+	# The groups sit side by side in a grid (no scrolling to reach them); one shared line under the grid explains whatever option
+	# the mouse is on, or the one last picked.
+	var cols: int = 1 if groups.size() <= 1 else (2 if groups.size() <= 2 or groups.size() == 4 else 3)
+	var grid := GridContainer.new()
+	grid.columns = cols
+	grid.add_theme_constant_override("h_separation", 22)
+	grid.add_theme_constant_override("v_separation", 12)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	decision_box.add_child(grid)
+	var info := Label.new()
+	info.add_theme_font_size_override("font_size", 15)
+	info.add_theme_color_override("font_color", Color(0.85, 0.9, 0.97))
+	info.text = "Point at an option to see what it does."
+	_wrap(info)
+	decision_box.add_child(info)
+	var last_info: Array = [info.text]
 	for g in groups:
 		var box := VBoxContainer.new()
-		box.add_theme_constant_override("separation", 8)
-		decision_box.add_child(box)
+		box.add_theme_constant_override("separation", 5)
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(box)
 		var head := Label.new()
-		head.text = String(g["head"])
-		head.add_theme_font_size_override("font_size", 17)
+		var when: String = String(g.get("when", ""))
+		head.text = String(g["head"]) + ("  (if it is a %s)" % when if when != "" else "")
+		head.add_theme_font_size_override("font_size", 15)
 		head.add_theme_color_override("font_color", GOLD)
+		_wrap(head)
 		box.add_child(head)
 		if String(g.get("read_text", "")) != "":
 			var rl := _card_text()
+			rl.add_theme_font_size_override("normal_font_size", 14)
+			rl.add_theme_font_size_override("bold_font_size", 14)
 			rl.append_text(String(g["read_text"]))
 			box.add_child(rl)
 		var btns := HFlowContainer.new()
-		btns.add_theme_constant_override("h_separation", 10)
-		btns.add_theme_constant_override("v_separation", 10)
+		btns.add_theme_constant_override("h_separation", 6)
+		btns.add_theme_constant_override("v_separation", 6)
 		box.add_child(btns)
-		var desc := Label.new()
-		desc.add_theme_font_size_override("font_size", 14)
-		desc.add_theme_color_override("font_color", Color(0.78, 0.83, 0.9))
-		_wrap(desc)
-		box.add_child(desc)
 		var group := ButtonGroup.new()
-		var sel: String = role.selected_option(ctx, g)
+		var sel: String = _stance_key(g)
+		game.choose(role, ctx, m, String(g["id"]), sel)   # (a group that does not apply to this play is ignored)
 		for o in g["options"]:
 			var b := Button.new()
 			b.toggle_mode = true
 			b.button_group = group
 			var bonus: float = float(o["bonus"])
-			var show_bonus: bool = String(g["handler"]) == "matchup" and not is_zero_approx(bonus)
+			var show_bonus: bool = String(g["handler"]) == "matchup" and not is_zero_approx(bonus) and (not role.hides_play() or bool(g.get("style_known", false)))
 			b.text = String(o["label"]) + ("\n%+.0f rating" % bonus if show_bonus else "")
 			b.tooltip_text = String(o["desc"])
 			_style_choice_button(b)
 			b.button_pressed = String(o["key"]) == sel
-			b.pressed.connect(_on_choice.bind(String(g["id"]), String(o["key"]), desc))
+			var line: String = "%s: %s" % [String(o["label"]), String(o["desc"])]
+			b.mouse_entered.connect(func() -> void: info.text = line)
+			b.mouse_exited.connect(func() -> void: info.text = String(last_info[0]))
+			b.pressed.connect(func() -> void:
+				last_info[0] = line
+				if String(g.get("read", "")) == "":
+					picks[String(g["id"])] = String(o["key"])   # a technique pick stays for the next snaps
+				_on_choice(String(g["id"]), String(o["key"]), null))
 			btns.add_child(b)
 			if b.button_pressed:
-				desc.text = String(o["desc"])
+				last_info[0] = line
+				info.text = line
+	# the odds on the card include the choices that were applied just now
+	if role.hides_play():
+		_show_hidden_cards()
+	else:
+		_show_cards(m)
+
+
+## The option for a group on this snap: your own pick if you made one (technique groups only), else what the stance picks.
+func _stance_key(g: Dictionary) -> String:
+	var gid: String = String(g["id"])
+	if String(g.get("read", "")) == "" and picks.has(gid):
+		for o in g["options"]:
+			if String(o["key"]) == String(picks[gid]):
+				return String(picks[gid])
+	return ChoiceBook.shared().stance_pick(g, stance, ctx)
 
 
 ## A choice button was pressed (also used by the test tools).
@@ -976,10 +1474,21 @@ func _on_choice(group_id: String, key: String, desc: Label = null) -> void:
 		return
 	game.choose(role, ctx, cur_m, group_id, key)
 	if desc != null:
-		for o in role.find_group(ctx, cur_m, group_id).get("options", []):
+		# (a defender's description comes from the card's own group: whether the group applied to this play must not show)
+		var shown_group: Dictionary = {}
+		if role.hides_play():
+			for pg in role.presnap_groups(ctx, cur_m):
+				if String(pg["id"]) == group_id:
+					shown_group = pg
+		else:
+			shown_group = role.find_group(ctx, cur_m, group_id)
+		for o in shown_group.get("options", []):
 			if String(o["key"]) == key:
 				desc.text = String(o["desc"])
-	_show_cards(cur_m)
+	if role.hides_play():
+		_show_hidden_cards()   # the odds of a matchup he does not know yet stay hidden, however he chooses
+	else:
+		_show_cards(cur_m)
 
 
 func _update_live_stats() -> void:
@@ -1037,15 +1546,20 @@ func _show_recap() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	vb.add_child(title)
 
+	var tabs := TabContainer.new()
+	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(tabs)
 	var cols := HBoxContainer.new()
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	cols.add_theme_constant_override("separation", 20)
 	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var recap_scroll := ScrollContainer.new()   # a long recap scrolls instead of running off the screen
+	recap_scroll.name = "Summary"
 	recap_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	recap_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	vb.add_child(recap_scroll)
+	tabs.add_child(recap_scroll)
 	recap_scroll.add_child(cols)
+	tabs.add_child(_players_tab())
 
 	# your performance
 	var g: float = role.grade()
@@ -1064,11 +1578,34 @@ func _show_recap() -> void:
 			game.opp_team.display_name()], "", team_rows, 3))
 
 	var back := Button.new()
-	back.text = "Back to menu"
+	back.text = "Back to menu" if career_setup.is_empty() else "Continue"
 	back.custom_minimum_size = Vector2(0, 46)
 	back.add_theme_font_size_override("font_size", 18)
-	back.pressed.connect(_show_menu)
+	back.pressed.connect(_leave_recap)
 	vb.add_child(back)
+
+
+## The recap's player stats tab: a table of every player who took a snap, both teams (see RecapTable).
+func _players_tab() -> Control:
+	var holder := MarginContainer.new()
+	holder.name = "Player stats"
+	holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if recap_ledger == null:
+		var none := Label.new()
+		none.text = "No player stats were kept for this game."
+		holder.add_child(none)
+		return holder
+	var prev: Dictionary = recap_ledger.preview(game)
+	var me_id: String = GameLedger.pid(role.me) if role != null and role.me != null else ""
+	if me_id != "" and prev.has(me_id) and role.grade() >= 0.0:
+		prev[me_id]["rating"] = roundf(role.grade() * 10.0) / 10.0      # your own rating is the grade you see on the left
+	var table := RecapTable.new()
+	table.prev = prev
+	table.me_id = me_id
+	table.team_ids = [game.user_team.id, game.opp_team.id]
+	table.team_names = [game.user_team.display_name(), game.opp_team.display_name()]
+	holder.add_child(table)
+	return holder
 
 
 func _grade_word(g: float) -> String:

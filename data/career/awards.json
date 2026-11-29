@@ -1,0 +1,364 @@
+{
+  "_note": "End-of-season awards, computed from the season ledger. A player is eligible when he played enough of his team's snaps on his side of the ball. Each position has weighted metrics; every metric is turned into a z-score among the eligible players of that position, summed with the weights, and nudged by his team's success. All-Pro and Pro Bowl are the best by that score at each position; OPOY and DPOY compare positions using pos_weight. Counts scale with the league (all counts are for a 4-team conference / the whole 8-team league, see scale_per_team). For OPOY, DPOY and the rookie awards a position's composite is standardized (against its eligible players and the size of that group) before the position weight, so a position with more players does not win just because its best player is the best of more. MVP: the best player of the whole league, offense and defense together, by the same standardized composite with pos_weight_mvp (quarterbacks lead, offensive linemen trail).",
+  "eligibility": {
+    "QB": 0.5,
+    "RB": 0.35,
+    "FB": 0.3,
+    "WR": 0.5,
+    "TE": 0.45,
+    "OL": 0.6,
+    "DL": 0.45,
+    "LB": 0.5,
+    "CB": 0.5,
+    "S": 0.55,
+    "rookie_factor": 0.25
+  },
+  "success_weight": 0.4,
+  "metrics": {
+    "QB": [
+      [
+        "pass_yds",
+        0.25
+      ],
+      [
+        "pass_td",
+        0.2
+      ],
+      [
+        "comp_pct",
+        0.2
+      ],
+      [
+        "ypa",
+        0.2
+      ],
+      [
+        "int_rate",
+        -0.1
+      ],
+      [
+        "sack_rate",
+        -0.05
+      ]
+    ],
+    "RB": [
+      [
+        "rush_yds",
+        0.3
+      ],
+      [
+        "ypc",
+        0.15
+      ],
+      [
+        "rush_td",
+        0.15
+      ],
+      [
+        "rec_yds",
+        0.15
+      ],
+      [
+        "carry_win",
+        0.15
+      ],
+      [
+        "rec",
+        0.1
+      ]
+    ],
+    "FB": [
+      [
+        "rush_yds",
+        0.2
+      ],
+      [
+        "rec_yds",
+        0.2
+      ],
+      [
+        "block_win",
+        0.4
+      ],
+      [
+        "rush_td",
+        0.2
+      ]
+    ],
+    "WR": [
+      [
+        "rec_yds",
+        0.3
+      ],
+      [
+        "rec_td",
+        0.15
+      ],
+      [
+        "rec",
+        0.15
+      ],
+      [
+        "catch_pct",
+        0.1
+      ],
+      [
+        "route_win",
+        0.2
+      ],
+      [
+        "drop_rate",
+        -0.05
+      ],
+      [
+        "yac_win",
+        0.05
+      ]
+    ],
+    "TE": [
+      [
+        "rec_yds",
+        0.25
+      ],
+      [
+        "rec_td",
+        0.12
+      ],
+      [
+        "rec",
+        0.13
+      ],
+      [
+        "catch_pct",
+        0.1
+      ],
+      [
+        "route_win",
+        0.15
+      ],
+      [
+        "drop_rate",
+        -0.05
+      ],
+      [
+        "block_win",
+        0.2
+      ]
+    ],
+    "OL": [
+      [
+        "pressure_allowed_rate",
+        -0.4
+      ],
+      [
+        "passpro_win",
+        0.3
+      ],
+      [
+        "block_win",
+        0.3
+      ]
+    ],
+    "DL": [
+      [
+        "sacks",
+        0.25
+      ],
+      [
+        "pressures",
+        0.2
+      ],
+      [
+        "tfl",
+        0.15
+      ],
+      [
+        "tackles",
+        0.1
+      ],
+      [
+        "rush_win",
+        0.15
+      ],
+      [
+        "stuffs",
+        0.05
+      ],
+      [
+        "runstop_win",
+        0.1
+      ]
+    ],
+    "LB": [
+      [
+        "tackles",
+        0.2
+      ],
+      [
+        "tfl",
+        0.15
+      ],
+      [
+        "sacks",
+        0.1
+      ],
+      [
+        "pd",
+        0.1
+      ],
+      [
+        "def_ints",
+        0.1
+      ],
+      [
+        "cov_ypt",
+        -0.15
+      ],
+      [
+        "runstop_win",
+        0.1
+      ],
+      [
+        "cover_win",
+        0.1
+      ]
+    ],
+    "CB": [
+      [
+        "pd",
+        0.25
+      ],
+      [
+        "def_ints",
+        0.25
+      ],
+      [
+        "cov_comp_pct",
+        -0.15
+      ],
+      [
+        "cov_ypt",
+        -0.15
+      ],
+      [
+        "tackles",
+        0.1
+      ],
+      [
+        "cover_win",
+        0.1
+      ]
+    ],
+    "S": [
+      [
+        "pd",
+        0.2
+      ],
+      [
+        "def_ints",
+        0.25
+      ],
+      [
+        "tackles",
+        0.2
+      ],
+      [
+        "tfl",
+        0.05
+      ],
+      [
+        "cov_ypt",
+        -0.1
+      ],
+      [
+        "cover_win",
+        0.05
+      ],
+      [
+        "help_win",
+        0.1
+      ],
+      [
+        "runstop_win",
+        0.05
+      ]
+    ]
+  },
+  "all_pro_slots": {
+    "QB": 1,
+    "RB": 1,
+    "TE": 1,
+    "WR": 3,
+    "OL": 5,
+    "DL": 4,
+    "LB": 3,
+    "CB": 3,
+    "S": 2
+  },
+  "pro_bowl_per_conference": {
+    "QB": 1,
+    "RB": 1,
+    "TE": 1,
+    "WR": 2,
+    "OL": 3,
+    "DL": 3,
+    "LB": 2,
+    "CB": 2,
+    "S": 1
+  },
+  "pos_weight_offense": {
+    "QB": 1.0,
+    "RB": 0.95,
+    "WR": 0.95,
+    "TE": 0.85,
+    "OL": 0.6,
+    "FB": 0.4
+  },
+  "pos_weight_defense": {
+    "DL": 0.9,
+    "LB": 0.95,
+    "CB": 0.95,
+    "S": 0.9
+  },
+  "min_attempts": {
+    "ypc": 60,
+    "catch_pct": 25,
+    "comp_pct": 150,
+    "ypa": 150,
+    "cov_ypt": 20,
+    "cov_comp_pct": 20
+  },
+  "hall_of_fame": {
+    "points": {
+      "OPOY": 12,
+      "DPOY": 12,
+      "AllPro1": 6,
+      "AllPro2": 3,
+      "ProBowl": 2,
+      "Champion": 3,
+      "OROY": 2,
+      "DROY": 2,
+      "MVP": 15
+    },
+    "season_bonus_after": 7,
+    "per_extra_season": 0.7,
+    "peak_overall_bonus_above": 85,
+    "per_peak_point": 0.6,
+    "induct_at": 55,
+    "ballot_after_seasons": 5
+  },
+  "rating_weight": 0.8,
+  "kinds": {"OL": {"T": 2, "G": 2, "C": 1}, "DL": {"DE": 2, "DT": 2}, "LB": {"OLB": 2, "MLB": 1}, "S": {"FS": 1, "SS": 1}},
+  "z_cap": 3.0,
+  "pos_weight_mvp": {
+    "QB": 1.0,
+    "RB": 0.8,
+    "WR": 0.75,
+    "TE": 0.6,
+    "OL": 0.45,
+    "DL": 0.7,
+    "LB": 0.65,
+    "CB": 0.65,
+    "S": 0.55
+  }
+}

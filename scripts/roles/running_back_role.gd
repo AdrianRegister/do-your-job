@@ -77,7 +77,7 @@ func outcome_text(m: Matchup) -> String:
 func record(ctx: PlayContext, res: PlayResult) -> void:
 	if ctx.kind != "scrimmage" or ctx.off_team != team:
 		return
-	if on_bench():
+	if on_bench() or (strict_snaps and not is_on_field(ctx)):
 		tally["bench_snaps"] += 1
 		return
 	if not ctx.slot_active(true, slot):
@@ -361,7 +361,8 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 				"BEATEN BADLY":
 					delta = -0.8
 					wear = -0.35
-					note = "You are stuffed in the backfield; the offense loses its rhythm."
+					if res.yards <= 0:
+						note = "You are stuffed in the backfield; the offense loses its rhythm."
 		elif _is_route(m):
 			match m.grade:
 				"DOMINANT WIN":

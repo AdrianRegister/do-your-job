@@ -99,20 +99,20 @@ static func natural_overall(rec: PlayerRecord) -> float:
 
 
 static func natural_kind(rec: PlayerRecord) -> String:
-	match detail_of(rec):
+	return kind_for_detail(detail_of(rec))
+
+
+static func kind_for_detail(detail: String) -> String:
+	match detail:
 		"T":
 			return "OL_T"
 		"G":
 			return "OL_G"
 		"C":
 			return "OL_C"
-		"DE":
-			return "DE"
-		"DT":
-			return "DT"
 		"MLB", "OLB":
 			return "LB"
-	return detail_of(rec)
+	return detail
 
 
 ## How good he is at this slot, with the out-of-position cost; -1000 when the slot is not for him at all.

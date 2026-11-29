@@ -52,6 +52,7 @@ func build_context(off_team: Team, def_team: Team, off_call: Dictionary, def_cal
 	ctx.dc_adj = def_team.coord_adj("defense")
 	ctx.momentum_adj = momentum
 	ctx.def_momentum_adj = def_momentum
+	_setup_zones(ctx)
 	if String(ctx.off_call["type"]) == "run":
 		_apply_option(ctx)
 		_build_run(ctx)
@@ -250,10 +251,13 @@ func _apply_formation(ctx: PlayContext) -> void:
 		var real_d0: String = ctx.real_d(base_d)
 		if real_d0.begins_with("DE") or real_d0.begins_with("DT"):
 			continue
+		if not man and ctx.def_call.has("zones") and base_d.begins_with("S_"):
+			continue          # a zone safety plays his own deep area: he keeps his side instead of lining up on a receiver
 		var real_o0: String = ctx.real_o(String(base_o))
 		var spot0: Vector2 = ctx.off_align.get(real_o0, _BASE_SPOT.get(String(base_o), Vector2(-0.8, 0.0)))
 		var cur: Vector2 = ctx.def_align.get(real_d0, _BASE_DEF_SPOT.get(base_d, Vector2(5.0, 0.0)))
-		if absf(cur.y - spot0.y) <= 9.0:
+		# (also in depth: a safety on a man in the backfield lines up on him, not thirteen yards back)
+		if absf(cur.y - spot0.y) <= 9.0 and not (man and cur.distance_to(Vector2(maxf(spot0.x, 0.0), spot0.y)) > 10.0):
 			continue
 		var sgn0: float = 1.0 if spot0.y >= 0.0 else -1.0
 		var wide0: bool = absf(spot0.y) >= 18.0
@@ -276,6 +280,8 @@ func _apply_formation(ctx: PlayContext) -> void:
 			continue
 		var real_d: String = ctx.real_d(String(cmap[base_o]))
 		if real_d.begins_with("DE") or real_d.begins_with("DT"):
+			continue
+		if not man and ctx.def_call.has("zones") and String(cmap[base_o]).begins_with("S_"):
 			continue
 		var wide: bool = absf(spot.y) >= 18.0
 		var sgn: float = 1.0 if spot.y >= 0.0 else -1.0
@@ -418,6 +424,7 @@ func _run_block_def(ctx: PlayContext, wslot: String, def_base: String) -> String
 ## A defensive lineman whose blocker climbed, released or never came (screens) still has a rep:
 ## he chases the ball. Rolled and recorded, but it does not change the result.
 func _add_free_dl(ctx: PlayContext, run: bool) -> void:
+	var fs_pick: String = ""      # the receiver the free safety took deep: the strong safety goes over the next one
 	for s in ["S_F", "S_S"]:
 		var smine: Array = ctx.matchups_for_defense_slot(ctx.real_d(s))
 		if run:
@@ -428,6 +435,14 @@ func _add_free_dl(ctx: PlayContext, run: bool) -> void:
 			continue
 		if not smine.is_empty():
 			continue
+		# a man defender tied to the back whose back stayed in to block is not a deep helper: he spies the quarterback
+		var tied_back: bool = false
+		for ck in ctx.def_call.get("cover_map", {}):
+			if String(ctx.def_call["cover_map"][ck]) == s and (ctx.real_o(String(ck)) == "RB" or ctx.real_o(String(ck)) == "FB"):
+				tied_back = true
+		if tied_back and String(ctx.def_call.get("coverage", "")) == "man":
+			_add(ctx, _make(ctx, "dl_pursuit", "RB", s, "pursuit", "Your back stayed in to block: spy the quarterback and take away the throw."))
+			continue
 		# deep help: over the top of the deepest read (the free safety) or the next one down (the strong safety)
 		var cands: Array = []
 		for rd in ctx.off_call.get("reads", []):
@@ -435,11 +450,35 @@ func _add_free_dl(ctx: PlayContext, run: bool) -> void:
 			if ctx.real_o(base_r) == "FB" or not ctx.def_call.get("cover_map", {}).has(base_r):
 				continue
 			cands.append({"slot": base_r, "depth": float(rd.get("depth", 5))})
-		cands.sort_custom(func(a, b): return float(a["depth"]) > float(b["depth"]))
+		# the deep safety is the last line of defense: he goes over the DEEPEST threat he can get to (a deep third or half is
+		# about 24 yards of width), not the nearest receiver underneath
+		var s_y: float = float((ctx.def_align.get(ctx.real_d(s), _BASE_DEF_SPOT.get(s, Vector2.ZERO)) as Vector2).y)
+		for cd in cands:
+			var cy2: float = float((ctx.off_align.get(ctx.real_o(String(cd["slot"])), _BASE_SPOT.get(String(cd["slot"]), Vector2.ZERO)) as Vector2).y)
+			cd["reach"] = absf(cy2 - s_y)
+		cands.sort_custom(func(a, b):
+			var ra: bool = float(a["reach"]) <= 24.0
+			var rb: bool = float(b["reach"]) <= 24.0
+			if ra != rb:
+				return ra
+			if absf(float(a["depth"]) - float(b["depth"])) < 0.5:
+				return float(a["reach"]) < float(b["reach"])
+			return float(a["depth"]) > float(b["depth"]))
 		if cands.is_empty():
 			_add(ctx, _make(ctx, "dl_pursuit", "RB", s, "pursuit", "Read the quarterback and take away the throw."))
 			continue
-		var pick: Dictionary = cands[0] if (s == "S_F" or cands.size() == 1) else cands[1]
+		var pick: Dictionary = cands[0]
+		if s == "S_S" and fs_pick != "":
+			for c0 in cands:
+				if String(c0["slot"]) != fs_pick:
+					pick = c0
+					break
+		if ctx.double_on != "" and ctx.double_by.has(s):
+			for c in cands:
+				if String(c["slot"]) == ctx.double_on:
+					pick = c
+		if s == "S_F":
+			fs_pick = String(pick["slot"])
 		_add(ctx, _make(ctx, "s_deep_help", String(pick["slot"]), s, "help", "Deep help: stay over the top of your receiver."))
 	# a corner the call took off his receiver (a corner blitz, a rotation) still has a rep
 	for s in ["CB_L", "CB_R"]:
@@ -448,11 +487,23 @@ func _add_free_dl(ctx: PlayContext, run: bool) -> void:
 		if run:
 			_add(ctx, _make(ctx, "dl_pursuit", String(ctx.off_call.get("carry", {}).get("slot", "RB")), s, "pursuit", "Nobody is on you: run the ball carrier down."))
 		else:
+			# in a zone call whose zone nobody entered, the corner still has his own receiver to stay with
+			var keyed: String = ""
+			if not ctx.zone_set.is_empty():
+				for rb in ctx.def_call.get("cover_map", {}):
+					if String(ctx.def_call["cover_map"][rb]) == s and ctx.real_o(String(rb)) != "FB":
+						keyed = String(rb)
+			if keyed != "":
+				var kr: Matchup = _make(ctx, "route_zone", keyed, s, "route_rep", "Nobody enters your zone: stay with your receiver and break on the ball.")
+				if kr != null:
+					kr.meta = {"slot": keyed, "depth": 10, "class": "medium", "yac": 3, "read": false, "route": "curl", "keyed": true}
+					_add(ctx, kr)
+					continue
 			_add(ctx, _make(ctx, "dl_pursuit", "RB", s, "pursuit", "Read the quarterback and stay home: take away the throw."))
 	for s in ["DE_L", "DT_L", "DT_R", "DE_R", "LB_L", "LB_M", "LB_R"]:
 		var is_lb: bool = s.begins_with("LB")
 		var mine: Array = ctx.matchups_for_defense_slot(ctx.real_d(s))
-		if is_lb and not run:
+		if is_lb and not run and ctx.zone_set.is_empty() and not ctx.double_by.has(s):
 			# a linebacker whose only rep is the built-in zone drop (a rush rep that always favours the
 			# offense) gets a real hook-zone coverage rep on the back
 			var only_drop: bool = not mine.is_empty()
@@ -472,10 +523,353 @@ func _add_free_dl(ctx: PlayContext, run: bool) -> void:
 		if run:
 			var cslot: String = String(ctx.off_call.get("carry", {}).get("slot", "RB"))
 			_add(ctx, _make(ctx, "dl_pursuit", cslot, s, "pursuit", "Nobody blocks you: run the ball carrier down."))
+		elif is_lb and ctx.double_on != "" and ctx.double_by.has(s):
+			var dr2: Matchup = _make(ctx, "route_man", ctx.double_on, s, "route_rep", "Double team: sit underneath their best receiver.")
+			if dr2 != null:
+				dr2.meta = {"slot": ctx.double_on, "depth": 8, "class": "medium", "yac": 3, "read": false, "route": "curl", "keyed": true}
+				_add(ctx, dr2)
 		elif is_lb:
 			_add(ctx, _make(ctx, "dl_pursuit", "RB", s, "pursuit", "Read the quarterback and spy the back: stay home in your zone."))
 		else:
 			_add(ctx, _make(ctx, "dl_free_rush", "QB", s, "pursuit", "Nobody blocks you: get to the quarterback."))
+
+
+# ------------------------------------------------------ zone landmarks
+
+## Who rushes on this call (BASE slots): the linemen and backers paired with a blocker (not the built-in zone drop) plus the blitzers.
+func _rusher_bases(defc: Dictionary) -> Array:
+	var out: Array = []
+	var pairs: Dictionary = defc.get("pass_pairs", {})
+	for s in pairs:
+		var pr: Dictionary = pairs[s]
+		if float(pr.get("mod", 0.0)) >= 0.0:
+			out.append(String(pr["def"]))
+	for b in defc.get("extra_pairs", {}):
+		out.append(String(b))
+	return out
+
+
+## Builds this snap's zones: the call's shell with the rushers' zones handed to the nearest spare defender.
+func _setup_zones(ctx: PlayContext) -> void:
+	ctx.zone_set = {}
+	ctx.zone_map = {}
+	ctx.free_set = {}
+	ctx.double_on = ""
+	ctx.double_by = []
+	var defc: Dictionary = ctx.def_call
+	_setup_man(ctx)
+	if String(defc.get("coverage", "")) != "zone" or not defc.has("zones") or not bool(playbook.zone_model.get("zones_on", true)):
+		return
+	var shell: Dictionary = playbook.zone_shells.get(String(defc["zones"]), {})
+	if shell.is_empty():
+		return
+	var rush: Array = _rusher_bases(defc)
+	var zs: Dictionary = {}
+	var orphans: Array = []
+	for s in shell:
+		if String(s).begins_with("_"):
+			continue
+		var a: Array = shell[s]
+		var v := Vector4(float(a[0]), float(a[1]), float(a[2]), float(a[3]))
+		if rush.has(String(s)):
+			orphans.append(v)
+		else:
+			zs[String(s)] = v
+	for v in orphans:
+		var best: String = ""
+		var bd: float = 1e9
+		for s in ["S_F", "S_S", "LB_L", "LB_M", "LB_R", "CB_L", "CB_R"]:
+			if rush.has(s) or zs.has(s):
+				continue
+			if s == "S_F" and not shell.has("S_F"):
+				continue      # a shell without a zone for the free safety leaves him deep (the last line of defense): a blitzer's flat goes to someone underneath
+			var al: Vector2 = ctx.def_align.get(ctx.real_d(s), _BASE_DEF_SPOT.get(s, Vector2(5.0, 0.0)))
+			var d: float = Vector2(v.x, v.y).distance_to(al)
+			if d < bd:
+				bd = d
+				best = s
+		if best != "":
+			zs[best] = v
+	# the strong safety's flat / hook zone is on the side he lines up on (the formation can put him on either)
+	if zs.has("S_S") and ["cover3", "cover3_buzz"].has(String(defc["zones"])):
+		var sv: Vector4 = zs["S_S"]
+		var sy: float = float((ctx.def_align.get(ctx.real_d("S_S"), _BASE_DEF_SPOT["S_S"]) as Vector2).y)
+		if absf(sv.y) >= 5.0 and absf(sy) >= 5.0 and signf(sy) != signf(sv.y):
+			zs["S_S"] = Vector4(sv.x, -sv.y, sv.z, sv.w)
+	ctx.zone_set = zs
+
+
+## The OC doubles the pass rusher who is winning his rep by the most: his neighbour helps him. A neighbour whose own man is dropping
+## into coverage helps for free; any other leaves his man, who is left a worse rep (a rusher coming free where the line doubled).
+func _apply_double_team(ctx: PlayContext) -> void:
+	ctx.dbl = {}
+	var dt: Dictionary = playbook.rules.get("double_team", {})
+	if dt.is_empty() or not bool(dt.get("on", true)) or bool(ctx.off_call.get("screen", false)) or ctx.off_call.has("blocking"):
+		return
+	var pairs: Dictionary = ctx.def_call.get("pass_pairs", {})
+	var star: Matchup = null
+	var star_edge: float = -1e9
+	for m in ctx.matchups:
+		if m.role != "rush" or m.kind != "pass_block" or not OL_SLOTS.has(String(m.off_slot)):
+			continue
+		if float((pairs.get(String(m.off_slot), {}) as Dictionary).get("mod", 0.0)) < 0.0:
+			continue   # a linebacker dropping into coverage is not a rusher
+		var e: float = 1.0 - m.win_prob()   # the rusher's chance to win this rep
+		if e > star_edge:
+			star_edge = e
+			star = m
+	if star == null or star_edge < float(dt.get("min_threat", 0.16)):
+		return
+	var p: float = float(dt.get("p", 0.0)) * clampf(0.6 + (ctx.off_team.oc_adapt - 55.0) / 100.0, 0.3, 1.4) * clampf(star_edge / 0.25, 0.5, 1.6)
+	if rng.randf() >= p:
+		return
+	var adj: Array = (dt.get("adj", {}) as Dictionary).get(String(star.off_slot), [])
+	var free_h: Matchup = null
+	var free_slot: String = ""
+	var leak_h: Matchup = null
+	var leak_threat: float = 1e9
+	for hs in adj:
+		var hm: Matchup = null
+		for m in ctx.matchups:
+			if m.role == "rush" and m.kind == "pass_block" and String(m.off_slot) == String(hs):
+				hm = m
+		if hm == null:
+			continue
+		if float((pairs.get(String(hs), {}) as Dictionary).get("mod", 0.0)) < 0.0:
+			free_h = hm
+			free_slot = String(hs)
+			break
+		var threat: float = 1.0 - hm.win_prob()
+		if threat < leak_threat:
+			leak_threat = threat
+			leak_h = hm
+	var helper: Matchup = free_h
+	var is_free: bool = free_h != null
+	if helper == null and leak_h != null and star_edge - leak_threat >= float(dt.get("min_gap", 0.06)):
+		helper = leak_h
+	if helper == null:
+		return
+	star.off_bonus += float(dt.get("bonus", 0.0))
+	star.meta["double"] = "star"
+	star.text += " The defense's best rusher is on you and %s is coming to help: a double team." % helper.off_player.full_name
+	ctx.dbl = {"rusher": String(star.def_slot), "blocker": String(star.off_slot), "helper": String(helper.off_slot), "free": is_free, "leaked": ""}
+	if not is_free:
+		helper.off_bonus -= float(dt.get("leak", 0.0))
+		helper.meta["double"] = "leak"
+		helper.text += " You are helping %s on the double team: your man gets a better chance." % star.off_player.full_name
+		ctx.dbl["leaked"] = String(helper.def_slot)
+	else:
+		helper.meta["double"] = "free"
+
+
+## A big hit over the middle: the linebacker or safety who lays the wood on a receiver in the middle of the field and knocks the ball
+## loose before the catch is made ("" = nobody). Only a pass that was about to be caught is rolled here.
+func _big_hit(ctx: PlayContext, target: Matchup, win: Dictionary, help_slot: String, pressured: bool, is_open: bool, qb: Player, recv: Player,
+		pt: Vector2) -> String:
+	var bh: Dictionary = playbook.rules.get("big_hit", {})
+	if bh.is_empty() or not bool(bh.get("on", true)) or bool(ctx.off_call.get("screen", false)):
+		return ""
+	if absf(pt.y) > float(bh.get("mid_y", 9.5)) or pt.x < 3.0 or pt.x > 20.0:
+		return ""
+	var cands: Dictionary = {}   # slot -> weight
+	var tk: String = String(target.def_slot)
+	if tk.begins_with("LB") or tk.begins_with("S_"):
+		cands[tk] = 1.0
+	for w in win["list"]:
+		var sl: String = String(w["slot"])
+		if sl.begins_with("LB") or sl.begins_with("S_"):
+			cands[sl] = maxf(float(cands.get(sl, 0.0)), float(w["w"]))
+	if help_slot != "" and (help_slot.begins_with("S_") or help_slot.begins_with("LB")):
+		cands[help_slot] = maxf(float(cands.get(help_slot, 0.0)), 0.7)
+	if cands.is_empty():
+		return ""
+	var q: float = 1.0
+	if pressured:
+		q *= float(bh.get("pressured", 1.0))
+	if not is_open:
+		q *= float(bh.get("forced", 1.0))
+	q *= 1.0 + float(bh.get("crowd", 0.0)) * float(win["crowd"])
+	q *= clampf(1.0 + (76.0 - qb.stat("accuracy")) * 0.02, 0.6, 1.8)
+	q *= clampf(1.0 + (82.0 - recv.stat("hands")) * 0.012, 0.7, 1.4)
+	# who lays it on him: weighted by position in the window and by how hard he hits
+	var tot: float = 0.0
+	var pw: Dictionary = {}
+	for sl in cands:
+		var hp: Player = ctx.def_team.player_at(String(sl))
+		if hp == null:
+			continue
+		var power: float = clampf((0.6 * hp.stat("tackling") + 0.4 * hp.stat("strength")) / 75.0, 0.7, 1.4)
+		if String(sl) == ctx.human_slot and (String(ctx.choices.get("lb_tackle", "")) == "hit" or String(ctx.choices.get("s_tackle", "")) == "shot"):
+			power *= float(bh.get("choice_mult", 1.0))
+		pw[sl] = float(cands[sl]) * power
+		tot += float(pw[sl])
+	if tot <= 0.0:
+		return ""
+	var p: float = clampf(float(bh.get("p", 0.0)) * q * minf(tot, 2.0), 0.0, float(bh.get("max", 0.3)))
+	if rng.randf() >= p:
+		return ""
+	var roll: float = rng.randf() * tot
+	var pick: String = ""
+	for sl in pw:
+		pick = String(sl)
+		roll -= float(pw[sl])
+		if roll <= 0.0:
+			break
+	return pick
+
+
+## A man call: its free defenders (the safeties over the top: not on a man, not rushing) sit in their landmarks, and some snaps the
+## DC doubles the best receiver with the defenders the call names (the better the DC, the more often).
+func _setup_man(ctx: PlayContext) -> void:
+	var defc: Dictionary = ctx.def_call
+	if String(defc.get("coverage", "")) != "man" or not bool(playbook.zone_model.get("zones_on", true)):
+		return
+	var rush: Array = _rusher_bases(defc)
+	var assigned: Array = []
+	for r in defc.get("cover_map", {}):
+		assigned.append(String(defc["cover_map"][r]))
+	var shell: Dictionary = playbook.zone_shells.get(String(defc.get("free", "")), {})
+	for s in shell:
+		if String(s).begins_with("_") or rush.has(String(s)) or assigned.has(String(s)):
+			continue
+		var a: Array = shell[s]
+		ctx.free_set[String(s)] = Vector4(float(a[0]), float(a[1]), float(a[2]), float(a[3]))
+	var dbl: Dictionary = defc.get("doubles", {})
+	if dbl.is_empty() or String(ctx.off_call.get("type", "")) != "pass" or bool(ctx.off_call.get("screen", false)):
+		return
+	var p: float = float(dbl.get("p", 0.0)) * clampf(0.6 + (ctx.def_team.dc_adapt - 55.0) / 100.0, 0.3, 1.4) * float(playbook.zone_model.get("double_dc_scale", 1.0))
+	if rng.randf() >= p:
+		return
+	var by: Array = []
+	for s in dbl.get("by", []):
+		if not rush.has(String(s)) and not assigned.has(String(s)):
+			by.append(String(s))
+	if by.is_empty():
+		return
+	var best: String = ""
+	var best_v: float = -1.0
+	var n_reads: int = 0
+	for rd in ctx.off_call.get("reads", []):
+		var rs: String = String(rd["slot"])
+		if ctx.real_o(rs) == "FB" or not defc.get("cover_map", {}).has(rs):
+			continue
+		n_reads += 1
+		var pl: Player = ctx.off_team.player_at(ctx.real_o(rs))
+		var v: float = pl.weighted(Coordinator.W_ROUTE) if pl != null else 0.0
+		if v > best_v:
+			best_v = v
+			best = rs
+	if n_reads >= 2 and best != "":
+		# a backer only helps on a receiver within about twelve yards of the middle; the safeties can go anywhere
+		var by_y: float = absf(float((ctx.off_align.get(ctx.real_o(best), _BASE_SPOT.get(best, Vector2.ZERO)) as Vector2).y))
+		var capable: Array = []
+		for s2 in by:
+			if String(s2).begins_with("S_") or by_y <= 12.0:
+				capable.append(s2)
+		if capable.is_empty():
+			return
+		ctx.double_on = best
+		ctx.double_by = capable
+
+
+## Catch point and waiting defenders of a route against MAN coverage: the free safeties whose landmark the catch falls in, and the
+## defenders doubling this receiver. Returns the meta fields ("pt", "window").
+func _man_meta(ctx: PlayContext, rslot: String, route: String, depth: float, cover_base: String) -> Dictionary:
+	var pt: Vector2 = _catch_point(ctx, rslot, route, depth)
+	var edge: float = float(playbook.zone_model.get("window_edge", 1.05))
+	var cover_real: String = ctx.real_d(cover_base)
+	var window: Array = []
+	for s in ctx.free_set:
+		if ctx.real_d(String(s)) == cover_real:
+			continue
+		var v: Vector4 = ctx.free_set[s]
+		var d: float = sqrt(pow((pt.x - v.x) / v.z, 2.0) + pow((pt.y - v.y) / v.w, 2.0))
+		if d <= edge:
+			window.append({"slot": ctx.real_d(String(s)), "d": d})
+	if ctx.double_on == rslot:
+		for s in ctx.double_by:
+			var rs: String = ctx.real_d(String(s))
+			var have: bool = false
+			for w in window:
+				if String(w["slot"]) == rs:
+					have = true
+					w["d"] = minf(float(w["d"]), 0.5)
+					w["dbl"] = true
+			if not have and rs != cover_real:
+				window.append({"slot": rs, "d": 0.5, "dbl": true})
+	return {"pt": pt, "window": window}
+
+
+## Is this receiver's cover man fixed by the call (a lineman dropping to the flat, or a coordinator's mismatch), not by the zones?
+func _fixed_cover(ctx: PlayContext, rslot: String) -> bool:
+	var d: String = String(ctx.def_call.get("cover_map", {}).get(rslot, ""))
+	if d.begins_with("DE_") or d.begins_with("DT_"):
+		return true
+	return not ctx.mismatch.is_empty() and String(ctx.mismatch.get("recv", "")) == ctx.real_o(rslot)
+
+
+## Where this route is caught: the depth of the read and a lateral spot from where the receiver lines up and how the route moves.
+func _catch_point(ctx: PlayContext, rslot: String, route: String, depth: float) -> Vector2:
+	var al: Vector2 = ctx.off_align.get(ctx.real_o(rslot), _BASE_SPOT.get(rslot, Vector2(0.0, 5.0)))
+	var y0: float = al.y
+	if absf(y0) < 3.0:
+		var te_y: float = float((ctx.off_align.get(ctx.real_o("TE"), _BASE_SPOT["TE"]) as Vector2).y)
+		var side: float = 1.0 if te_y >= 0.0 else -1.0
+		if String(ctx.off_call.get("id", "")).hash() % 3 == 0 and rslot == "RB":
+			side = -side   # some concepts send the back to the other side
+		y0 = side * 5.0
+	var lat: Array = (playbook.zone_model.get("route_lateral", {}) as Dictionary).get(route, [1.0, 0.0])
+	var y: float = signf(y0) * (absf(y0) * float(lat[0]) + float(lat[1]))
+	return Vector2(depth, clampf(y, -25.0, 25.0))
+
+
+## The zone defender who owns this catch point (nearest landmark) and the others whose zone it also falls in (waiting in the window).
+## Returns {"def": base slot, "meta": {"pt", "window": [{"slot": real slot, "d"}]}}.
+func _zone_assign(ctx: PlayContext, pt: Vector2) -> Dictionary:
+	var best: String = ""
+	var bd: float = 1e9
+	var ds: Dictionary = {}
+	for s in ctx.zone_set:
+		var v: Vector4 = ctx.zone_set[s]
+		var d: float = sqrt(pow((pt.x - v.x) / v.z, 2.0) + pow((pt.y - v.y) / v.w, 2.0))
+		ds[s] = d
+		if d < bd:
+			bd = d
+			best = String(s)
+	var edge: float = float(playbook.zone_model.get("window_edge", 1.05))
+	var window: Array = []
+	for s in ds:
+		if String(s) != best and float(ds[s]) <= edge:
+			window.append({"slot": ctx.real_d(String(s)), "d": float(ds[s])})
+	return {"def": best, "meta": {"pt": pt, "window": window}}
+
+
+## The defenders waiting in the window of this route matchup (zone men, and the deep-help safety if he won his rep), each with a
+## weight: nearer the middle of his zone and better in zone coverage counts more. "crowd" is the zone men only (the help safety
+## already has his own completion penalty); "int_crowd" adds the help safety, for interception chances.
+func _window_of(ctx: PlayContext, target: Matchup, help_slot: String = "") -> Dictionary:
+	var zm: Dictionary = playbook.zone_model
+	var edge: float = float(zm.get("window_edge", 1.05))
+	var list: Array = []
+	var crowd: float = 0.0
+	var dbl_crowd: float = 0.0
+	for w in target.meta.get("window", []):
+		var sl: String = String(w["slot"])
+		if sl == String(target.def_slot) or sl == help_slot:
+			continue
+		var wp: Player = ctx.def_team.player_at(sl)
+		if wp == null:
+			continue
+		var wt: float = clampf(1.15 - 0.55 * float(w["d"]) / edge, 0.35, 1.0) * clampf(0.7 + (wp.stat("zone_coverage") - 70.0) * 0.012, 0.5, 1.3)
+		list.append({"slot": sl, "w": wt})
+		crowd += wt
+		if bool(w.get("dbl", false)):
+			dbl_crowd += wt
+	var int_crowd: float = crowd
+	if help_slot != "":
+		list.append({"slot": help_slot, "w": 0.8})
+		int_crowd += 0.8
+	return {"list": list, "crowd": crowd, "int_crowd": int_crowd, "dbl_crowd": dbl_crowd}
 
 
 func _build_pass(ctx: PlayContext) -> void:
@@ -515,8 +909,11 @@ func _build_pass(ctx: PlayContext) -> void:
 			var txt: String = String(play.get("ol_text", "Pass set."))
 			if dmod < 0.0:
 				txt += " The linebacker over you looks like he is dropping: scan for a looping rusher."
-			_add(ctx, _make(ctx, "pass_block", String(slot), String(pr["def"]), "rush",
-					txt, pro_bonus, dmod + rush_mod))
+			var pm: Matchup = _make(ctx, "pass_block", String(slot), String(pr["def"]), "rush",
+					txt, pro_bonus, dmod + rush_mod)
+			if dmod < 0.0:
+				pm.meta["dropping"] = true   # his man is dropping into coverage: no real rush, the rep is not graded
+			_add(ctx, pm)
 
 	var read_slots: Array = []
 	for r in play["reads"]:
@@ -546,6 +943,8 @@ func _build_pass(ctx: PlayContext) -> void:
 			_add(ctx, _make(ctx, "qb_escape", "QB", String(blitzer), "rush",
 					"Unblocked blitzer! Escape or get rid of it.", pro_bonus, rush_mod + float(blitzer_mod.get(blitzer, 0.0))))
 
+	_apply_double_team(ctx)
+
 	# Routes in progression order
 	var is_zone: bool = String(defc["coverage"]) == "zone"
 	var route_bonus: Dictionary = play.get("route_bonus", {})
@@ -562,9 +961,20 @@ func _build_pass(ctx: PlayContext) -> void:
 		var rkind: String = "route_zone" if is_zone else "route_man"
 		var cls: String = String(rd.get("class", "short"))
 		var dm: float = float(depth_mod.get(cls, 0.0)) - def_pen
-		var rm: Matchup = _make(ctx, rkind, rslot, String(cover_map[rslot]), "route", "", rb_bonus, dm)
+		var zinfo: Dictionary = {}
+		var cover_base: String = String(cover_map[rslot])
+		if not ctx.zone_set.is_empty() and not _fixed_cover(ctx, rslot):
+			zinfo = _zone_assign(ctx, _catch_point(ctx, rslot, String(rd.get("route", "")), float(rd.get("depth", 8))))
+			cover_base = String(zinfo["def"])
+			ctx.zone_map[rslot] = cover_base
+		elif not ctx.free_set.is_empty() or ctx.double_on != "":
+			zinfo = {"meta": _man_meta(ctx, rslot, String(rd.get("route", "")), float(rd.get("depth", 8)), cover_base)}
+		var rm: Matchup = _make(ctx, rkind, rslot, cover_base, "route", "", rb_bonus, dm)
 		if rm != null:
 			rm.meta = rd
+			if not zinfo.is_empty():
+				rm.meta = rd.duplicate()
+				rm.meta.merge(zinfo["meta"])
 		_add(ctx, rm)
 
 	# Every eligible receiver gets a route rep, even when he is not a read on this play. They are
@@ -574,22 +984,44 @@ func _build_pass(ctx: PlayContext) -> void:
 	for rep_slot in ["WR1", "WR2", "WR3", "TE", "RB"]:
 		if read_slots.has(rep_slot) or busy.has(rep_slot) or not cover_map.has(rep_slot) or ctx.real_o(rep_slot) == "FB":
 			continue
-		var rep: Matchup = _make(ctx, rep_kind, rep_slot, String(cover_map[rep_slot]), "route_rep", "",
+		var dr: Dictionary = playbook.rules.get("decoy_routes", {})
+		var rt: String = ""
+		var concept_dr: Dictionary = play.get("decoys", {})   # what this concept has its other receivers run
+		if concept_dr.has(rep_slot):
+			rt = String(concept_dr[rep_slot])
+		elif dr.has(rep_slot):
+			var opts: Array = dr[rep_slot]
+			rt = String(opts[rng.randi() % opts.size()])
+		var rep_depth: int = int(playbook.rules.get("route_depth", {}).get(rt, 10)) if rt != "" else 10
+		var rep_zone: Dictionary = {}
+		var rep_cover: String = String(cover_map[rep_slot])
+		if not ctx.zone_set.is_empty() and not _fixed_cover(ctx, rep_slot):
+			rep_zone = _zone_assign(ctx, _catch_point(ctx, rep_slot, rt, float(rep_depth)))
+			rep_cover = String(rep_zone["def"])
+			ctx.zone_map[rep_slot] = rep_cover
+		elif not ctx.free_set.is_empty() or ctx.double_on != "":
+			rep_zone = {"meta": _man_meta(ctx, rep_slot, rt, float(rep_depth), rep_cover)}
+		var rep: Matchup = _make(ctx, rep_kind, rep_slot, rep_cover, "route_rep", "",
 				rb_bonus, float(depth_mod.get("medium", 0.0)) - def_pen)
 		if rep != null:
 			rep.meta = {"slot": rep_slot, "depth": 10, "class": "medium", "yac": 3, "read": false}
-			var dr: Dictionary = playbook.rules.get("decoy_routes", {})
-			var rt: String = ""
-			var concept_dr: Dictionary = play.get("decoys", {})   # what this concept has its other receivers run
-			if concept_dr.has(rep_slot):
-				rt = String(concept_dr[rep_slot])
-			elif dr.has(rep_slot):
-				var opts: Array = dr[rep_slot]
-				rt = String(opts[rng.randi() % opts.size()])
 			if rt != "":
 				rep.meta["route"] = rt
-				rep.meta["depth"] = int(playbook.rules.get("route_depth", {}).get(rt, 10))
+				rep.meta["depth"] = rep_depth
+			if not rep_zone.is_empty():
+				rep.meta.merge(rep_zone["meta"])
 		_add(ctx, rep)
+
+
+## Could this defender physically be at the ball when it arrives? From where he lines up to where the target lines up, with the
+## time a route of that depth gives him (a deep ball takes longer to arrive than a screen or a flat route).
+func _can_reach_ball(ctx: PlayContext, def_slot: String, target: Matchup) -> bool:
+	var dsp: Vector2 = ctx.def_align.get(def_slot, _BASE_DEF_SPOT.get(def_slot, Vector2(5.0, 0.0)))
+	var osp: Vector2 = ctx.off_align.get(target.off_slot, _BASE_SPOT.get(target.off_slot, Vector2(0.0, 0.0)))
+	var depth: float = float(target.meta.get("depth", 6)) if not target.meta.is_empty() else 6.0
+	if bool(ctx.off_call.get("screen", false)):
+		depth = 0.0
+	return dsp.distance_to(osp) <= 5.5 + 0.9 * depth
 
 
 # ------------------------------------------------------ center protection calls
@@ -630,8 +1062,8 @@ func apply_protection(ctx: PlayContext, call: String) -> void:
 
 
 ## What the center sees of the defense (right with probability = his read accuracy).
-func read_defense(ctx: PlayContext, center: Player) -> void:
-	ctx.reads[PROT_READ] = ChoiceBook.shared().make_look(PROT_READ, ctx, center, rng)   # a disguised call shows another look
+func read_defense(ctx: PlayContext, center: Player, cues: bool = false) -> void:
+	ctx.reads[PROT_READ] = ChoiceBook.shared().make_look(PROT_READ, ctx, center, rng, cues)   # a disguised call shows another look
 
 
 ## An AI center acts on his (possibly mistaken) read of the defense.
@@ -792,10 +1224,18 @@ func _resolve_run(ctx: PlayContext) -> PlayResult:
 	elif share <= 0.3:
 		res.lines.append("The front collapses the line of scrimmage.")
 
+	# his tackle choice (strip / wrap) only matters when he is actually in on the tackle
+	if ctx.human_slot == "" or not (res.tackler_slot == ctx.human_slot or res.assist_slots.has(ctx.human_slot)):
+		for tg in ["lb_tackle", "s_tackle"]:
+			if ctx.run_fx.has(tg):
+				fx_fumble -= float((ctx.run_fx[tg] as Dictionary).get("fumble", 0.0))
 	if rng.randf() < clampf(0.022 + fx_fumble, 0.002, 0.08):
 		res.lines.append("FUMBLE!")
 		if rng.randf() < 0.6:
 			res.forced_by = res.tackler_slot   # the tackler (or the first man to the pile) punched it out
+			var ff_p: Player = ctx.def_team.player_at(res.forced_by) if res.forced_by != "" else null
+			if ff_p != null:
+				res.lines.append("%s punches it out!" % ff_p.full_name)
 		if rng.randf() < 0.5:
 			res.outcome = "fumble_lost"
 			res.lines.append("Recovered by the defense!")
@@ -956,10 +1396,11 @@ func _add_assists(ctx: PlayContext, res: PlayResult, run: bool, exclude: Array, 
 		if cm.role == "carry" and cm.won:
 			beaten[String(cm.def_slot)] = true
 	var bwa: Dictionary = _band_weights(res.yards)
+	var near_y: float = _catch_y(ctx, target) if (not run and target != null) else 0.0
 	for bs in bwa:
 		var rs: String = ctx.real_d(String(bs))
-		if not beaten.has(rs):
-			weights[rs] = float(weights.get(rs, 0.0)) + float(bwa[bs]) * (_tied_factor(rs) if tied.has(rs) else 1.0)
+		if not beaten.has(rs) and (run or target == null or _near(ctx, rs, near_y) > 0.0):
+			weights[rs] = float(weights.get(rs, 0.0)) + float(bwa[bs]) * (_tied_factor(rs) if tied.has(rs) else 1.0) * (_near(ctx, rs, near_y) if (not run and target != null) else 1.0)
 	if not run and target != null:
 		# on a pass the men rushing or covering somebody else are not chasing this catch (a linebacker on the back by the
 		# line of scrimmage does not join a tackle forty yards downfield); the deep help is
@@ -969,8 +1410,16 @@ func _add_assists(ctx: PlayContext, res: PlayResult, run: bool, exclude: Array, 
 				weights.erase(bs2)
 			elif (bm.role == "route" or bm.role == "route_rep") and bs2 != String(target.def_slot) and not bool(bm.meta.get("hook", false)):
 				weights.erase(bs2)
+			elif bm.role == "help" and String(bm.off_slot) != String(target.off_slot):
+				weights.erase(bs2)      # a safety who is over the top of ANOTHER receiver is not in on this tackle
 		for hs in helpers:
 			weights[hs] = float(weights.get(hs, 0.0)) + 1.6 + (1.2 if res.yards >= 20 else 0.0)
+		# nobody joins a tackle he could not physically get to: more than a dozen yards from where it happens is out of reach
+		var spot: Vector2 = Vector2(float(res.yards), near_y)
+		for ws in weights.keys():
+			var wp: Vector2 = ctx.def_align.get(String(ws), _BASE_DEF_SPOT.get(ctx.base_d(String(ws)), Vector2(5.0, 0.0)))
+			if wp.distance_to(spot) > 12.0:
+				weights.erase(ws)
 	for kd in _knocked(ctx):
 		weights.erase(String(kd))
 	weights.erase(res.tackler_slot)
@@ -987,6 +1436,21 @@ func _add_assists(ctx: PlayContext, res: PlayResult, run: bool, exclude: Array, 
 			res.assist_slots.append(second)
 
 
+## How far across the field a catch is: the lateral spot where the route ends.
+func _catch_y(ctx: PlayContext, target: Matchup) -> float:
+	var pt: Vector2 = target.meta.get("pt", Vector2(-99.0, 0.0))
+	if pt.x < -90.0:
+		pt = _catch_point(ctx, ctx.base_o(String(target.off_slot)), String(target.meta.get("route", "")), float(target.meta.get("depth", 6)))
+	return pt.y
+
+
+## A defender chases a ball carrier only if he is near: the weight of a tackler falls off with the lateral distance between where
+## he lines up and where the catch is (a linebacker on the left does not run down a receiver at the right sideline).
+func _near(ctx: PlayContext, real_slot: String, catch_y: float) -> float:
+	var spot: Vector2 = ctx.def_align.get(real_slot, _BASE_DEF_SPOT.get(ctx.base_d(real_slot), Vector2(5.0, 0.0)))
+	return clampf(1.25 - absf(spot.y - catch_y) / 14.0, 0.0, 1.0) if absf(spot.y - catch_y) < 17.0 else 0.0      # (nobody runs down a catch from the far side)
+
+
 ## After a completion: the man who covered the target tackles him, unless the receiver beat him after the catch,
 ## then the nearest free defender does.
 func _completion_tackler(ctx: PlayContext, res: PlayResult, target: Matchup, yac_receiver_won: bool, hook_m: Matchup = null) -> void:
@@ -1001,15 +1465,33 @@ func _completion_tackler(ctx: PlayContext, res: PlayResult, target: Matchup, yac
 	if yac_receiver_won or busy.has(tk):
 		var cw: Dictionary = {}
 		var bwc: Dictionary = _band_weights(maxi(res.yards, 4))
+		var cy: float = _catch_y(ctx, target)
 		for bs in bwc:
 			var rs: String = ctx.real_d(String(bs))
-			if rs != String(target.def_slot) and not busy.has(rs):
-				cw[rs] = float(bwc[bs])
+			if rs != String(target.def_slot) and not busy.has(rs) and _near(ctx, rs, cy) > 0.0:
+				cw[rs] = float(bwc[bs]) * _near(ctx, rs, cy)
 		tk = _weighted_slot(cw)
 		if tk == "":
 			tk = String(target.def_slot)
 	if hook_m != null and not yac_receiver_won:
 		tk = String(hook_m.def_slot)   # the hook defender who won his rep is the man right there
+	var cy2: float = _catch_y(ctx, target)
+	if _near(ctx, tk, cy2) <= 0.0:
+		# the man who owns the route is on the far side of the field from where it was caught: whoever lines up near it makes the tackle
+		var near_w: Dictionary = {}
+		var bwn: Dictionary = _band_weights(maxi(res.yards, 4))
+		for bn in bwn:
+			var rn: String = ctx.real_d(String(bn))
+			var rushing: bool = false
+			for m3 in ctx.matchups:
+				if (m3.role == "rush" or m3.role == "screen") and String(m3.def_slot) == rn:
+					rushing = true
+			var nf: float = _near(ctx, rn, cy2)
+			if not rushing and nf > 0.0:
+				near_w[rn] = float(bwn[bn]) * nf
+		var alt: String = _weighted_slot(near_w)
+		if alt != "":
+			tk = alt
 	res.tackler_slot = tk
 	var skip: Array = [String(target.def_slot)] if (tk != String(target.def_slot) and hook_m == null) else []
 	_add_assists(ctx, res, false, skip, target)
@@ -1052,6 +1534,11 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 			res.seconds = rng.randi_range(25, 35)
 			res.lines.append("%s beats %s and sacks %s for a loss of %d!" %
 					[loser.def_player.full_name, loser.off_player.full_name, qb.full_name, loss])
+			if not ctx.dbl.is_empty():
+				if String(ctx.dbl.get("leaked", "")) == String(loser.def_slot):
+					res.lines.append("He came free where the line doubled %s." % ctx.def_team.player_at(String(ctx.dbl["rusher"])).full_name)
+				elif String(ctx.dbl["rusher"]) == String(loser.def_slot):
+					res.lines.append("He beat the double team.")
 			# about one sack in five is shared between two rushers (half a sack each)
 			res.sack_credits = {String(loser.def_slot): 1.0}
 			if rng.randf() < 0.2:
@@ -1115,7 +1602,7 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 					var dep: int = int(cm.meta.get("depth", 8))
 					cm.role = "route"
 					cm.meta = {"slot": cm.off_slot, "depth": dep, "class": "short" if dep <= 7 else ("medium" if dep <= 12 else "deep"),
-							"yac": 3, "read": false, "route": String(cm.meta.get("route", "dig"))}
+							"yac": 3, "read": false, "route": String(cm.meta.get("route", "dig")), "window": cm.meta.get("window", []), "pt": cm.meta.get("pt", Vector2.ZERO)}
 					routes.push_front(cm)
 					picked_on = true
 					break
@@ -1124,7 +1611,7 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 	if not picked_on and not bool(play.get("screen", false)) and not routes.is_empty():
 		var hot: Array = []
 		for hm in ctx.matchups:
-			if hm.role == "route_rep" and hm.rolled and hm.won and hm.grade == "DOMINANT WIN" and not bool(hm.meta.get("hook", false)):
+			if hm.role == "route_rep" and hm.rolled and hm.won and hm.grade == "DOMINANT WIN" and not bool(hm.meta.get("hook", false)) and not bool(hm.meta.get("keyed", false)):
 				hot.append(hm)
 		var p_find: float = clampf((qb.stat("processing") - 40.0) / 160.0, 0.08, 0.45) * float(playbook.rules.get("open_find_scale", 1.0))
 		if not hot.is_empty() and rng.randf() < p_find:
@@ -1132,7 +1619,7 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 			var hdep: int = int(hrep.meta.get("depth", 8))
 			hrep.role = "route"
 			hrep.meta = {"slot": hrep.off_slot, "depth": hdep, "class": "short" if hdep <= 7 else ("medium" if hdep <= 12 else "deep"),
-					"yac": 3, "read": false, "route": String(hrep.meta.get("route", "dig"))}
+					"yac": 3, "read": false, "route": String(hrep.meta.get("route", "dig")), "window": hrep.meta.get("window", []), "pt": hrep.meta.get("pt", Vector2.ZERO)}
 			routes.insert(mini(1, routes.size()), hrep)
 	var target: Matchup = null
 	var is_open: bool = false
@@ -1144,6 +1631,11 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 			continue   # the quarterback has stopped looking at the corner who keeps winning
 		rm.do_roll(rng)
 		last_rolled = rm
+		if rm.won and i + 1 < mini(allowed, routes.size()):
+			# he is open on his rep but defenders are waiting in the window: a quarterback who processes it well looks elsewhere
+			var seen: float = minf(float(_window_of(ctx, rm)["crowd"]), 1.5) / 1.5
+			if seen > 0.0 and rng.randf() < clampf((qb.stat("processing") - 50.0) / 100.0, 0.05, 0.8) * seen * float(playbook.zone_model.get("see_crowd", 0.5)):
+				continue
 		if rm.won:
 			target = rm
 			is_open = true
@@ -1151,6 +1643,11 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 
 	if pressured:
 		res.lines.append("%s is pressured by %s." % [qb.full_name, loser.def_player.full_name])
+		if not ctx.dbl.is_empty():
+			if String(ctx.dbl.get("leaked", "")) == String(loser.def_slot):
+				res.lines.append("%s comes free where the line doubled %s." % [loser.def_player.full_name, ctx.def_team.player_at(String(ctx.dbl["rusher"])).full_name])
+			elif String(ctx.dbl["rusher"]) == String(loser.def_slot):
+				res.lines.append("%s beats the double team." % loser.def_player.full_name)
 	if picked_on and target != null and target.def_slot == ctx.human_slot:
 		res.lines.append("%s has seen enough: he goes right at you." % qb.full_name)
 
@@ -1164,11 +1661,11 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		if not cands.is_empty() and rng.randf() < float(cd.get("p", 0.6)):
 			target = cands[rng.randi() % cands.size()]
 			target.role = "route"
-			target.meta = {"slot": target.off_slot, "depth": int(cd.get("depth", 4)), "class": "short", "yac": 2, "read": false, "route": "flat"}
+			target.meta = {"slot": target.off_slot, "depth": int(cd.get("depth", 4)), "class": "short", "yac": 2, "read": false, "route": "flat", "window": target.meta.get("window", []), "pt": target.meta.get("pt", Vector2.ZERO)}
 			is_open = true
 			res.lines.append("Nothing downfield. %s checks down to %s." % [qb.full_name, target.off_player.full_name])
 	if target == null:
-		var throw_away_p: float = clampf(0.15 + (qb.stat("processing") - 60.0) * 0.012, 0.1, 0.7)
+		var throw_away_p: float = clampf(0.15 + (qb.stat("processing") - 60.0) * 0.012, 0.1, 0.7) * float(playbook.rules.get("throw_away_scale", 1.0))
 		if rng.randf() < throw_away_p:
 			res.outcome = "incomplete"
 			res.seconds = rng.randi_range(6, 10)
@@ -1181,6 +1678,13 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 	var recv: Player = target.off_player
 	var defender: Player = target.def_player
 	res.target_slot = target.off_slot
+	if ctx.double_on != "" and target.off_slot == ctx.real_o(ctx.double_on):
+		var dn: Array = []
+		for ds in ctx.double_by:
+			var dpl: Player = ctx.def_team.player_at(ctx.real_d(String(ds)))
+			if dpl != null:
+				dn.append(dpl.full_name)
+		res.lines.append("%s is doubled: %s on him with %s." % [recv.full_name, defender.full_name, " and ".join(dn)])
 	var cls: String = String(target.meta.get("class", "short"))
 	var depth: int = int(target.meta.get("depth", 5))
 	var depth_pen: float = 0.0
@@ -1197,9 +1701,11 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		comp_p = 0.30 + (qb.stat("accuracy") - 80.0) * 0.003 + (recv.stat("hands") - 80.0) * 0.003
 	var help_state: int = 0   # 1: the safety won the deep-help rep on the target; -1: the receiver beat him
 	var human_help: bool = false
+	var help_slot: String = ""
 	for hm in ctx.matchups:
 		if hm.role == "help" and hm.rolled and hm.off_slot == target.off_slot:
 			help_state = 1 if not hm.won else -1
+			help_slot = String(hm.def_slot) if help_state == 1 else ""
 			if help_state == 1 and ctx.human_slot != "" and hm.def_slot == ctx.human_slot:
 				human_help = true
 	# A hook-zone linebacker on the back who is thrown to is the SECOND man on him (the back's own cover man is someone
@@ -1220,6 +1726,15 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		hook_state = 1 if not hook_m.won else -1
 	var human_hook: bool = hook_state == 1 and ctx.human_slot != "" and hook_m.def_slot == ctx.human_slot
 	var human_def: bool = (ctx.human_slot != "" and target.def_slot == ctx.human_slot) or human_help or human_hook
+	# defenders waiting in the window (zone men whose zone the throw also lands in, and the help safety who won his rep): a throw
+	# into traffic is harder to complete and, when it fails, more likely picked off
+	var zmod: Dictionary = playbook.zone_model
+	var win: Dictionary = _window_of(ctx, target, help_slot)
+	var crowd: float = float(win["crowd"])
+	if not (win["list"] as Array).is_empty():
+		res.crowd = float(win["int_crowd"])
+		for wv in win["list"]:
+			res.window_slots.append(String(wv["slot"]))
 	if human_def:
 		comp_p += fx_comp
 		if ctx.avoid < 0.0:
@@ -1240,9 +1755,37 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		comp_p -= 0.10 if hook_m.grade == "BEATEN BADLY" else 0.05   # (the grade is the offense's: beaten badly = he won dominantly)
 	elif hook_state == -1:
 		comp_p += 0.02
-	comp_p = clampf(comp_p - press_pen - depth_pen + (0.0 if bool(play.get("screen", false)) else float(playbook.rules.get("pass_comp_shift", 0.0))), 0.05, 0.97)
+	var floor_p: float = 0.05
+	if crowd > 0.0 and not bool(play.get("screen", false)):
+		var dbl_crowd: float = float(win["dbl_crowd"])
+		var pen_w: float = (crowd - dbl_crowd) * float(zmod.get("window_comp_pen", 0.0)) + dbl_crowd * float(zmod.get("double_comp_pen", 0.0))
+		comp_p -= minf(pen_w, float(zmod.get("window_comp_pen_max", 0.0)) + (float(zmod.get("double_comp_pen_extra", 0.0)) if dbl_crowd > 0.0 else 0.0))
+		# the perfect throw and the amazing catch: rare, but better players pull it off more often
+		floor_p = maxf(0.05, float(zmod.get("window_floor", 0.05)) + maxf(0.0, qb.stat("accuracy") - 85.0) * 0.002 + maxf(0.0, recv.stat("hands") - 85.0) * 0.002)
+	comp_p = clampf(comp_p - press_pen - depth_pen + (0.0 if bool(play.get("screen", false)) else float(playbook.rules.get("pass_comp_shift", 0.0))), floor_p, 0.97)
 
-	if rng.randf() < comp_p:
+	# Graded wins: a receiver who beat his man dominantly is wide open (an easier catch), one who merely won is open but contested
+	# (the defender is in the picture: a harder catch and a chance of a breakup).
+	var pos_shift: float = float((playbook.rules.get("comp_pos_shift", {}) as Dictionary).get(recv.pos, 0.0))   # wide receivers are the hardest catches, backs the easiest
+	if is_open and not bool(play.get("screen", false)):
+		if target.grade == "DOMINANT WIN":
+			comp_p += float(playbook.rules.get("win_grade_dominant", 0.0))
+		elif target.grade == "WIN":
+			comp_p += float(playbook.rules.get("win_grade_contested", 0.0))
+		comp_p += pos_shift
+		comp_p = clampf(comp_p, floor_p, 0.98)
+	elif bool(play.get("screen", false)) and pos_shift > 0.0:
+		comp_p = clampf(comp_p + pos_shift, 0.05, 0.98)   # a screen to a back is as catchable as any other throw to a back
+	var completes: bool = rng.randf() < comp_p
+	var hit_by: String = ""
+	if completes:
+		var hpt: Vector2 = target.meta.get("pt", Vector2(-99.0, 0.0))
+		if hpt.x < -90.0:
+			hpt = _catch_point(ctx, String(target.off_slot), String(target.meta.get("route", "")), float(depth))
+		hit_by = _big_hit(ctx, target, win, help_slot, pressured, is_open, qb, recv, hpt)
+		if hit_by != "":
+			completes = false
+	if completes:
 		var air: float = float(depth)
 		if depth >= 8:
 			air += rng.randfn(0.0, 2.2)
@@ -1264,6 +1807,7 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		if hook_state == 1:
 			yac -= 1.5 if hook_m.grade == "BEATEN BADLY" else 0.8   # the second man is on him as soon as he catches it
 		var total: float = (air + maxf(yac, 0.0)) * (1.0 if bool(play.get("screen", false)) else float(playbook.rules.get("pass_yards_scale", 1.0)))
+		total *= float((playbook.rules.get("pass_yards_pos_scale", {}) as Dictionary).get(recv.pos, 1.0))   # a back or tight end gains more after the catch than a checkdown depth alone gives
 		var air_final: float = air
 
 		# --- explosive overlay: beats his man on a deeper route, or breaks tackles after the catch
@@ -1319,6 +1863,14 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		return res
 
 	# --- incomplete or intercepted
+	if hit_by != "":
+		res.outcome = "incomplete"
+		res.seconds = rng.randi_range(6, 10)
+		res.big_hit = hit_by
+		res.defended_by = hit_by
+		var hitter: Player = ctx.def_team.player_at(hit_by)
+		res.lines.append("%s lays the wood on %s over the middle! The ball is knocked loose before he can hold it: incomplete." % [hitter.full_name, recv.full_name])
+		return res
 	if human_def and fx_pi > 0.0 and rng.randf() < fx_pi:
 		var pres := PlayResult.new()
 		pres.outcome = "penalty"
@@ -1341,17 +1893,91 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		int_p += ctx.hesitate * 0.006
 	int_p += (defender.stat("ball_skills") - 70.0) * 0.0015
 	int_p -= (qb.stat("processing") - 80.0) * 0.001
-	int_p = clampf(int_p, 0.01, 0.30)
+	if is_open:
+		int_p *= float(playbook.rules.get("int_dominant_mult", 1.0)) if target.grade == "DOMINANT WIN" else float(playbook.rules.get("int_contested_mult", 1.0))
+	int_p *= 1.0 + float(zmod.get("window_int_boost", 0.0)) * float(win["int_crowd"])
+	int_p = clampf(int_p * float(playbook.rules.get("int_scale", 1.0)), 0.01, 0.30)
 	if rng.randf() < int_p:
 		res.outcome = "interception"
 		res.yards = maxi(depth, 0)
 		res.return_yards = rng.randi_range(0, 25)
 		res.seconds = rng.randi_range(10, 18)
-		res.lines.append("INTERCEPTED! %s jumps the route and picks off %s." %
-				[defender.full_name, qb.full_name])
+		# whoever is best placed takes it: the man on the receiver or a defender waiting in the window (better hands win it more)
+		var pick_k: float = float(zmod.get("int_pick_skill", 22.0))
+		var picker: String = String(target.def_slot)
+		var pool: Array = [{"slot": picker, "w": exp((defender.stat("ball_skills") - 70.0) / pick_k)}]
+		var pool_sum: float = float(pool[0]["w"])
+		for wv in win["list"]:
+			var wp2: Player = ctx.def_team.player_at(String(wv["slot"]))
+			var ww: float = float(wv["w"]) * exp((wp2.stat("ball_skills") - 70.0) / pick_k)
+			pool.append({"slot": String(wv["slot"]), "w": ww})
+			pool_sum += ww
+		var roll_pick: float = rng.randf() * pool_sum
+		for pv in pool:
+			roll_pick -= float(pv["w"])
+			if roll_pick <= 0.0:
+				picker = String(pv["slot"])
+				break
+		res.int_by = picker
+		if picker == String(target.def_slot):
+			res.lines.append("INTERCEPTED! %s jumps the route and picks off %s." % [defender.full_name, qb.full_name])
+		else:
+			var pk: Player = ctx.def_team.player_at(picker)
+			res.lines.append("INTERCEPTED! %s was waiting in the window: he takes %s's throw to %s." % [pk.full_name, qb.full_name, recv.full_name])
 		return res
 
 	res.outcome = "incomplete"
 	res.seconds = rng.randi_range(6, 10)
-	res.lines.append("%s's pass to %s falls incomplete." % [qb.full_name, recv.full_name])
+	# A pass defensed is credited only to a defender who actually won his rep (or the second man who did): a receiver who
+	# beat his man and was missed by the quarterback is not a breakup.
+	var credited: String = ""
+	if not target.won:
+		credited = String(target.def_slot)
+	elif target.grade == "WIN" and rng.randf() < float(playbook.rules.get("breakup_p", 0.0)):
+		credited = String(target.def_slot)    # a contested catch he got a hand in on
+	else:
+		for hm2 in ctx.matchups:
+			# the second man (deep help, hook) only gets the breakup when he clearly won his own rep, not for merely being in the area
+			if hm2.role == "help" and hm2.rolled and not hm2.won and hm2.grade == "BEATEN BADLY" and hm2.off_slot == target.off_slot:
+				credited = String(hm2.def_slot)
+		if credited == "" and hook_state == 1 and hook_m != null and hook_m.grade == "BEATEN BADLY":
+			credited = String(hook_m.def_slot)
+	if credited != "" and not _can_reach_ball(ctx, credited, target):
+		# nobody gets a breakup for a ball he could not have been near (a back's check-down, a screen, a far-side safety): the man
+		# who was on the receiver gets the credit if he was in reach (he got a hand on it), otherwise nobody does
+		credited = String(target.def_slot) if (String(target.def_slot) != credited and _can_reach_ball(ctx, String(target.def_slot), target)) else ""
+	res.defended_by = credited
+	if credited != "":
+		# a receiver who won his rep (an ordinary win) and still did not catch it: the defender got a hand in
+		var hand: String = " gets a hand on it and" if target.won and credited == String(target.def_slot) else ""
+		res.lines.append("%s's pass to %s falls incomplete: %s%s breaks it up." % [qb.full_name, recv.full_name, (ctx.def_team.player_at(credited) as Player).full_name, hand])
+	else:
+		res.miss_reason = _miss_reason(qb, recv, pressured)
+		match res.miss_reason:
+			"hurried":
+				res.lines.append("%s is hurried and the throw to %s sails incomplete." % [qb.full_name, recv.full_name])
+			"dropped":
+				res.lines.append("%s puts it on %s, but he drops it." % [qb.full_name, recv.full_name])
+			"overthrown":
+				res.lines.append("%s overthrows %s. Incomplete." % [qb.full_name, recv.full_name])
+			"underthrown":
+				res.lines.append("%s underthrows %s. Incomplete." % [qb.full_name, recv.full_name])
+			_:
+				res.lines.append("%s throws wide of %s. Incomplete." % [qb.full_name, recv.full_name])
 	return res
+
+
+## Why a pass the defense did not break up fell incomplete: pressure on the quarterback, a drop (worse hands drop more),
+## or an inaccurate throw (worse accuracy misses more, long or short or wide).
+func _miss_reason(qb: Player, recv: Player, pressured: bool) -> String:
+	if pressured and rng.randf() < 0.55:
+		return "hurried"
+	var drop_p: float = clampf(0.26 - (recv.stat("hands") - 70.0) * 0.011, 0.04, 0.45)
+	if rng.randf() < drop_p:
+		return "dropped"
+	var r: float = rng.randf()
+	if r < 0.38:
+		return "overthrown"
+	if r < 0.68:
+		return "underthrown"
+	return "wide"

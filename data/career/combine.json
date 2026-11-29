@@ -1,0 +1,675 @@
+{
+ "_note": "Combine model. A drill result comes from the player's stats (traits), his body and luck, and is compared with the position's table (mean, sd) to give a percentile.",
+ "drills": [
+  "forty",
+  "bench",
+  "vertical",
+  "broad",
+  "cone",
+  "shuttle",
+  "position"
+ ],
+ "labels": {
+  "forty": "40-yard dash",
+  "bench": "Bench press (225 lb reps)",
+  "vertical": "Vertical jump",
+  "broad": "Broad jump",
+  "cone": "3-cone drill",
+  "shuttle": "Short shuttle",
+  "position": "Position drill"
+ },
+ "lower_is_better": [
+  "forty",
+  "cone",
+  "shuttle"
+ ],
+ "drill_trait": {
+  "forty": "speed",
+  "bench": "strength",
+  "vertical": "explosive",
+  "broad": "explosive",
+  "cone": "agility",
+  "shuttle": "agility",
+  "position": "technique"
+ },
+ "body_z": {
+  "forty": -0.25,
+  "bench": 0.4,
+  "vertical": -0.3,
+  "broad": -0.2,
+  "cone": -0.15,
+  "shuttle": -0.15,
+  "position": 0.0
+ },
+ "trait_mean": 62.0,
+ "trait_sd": 10.0,
+ "trait_weight": 0.8,
+ "noise": 0.6,
+ "tables": {
+  "QB": {
+   "height": [
+    75,
+    2.0
+   ],
+   "weight": [
+    223,
+    12
+   ],
+   "forty": [
+    4.8,
+    0.17
+   ],
+   "bench": [
+    18,
+    5
+   ],
+   "vertical": [
+    31,
+    3.5
+   ],
+   "broad": [
+    114,
+    7
+   ],
+   "cone": [
+    7.1,
+    0.25
+   ],
+   "shuttle": [
+    4.35,
+    0.15
+   ]
+  },
+  "RB": {
+   "height": [
+    70,
+    2.0
+   ],
+   "weight": [
+    213,
+    12
+   ],
+   "forty": [
+    4.52,
+    0.12
+   ],
+   "bench": [
+    20,
+    4.5
+   ],
+   "vertical": [
+    34.5,
+    3.5
+   ],
+   "broad": [
+    120,
+    7
+   ],
+   "cone": [
+    7.0,
+    0.25
+   ],
+   "shuttle": [
+    4.3,
+    0.15
+   ]
+  },
+  "FB": {
+   "height": [
+    72,
+    1.5
+   ],
+   "weight": [
+    245,
+    10
+   ],
+   "forty": [
+    4.8,
+    0.15
+   ],
+   "bench": [
+    24,
+    5
+   ],
+   "vertical": [
+    31,
+    3.5
+   ],
+   "broad": [
+    113,
+    7
+   ],
+   "cone": [
+    7.2,
+    0.25
+   ],
+   "shuttle": [
+    4.4,
+    0.15
+   ]
+  },
+  "WR": {
+   "height": [
+    73,
+    2.5
+   ],
+   "weight": [
+    200,
+    14
+   ],
+   "forty": [
+    4.5,
+    0.12
+   ],
+   "bench": [
+    14,
+    4.5
+   ],
+   "vertical": [
+    35,
+    3.5
+   ],
+   "broad": [
+    120,
+    7
+   ],
+   "cone": [
+    6.95,
+    0.25
+   ],
+   "shuttle": [
+    4.2,
+    0.15
+   ]
+  },
+  "TE": {
+   "height": [
+    76.5,
+    1.5
+   ],
+   "weight": [
+    250,
+    11
+   ],
+   "forty": [
+    4.7,
+    0.15
+   ],
+   "bench": [
+    21,
+    5
+   ],
+   "vertical": [
+    33,
+    3.5
+   ],
+   "broad": [
+    117,
+    7
+   ],
+   "cone": [
+    7.1,
+    0.25
+   ],
+   "shuttle": [
+    4.4,
+    0.15
+   ]
+  },
+  "OL": {
+   "height": [
+    77,
+    1.7
+   ],
+   "weight": [
+    313,
+    16
+   ],
+   "forty": [
+    5.2,
+    0.2
+   ],
+   "bench": [
+    26,
+    5.5
+   ],
+   "vertical": [
+    29,
+    3.5
+   ],
+   "broad": [
+    107,
+    7
+   ],
+   "cone": [
+    7.75,
+    0.3
+   ],
+   "shuttle": [
+    4.75,
+    0.2
+   ]
+  },
+  "DE": {
+   "height": [
+    75.5,
+    1.7
+   ],
+   "weight": [
+    266,
+    14
+   ],
+   "forty": [
+    4.8,
+    0.17
+   ],
+   "bench": [
+    24,
+    5
+   ],
+   "vertical": [
+    33,
+    3.5
+   ],
+   "broad": [
+    117,
+    7
+   ],
+   "cone": [
+    7.2,
+    0.25
+   ],
+   "shuttle": [
+    4.45,
+    0.17
+   ]
+  },
+  "DT": {
+   "height": [
+    75,
+    1.7
+   ],
+   "weight": [
+    304,
+    14
+   ],
+   "forty": [
+    5.1,
+    0.18
+   ],
+   "bench": [
+    27,
+    5.5
+   ],
+   "vertical": [
+    29,
+    3.5
+   ],
+   "broad": [
+    108,
+    7
+   ],
+   "cone": [
+    7.55,
+    0.28
+   ],
+   "shuttle": [
+    4.65,
+    0.2
+   ]
+  },
+  "LB": {
+   "height": [
+    74,
+    1.7
+   ],
+   "weight": [
+    240,
+    10
+   ],
+   "forty": [
+    4.65,
+    0.14
+   ],
+   "bench": [
+    22,
+    4.5
+   ],
+   "vertical": [
+    34,
+    3.5
+   ],
+   "broad": [
+    118,
+    7
+   ],
+   "cone": [
+    7.1,
+    0.25
+   ],
+   "shuttle": [
+    4.3,
+    0.15
+   ]
+  },
+  "CB": {
+   "height": [
+    71,
+    1.8
+   ],
+   "weight": [
+    193,
+    10
+   ],
+   "forty": [
+    4.48,
+    0.1
+   ],
+   "bench": [
+    14,
+    4
+   ],
+   "vertical": [
+    36,
+    3
+   ],
+   "broad": [
+    122,
+    6.5
+   ],
+   "cone": [
+    6.9,
+    0.2
+   ],
+   "shuttle": [
+    4.15,
+    0.12
+   ]
+  },
+  "S": {
+   "height": [
+    72,
+    1.5
+   ],
+   "weight": [
+    205,
+    10
+   ],
+   "forty": [
+    4.55,
+    0.12
+   ],
+   "bench": [
+    17,
+    4
+   ],
+   "vertical": [
+    35,
+    3
+   ],
+   "broad": [
+    120,
+    6.5
+   ],
+   "cone": [
+    6.95,
+    0.2
+   ],
+   "shuttle": [
+    4.2,
+    0.13
+   ]
+  }
+ },
+ "table_of": {
+  "QB": "QB",
+  "RB": "RB",
+  "FB": "FB",
+  "WR": "WR",
+  "TE": "TE",
+  "T": "OL",
+  "G": "OL",
+  "C": "OL",
+  "OL": "OL",
+  "DE": "DE",
+  "DT": "DT",
+  "MLB": "LB",
+  "OLB": "LB",
+  "LB": "LB",
+  "CB": "CB",
+  "S": "S"
+ },
+ "traits": {
+  "OL": {
+   "speed": [
+    "speed"
+   ],
+   "strength": [
+    "strength",
+    "run_block"
+   ],
+   "explosive": [
+    "speed",
+    "strength"
+   ],
+   "agility": [
+    "zone_block",
+    "speed"
+   ],
+   "technique": [
+    "pass_block",
+    "run_block",
+    "zone_block",
+    "gap_block",
+    "awareness"
+   ]
+  },
+  "TE": {
+   "speed": [
+    "speed"
+   ],
+   "strength": [
+    "run_block",
+    "pass_block"
+   ],
+   "explosive": [
+    "speed",
+    "run_block"
+   ],
+   "agility": [
+    "elusiveness",
+    "route_man"
+   ],
+   "technique": [
+    "route_man",
+    "route_zone",
+    "hands",
+    "run_block"
+   ]
+  },
+  "WR": {
+   "speed": [
+    "speed"
+   ],
+   "strength": [
+    "blocking",
+    "hands"
+   ],
+   "explosive": [
+    "speed",
+    "elusiveness"
+   ],
+   "agility": [
+    "elusiveness",
+    "route_man",
+    "route_zone"
+   ],
+   "technique": [
+    "route_man",
+    "route_zone",
+    "hands"
+   ]
+  },
+  "RB": {
+   "speed": [
+    "speed"
+   ],
+   "strength": [
+    "power"
+   ],
+   "explosive": [
+    "speed",
+    "power"
+   ],
+   "agility": [
+    "elusiveness",
+    "vision"
+   ],
+   "technique": [
+    "vision",
+    "hands",
+    "pass_block"
+   ]
+  },
+  "QB": {
+   "speed": [
+    "mobility"
+   ],
+   "strength": [
+    "power"
+   ],
+   "explosive": [
+    "power",
+    "mobility"
+   ],
+   "agility": [
+    "mobility"
+   ],
+   "technique": [
+    "accuracy",
+    "processing"
+   ]
+  },
+  "FB": {
+   "speed": [
+    "speed"
+   ],
+   "strength": [
+    "power",
+    "run_block"
+   ],
+   "explosive": [
+    "speed",
+    "power"
+   ],
+   "agility": [
+    "speed"
+   ],
+   "technique": [
+    "run_block",
+    "hands"
+   ]
+  },
+  "DL": {
+   "speed": [
+    "speed"
+   ],
+   "strength": [
+    "strength"
+   ],
+   "explosive": [
+    "speed",
+    "strength"
+   ],
+   "agility": [
+    "speed",
+    "pass_rush"
+   ],
+   "technique": [
+    "pass_rush",
+    "run_defense",
+    "block_shed"
+   ]
+  },
+  "LB": {
+   "speed": [
+    "speed"
+   ],
+   "strength": [
+    "strength",
+    "block_shed"
+   ],
+   "explosive": [
+    "speed",
+    "strength"
+   ],
+   "agility": [
+    "speed",
+    "man_coverage",
+    "zone_coverage"
+   ],
+   "technique": [
+    "tackling",
+    "run_defense",
+    "zone_coverage"
+   ]
+  },
+  "DB": {
+   "speed": [
+    "speed"
+   ],
+   "strength": [
+    "tackling",
+    "run_defense"
+   ],
+   "explosive": [
+    "speed",
+    "ball_skills"
+   ],
+   "agility": [
+    "man_coverage",
+    "speed"
+   ],
+   "technique": [
+    "man_coverage",
+    "zone_coverage",
+    "ball_skills"
+   ]
+  }
+ },
+ "position_drill_names": {
+  "OL": "Kick-slide and mirror",
+  "TE": "Hands and route cuts",
+  "WR": "Gauntlet and routes",
+  "RB": "Hands and cuts",
+  "QB": "Throwing session",
+  "FB": "Lead-block drill",
+  "DL": "Bag drill and mirror",
+  "LB": "Bag drill and coverage",
+  "DB": "Backpedal and W-drill"
+ },
+ "skip_penalty": 4.0,
+ "pro_day_keep_best": true,
+ "interview": {
+  "coach_trust": 4.0,
+  "scheme_mastery": 3.0
+ },
+ "position_value": {
+  "QB": 3,
+  "OL": 2,
+  "DL": 3,
+  "CB": 2,
+  "WR": 1,
+  "TE": 0,
+  "S": -1,
+  "LB": -1,
+  "RB": -2,
+  "FB": -4
+ },
+ "stock": {
+  "overall": 0.55,
+  "ceiling": 0.35,
+  "combine": 0.15,
+  "scout_noise": 3.0
+ }
+}

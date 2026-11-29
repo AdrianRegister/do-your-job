@@ -15,7 +15,7 @@ func ok(cond: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	var league: League = League.load_preset("mini")
+	var league: League = League.load_preset(DataLoader.preset_env())
 	var book: Dictionary = {}
 	var rosters: Dictionary = {}
 	for tid in league.team_ids():

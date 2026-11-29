@@ -16,6 +16,19 @@ var players: Dictionary = {}    # slot -> Player currently on the field
 var starters: Dictionary = {}   # slot -> starting Player
 var bench: Array = []           # Players currently on the sideline (backups, or starters being rested)
 var bench_all: Array = []       # original backups (for reset)
+var hurt: Array = []                # players out of this game with an injury (neither on the field nor on the bench)
+var stinger_wait: Dictionary = {}   # Player -> {slot, series}: a stinger sits out a few series, then comes back
+var returning: Dictionary = {}      # slot -> the stinger who goes back in at the next snap
+var rest_in_blowouts: bool = false  # career teams: backups and role players come in during low-leverage moments (see GameState)
+var blowout: bool = false           # this snap: the game is lopsided enough for this team to rest people (a 1st down only stops NEW substitutions)
+var low_leverage: float = 0.0        # this snap: the chance each starter sits (set by GameState; 0 = everybody plays)
+var lowlev_slots: Dictionary = {}    # slots whose starter sat for leverage reasons and must come back when the game tightens
+var sub_rng: RandomNumberGenerator
+var depth_ordered: bool = false   # career teams: substitutes come off the bench in the coaches' depth order, not by freshness alone
+var plan_open: bool = false          # this snap: a planned rotation snap is allowed (not a 1st down, not a tight game, not the 2-minute drill)
+var plan_budget: Dictionary = {}     # stat group -> planned rotation snaps left this game for the first man off the bench
+var plan_stint: Dictionary = {}      # slot -> snaps the planned substitute still stays in
+const PLAN_CHANCE: float = 0.10      # per eligible snap, per slot
 var garbage_time: bool = false   # a huge lead late: the coach pulls the starters
 const BASE_OFF: Array = ["QB", "RB", "TE", "WR1", "WR2", "WR3", "LT", "LG", "C", "RG", "RT"]
 const BASE_DEF: Array = ["DE_L", "DT_L", "DT_R", "DE_R", "LB_L", "LB_M", "LB_R", "CB_L", "CB_R", "S_F", "S_S"]
@@ -63,18 +76,73 @@ func unit_slots(side: String) -> Array:
 func all_players() -> Array:
 	var out: Array = players.values()
 	out.append_array(bench)
+	out.append_array(hurt)
 	return out
+
+
+## A player hurt in this game leaves the field: a bench player of his position takes his place (a stinger comes back after
+## `series` more of his unit's series; series < 0 = out for the game). Returns the substitution line.
+func injure(p: Player, series: int, text: String) -> String:
+	p.injury_text = text
+	var slot: String = p.slot
+	var line: String = ""
+	var rep: Player = null
+	if slot != "":
+		for b in bench:
+			if b.pos == p.pos and (rep == null or _better_sub(b, rep)):
+				rep = b
+		if rep == null:
+			for b2 in bench:
+				if rep == null or _better_sub(b2, rep):
+					rep = b2      # nobody of his position is left: the best man on the bench plays out of position
+		if rep != null:
+			line = _swap(slot, rep, "injured")
+			bench.erase(p)
+	else:
+		bench.erase(p)
+	if series < 0:
+		if slot != "" and starters.get(slot) == p and rep != null:
+			starters[slot] = rep
+		hurt.append(p)
+	else:
+		stinger_wait[p] = {"slot": slot, "series": series}
+		hurt.append(p)
+	return line
+
+
+## One of a unit's series starts: the stingers of that unit wait one less (and come back when it is their turn).
+func series_tick(side: String) -> void:
+	for p in stinger_wait.keys():
+		var w: Dictionary = stinger_wait[p]
+		var is_off: bool = (p as Player).pos in ["QB", "RB", "WR", "TE", "OL"]
+		if (side == "offense") != is_off:
+			continue
+		if int(w["series"]) <= 0:
+			hurt.erase(p)
+			stinger_wait.erase(p)
+			(p as Player).injury_text = ""
+			var slot: String = String(w["slot"])
+			if slot != "" and players.get(slot) != p and starters.get(slot) == p:
+				returning[slot] = p
+			else:
+				bench.append(p)
+		else:
+			w["series"] = int(w["series"]) - 1
 
 
 func reset() -> void:
 	for slot in starters:
 		players[slot] = starters[slot]
 		(starters[slot] as Player).slot = String(slot)
+	hurt = []
+	stinger_wait = {}
+	returning = {}
 	bench = bench_all.duplicate()
 	for p in bench:
 		(p as Player).slot = ""
 	for p in all_players():
 		(p as Player).energy = 100.0
+		(p as Player).injury_text = ""
 
 
 # ---------------------------------------------------------------- ratings
@@ -132,15 +200,71 @@ func rotate_unit(side: String, active: Array = []) -> Array:
 	var events: Array = []
 	if active.is_empty():
 		active = BASE_OFF if side == "offense" else BASE_DEF
+	if rest_in_blowouts and sub_rng != null and plan_budget.is_empty():
+		for g in ["RB", "WR", "TE", "OL", "DL", "LB", "DB"]:
+			plan_budget[g] = sub_rng.randi_range(4, 6)      # the first man off the bench at each position gets a few planned snaps a game
 	for slot in active:
 		var cur: Player = players[slot]
 		var starter: Player = starters[slot]
+		if returning.has(slot):
+			var back: Player = returning[slot]
+			returning.erase(slot)
+			events.append(_swap(String(slot), back, "back from a stinger"))
+			continue
+		if hurt.has(starter):
+			continue     # the starter is hurt and still out: his replacement stays
+		if rest_in_blowouts and sub_rng != null:
+			# planned rotation: the first man off the bench gets a short stint (two snaps) in a low-leverage moment
+			if plan_stint.has(slot):
+				if cur != starter and plan_open and int(plan_stint[slot]) > 0 and int(plan_budget.get(cur.pos, 0)) > 0:
+					plan_stint[slot] = int(plan_stint[slot]) - 1
+					plan_budget[cur.pos] = int(plan_budget[cur.pos]) - 1
+					continue
+				plan_stint.erase(slot)
+				if cur != starter:
+					events.append(_swap(String(slot), starter, "rotation over"))
+					continue
+			elif plan_open and cur == starter and cur.pos != "QB" and int(plan_budget.get(cur.pos, 0)) > 0 and not lowlev_slots.has(slot) and sub_rng.randf() < PLAN_CHANCE:
+				var first: Player = null
+				for b0 in bench:
+					if b0.pos == cur.pos and b0.energy >= 55.0 and (first == null or _better_sub(b0, first)):
+						first = b0
+				if first != null and (not depth_ordered or first.depth_rank == 0):
+					events.append(_swap(String(slot), first, "planned rotation"))
+					plan_stint[slot] = 1
+					plan_budget[cur.pos] = int(plan_budget[cur.pos]) - 1
+					continue
+		if rest_in_blowouts and not garbage_time:
+			if blowout:
+				if low_leverage > 0.0 and cur == starter and cur.pos != "QB" and sub_rng != null and sub_rng.randf() < low_leverage:
+					var cands: Array = []
+					for b2 in bench:
+						if b2.pos == cur.pos and b2.energy >= 55.0:
+							cands.append(b2)
+					cands.sort_custom(func(x, y): return _better_sub(x, y))
+					if not cands.is_empty():
+						# usually the first man off the bench, sometimes the second or third
+						var pick: int = 0
+						var r: float = sub_rng.randf()
+						if r > 0.6 and cands.size() > 1:
+							pick = 1 if r < 0.95 or cands.size() < 3 else 2
+						events.append(_swap(String(slot), cands[pick], "comfortable lead"))
+						lowlev_slots[slot] = true
+						continue
+				# a starter the rest roll skipped is still pulled when he is spent: fall through to the tired check
+				if cur != starter or cur.energy >= float(SUB_OUT_BELOW.get(cur.pos, 48.0)):
+					continue
+			elif lowlev_slots.has(slot):
+				lowlev_slots.erase(slot)
+				if cur != starter:
+					events.append(_swap(String(slot), starter, "back in, the game is close"))
+					continue
 		if garbage_time:
 			# game in hand: backups play (the freshest same-position player on the bench)
 			if cur == starter:
 				var rep: Player = null
 				for b in bench:
-					if b.pos == cur.pos and (rep == null or b.energy > rep.energy):
+					if b.pos == cur.pos and (rep == null or _better_sub(b, rep)):
 						rep = b
 				if rep != null:
 					events.append(_swap(String(slot), rep, "game in hand"))
@@ -153,7 +277,7 @@ func rotate_unit(side: String, active: Array = []) -> Array:
 		var best: Player = null
 		for b in bench:
 			if b.pos == cur.pos and b.energy > cur.energy + SUB_NEEDS_GAIN:
-				if best == null or b.energy > best.energy:
+				if best == null or _better_sub(b, best):
 					best = b
 		if best != null:
 			events.append(_swap(String(slot), best, "tired"))
@@ -162,13 +286,23 @@ func rotate_unit(side: String, active: Array = []) -> Array:
 	return ["%s sub: %s" % [nickname, ", ".join(events)]]
 
 
+## Which of two bench candidates the coach sends in: the fresher one, or (career teams) the one higher in his depth order.
+func _better_sub(a: Player, b: Player) -> bool:
+	if depth_ordered:
+		return a.depth_rank < b.depth_rank
+	return a.energy > b.energy
+
+
 func _swap(slot: String, incoming: Player, why: String) -> String:
 	var out: Player = players[slot]
 	bench.erase(incoming)
-	bench.append(out)
+	if not hurt.has(out):
+		bench.append(out)
 	players[slot] = incoming
 	incoming.slot = slot
+	incoming.bench_reason = ""
 	out.slot = ""
+	out.bench_reason = why
 	return "%s in for %s (%s, %d%%)" % [incoming.full_name, out.full_name, why, roundi(out.energy)]
 
 

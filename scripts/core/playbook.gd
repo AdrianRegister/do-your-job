@@ -19,6 +19,8 @@ var personnel: Dictionary = {}      # offensive groupings (11, 12, 13, 21, 22)
 var packages: Dictionary = {}       # defensive packages (base, nickel, dime)
 var rules: Dictionary = {}          # engine switches (check-down, WR blocking effect)
 var explosive: Dictionary = {}      # explosive-play rates (see data/playbook.json)
+var zone_model: Dictionary = {}     # zone coverage by landmark: route end points, window and double-coverage tuning
+var zone_shells: Dictionary = {}    # shell id -> {base defensive slot: [depth, lateral, half-depth, half-width]}
 
 
 static func from_file(path: String = "res://data/playbook.json") -> Playbook:
@@ -35,6 +37,8 @@ static func from_file(path: String = "res://data/playbook.json") -> Playbook:
 	pb.motion_model = raw.get("motion_model", {})
 	pb.shifts = raw.get("shifts", {})
 	pb.explosive = raw.get("explosive", {})
+	pb.zone_model = raw.get("zone_model", {})
+	pb.zone_shells = raw.get("zone_shells", {})
 	pb.rules = raw.get("rules", {})
 	pb.personnel = raw.get("personnel", {})
 	pb.packages = raw.get("packages", {})

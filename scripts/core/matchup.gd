@@ -28,6 +28,7 @@ var meta: Dictionary = {}    # route data (depth, class, yac)
 
 var rolled: bool = false
 var roll: float = 0.0
+var p_roll: float = 0.0       # the win chance the roll was made against
 var won: bool = false
 var grade: String = ""
 
@@ -59,6 +60,7 @@ func do_roll(rng: RandomNumberGenerator) -> void:
 	rolled = true
 	var p: float = win_prob()
 	roll = rng.randf()
+	p_roll = p
 	won = roll < p
 	if won:
 		grade = "DOMINANT WIN" if roll < p * 0.35 else "WIN"
@@ -69,6 +71,15 @@ func do_roll(rng: RandomNumberGenerator) -> void:
 ## Ball carrier vs tackler contests (missed / broken tackles come from these).
 func is_tackle() -> bool:
 	return kind == "rb_run" or kind == "wr_carry" or kind == "qb_run" or kind == "yac"
+
+
+## A pancake: a block won by a wide margin (the best 7% of the winning rolls; the NFL's rate is about one a game for a starter).
+## The engine's DOMINANT WIN (best 35%) still drives the knocked-down defender and the run; this is the stat and the call-out.
+const PANCAKE_SHARE: float = 0.07
+
+
+func is_pancake() -> bool:
+	return rolled and won and grade == "DOMINANT WIN" and roll < p_roll * PANCAKE_SHARE
 
 
 func is_blocking() -> bool:

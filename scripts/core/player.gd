@@ -12,12 +12,19 @@ const DRAIN_SCALE: float = 0.88
 var full_name: String = ""
 var pos: String = ""       # stat group: OL, QB, RB, WR, TE, DL, LB, DB
 var slot: String = ""      # field slot while on the field ("" on the bench)
+var bench_reason: String = ""   # why the coach took him out (the last substitution's reason; "" when he never played this game)
 var number: int = 0
 var team_id: String = ""
 var uid: String = ""       # the career record id (empty in Quick Game)
 var stats: Dictionary = {}
 var energy: float = 100.0
 var drain_mult: float = 1.0     # one-shot extra cost for the next snap (e.g. an aggressive technique)
+var stamina_mult: float = 1.0   # career: conditioning slows the drain a little (below 1.0)
+var depth_rank: int = 0         # career: the coaches' order among the bench players of a position (0 = first off the bench)
+var age: int = 25               # career: for the injury hazard
+var fragility: float = 1.0      # career: how injury-prone he is (hidden; 1.0 = the league average)
+var reinjury_mult: float = 1.0  # career: extra injury risk for the first games after coming back from an injury
+var injury_text: String = ""    # hurt in THIS game: what it is ("" = healthy)
 
 
 func stat(key: String) -> float:
@@ -45,7 +52,7 @@ func last_name() -> String:
 
 
 func drain(mult: float = 1.0) -> void:
-	energy = maxf(0.0, energy - float(DRAIN.get(pos, 3.5)) * DRAIN_SCALE * mult * drain_mult)
+	energy = maxf(0.0, energy - float(DRAIN.get(pos, 3.5)) * DRAIN_SCALE * mult * drain_mult * stamina_mult)
 	drain_mult = 1.0
 
 

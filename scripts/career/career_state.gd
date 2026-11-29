@@ -17,7 +17,16 @@ var league: League
 var calendar: CareerCalendar
 var players: Dictionary = {}        # player id -> PlayerRecord
 var user_player_id: String = ""
-var rosters: Dictionary = {}        # team id -> roster / depth chart (Phase 1)
+var id_seq: int = 0                 # counter for the ids of generated players (prospects)
+var rosters: Dictionary = {}        # team id -> TeamRoster (active and practice squad ids, depth chart)
+var season: Dictionary = {}         # the current season (see CareerSeason): schedule, user results, week
+var ledger: Dictionary = {}         # this season's all-player ledger: player id -> counters (see GameLedger)
+var history: Array = []             # one record per finished season: {year, champion, awards (see CareerAwards), standings order}
+var hall: Dictionary = {"inducted": []}   # the Hall of Fame: [{id, name, year, score}]
+var picks: Array = []               # draft pick ownership (see PickBook)
+var gms: Dictionary = {}            # team id -> its general manager (see GeneralManager)
+var transactions: Array = []        # the league's trades, signings and cuts, newest last (see Transactions)
+var draft: Dictionary = {}          # the current draft (see DraftEngine.to_dict); empty outside the draft
 var standings: Dictionary = {}      # season -> standings (Phase 1)
 var settings: Dictionary = {}       # user options (sim speed, ticker, ...)
 var log: Array = []                 # [{season, step, kind, text}] the career's news, newest last
@@ -55,6 +64,12 @@ func add_player(rec: PlayerRecord) -> void:
 	players[rec.id] = rec
 
 
+## A fresh id for a generated player: P2027-0042.
+func new_player_id(year: int) -> String:
+	id_seq += 1
+	return "P%d-%04d" % [year, id_seq]
+
+
 func user_player() -> PlayerRecord:
 	return players.get(user_player_id, null)
 
@@ -73,7 +88,12 @@ func players_where(status: String, team: String = "") -> Array:
 
 ## Moves the calendar one step and notes it in the log. Returns the new step ({} when something blocks the calendar).
 func advance() -> Dictionary:
+	var done_phase: String = ""
+	if calendar.step_index >= 0 and calendar.step_index < calendar.steps.size():
+		done_phase = String(calendar.steps[calendar.step_index]["phase"])
 	var st: Dictionary = calendar.advance()
+	if done_phase != "":
+		InjuryCare.step_done(self, done_phase)          # the step is over: injured players heal, rosters are topped up
 	if not st.is_empty():
 		log_event("calendar", String(st["title"]))
 	return st
@@ -104,9 +124,16 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "label": label, "created_at": created_at, "seed": CareerJson.big_to_text(seed_value),
 		"rng_state": CareerJson.big_to_text(rng().state),
-		"league": league.to_dict(), "calendar": calendar.to_dict(), "players": pd, "user_player_id": user_player_id,
-		"rosters": rosters.duplicate(true), "standings": standings.duplicate(true), "settings": settings.duplicate(true), "log": log.duplicate(true),
+		"league": league.to_dict(), "calendar": calendar.to_dict(), "players": pd, "user_player_id": user_player_id, "id_seq": id_seq,
+		"rosters": _rosters_dict(), "picks": picks.duplicate(true), "gms": gms.duplicate(true), "transactions": transactions.duplicate(true), "draft": draft.duplicate(true), "history": history.duplicate(true), "hall": hall.duplicate(true), "season": season.duplicate(true), "ledger": ledger.duplicate(true), "standings": standings.duplicate(true), "settings": settings.duplicate(true), "log": log.duplicate(true),
 	}
+
+
+func _rosters_dict() -> Dictionary:
+	var out: Dictionary = {}
+	for tid in rosters:
+		out[tid] = (rosters[tid] as TeamRoster).to_dict()
+	return out
 
 
 static func from_dict(d: Dictionary) -> CareerState:
@@ -120,7 +147,17 @@ static func from_dict(d: Dictionary) -> CareerState:
 	for pid in d.get("players", {}):
 		st.players[String(pid)] = PlayerRecord.from_dict(d["players"][pid])
 	st.user_player_id = String(d.get("user_player_id", ""))
-	st.rosters = CareerJson.ints(d.get("rosters", {}))
+	st.id_seq = int(d.get("id_seq", 0))
+	for tid in d.get("rosters", {}):
+		st.rosters[String(tid)] = TeamRoster.from_dict(d["rosters"][tid])
+	st.picks = CareerJson.ints(d.get("picks", []))
+	st.gms = CareerJson.ints(d.get("gms", {}))
+	st.transactions = CareerJson.ints(d.get("transactions", []))
+	st.draft = CareerJson.ints(d.get("draft", {}))
+	st.history = CareerJson.ints(d.get("history", []))
+	st.hall = CareerJson.ints(d.get("hall", {"inducted": []}))
+	st.season = CareerJson.ints(d.get("season", {}))
+	st.ledger = CareerJson.ints(d.get("ledger", {}))
 	st.standings = CareerJson.ints(d.get("standings", {}))
 	st.settings = CareerJson.ints(d.get("settings", {}))
 	st.log = CareerJson.ints(d.get("log", []))
@@ -128,4 +165,8 @@ static func from_dict(d: Dictionary) -> CareerState:
 	st._rng.seed = st.seed_value
 	if d.has("rng_state"):
 		st._rng.state = CareerJson.big_from_text(d["rng_state"])
+	if not st.rosters.is_empty():
+		Contracts.ensure(st)      # an older save gets its contracts (a no-op when everyone has one)
+		PickBook.ensure(st)
+		GeneralManager.ensure(st)
 	return st

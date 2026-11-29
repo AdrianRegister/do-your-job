@@ -5,7 +5,8 @@ python tools/build_rosters.py
 Inputs
   data/career/source/depth_charts_2026-11-24.txt   real depth charts (names, positions, depth order) from ESPN
   data/teams.json                                  the original six teams: real stat blocks for players already in the game
-  data/career/source/player_notes.json             hand-made ovr / age / position notes for notable players (my estimates)
+  data/career/source/player_notes.json             hand-made ovr / age / position notes for notable players (my estimates).
+                                                   Keyed by name, or "Name|TEAM" when two real players share a name (the team key wins).
 
 What is real and what is estimated (every player carries a `confidence` tag)
   "existing"   the player was already in data/teams.json: the stat block is the one the game already had
@@ -27,7 +28,7 @@ import re
 import statistics as st
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SRC = os.path.join(ROOT, "data", "career", "source", "depth_charts_2026-11-24.txt")
+SRCS = [os.path.join(ROOT, "data", "career", "source", f) for f in ("depth_charts_2026-11-24.txt", "depth_charts_2026-11-24_b.txt", "depth_charts_2026-11-24_c.txt")]
 NOTES = os.path.join(ROOT, "data", "career", "source", "player_notes.json")
 OUT = os.path.join(ROOT, "data", "career", "rosters")
 os.makedirs(OUT, exist_ok=True)
@@ -79,12 +80,13 @@ LABEL_34.update({"LDE": ("DL", "DT"), "RDE": ("DL", "DT"), "NT": ("DL", "DT"), "
 
 def parse_source():
     teams = {}
-    for line in open(SRC, encoding="utf-8"):
-        line = line.strip()
-        if not line or line.startswith("#"):
-            continue
-        team, label, depth, name, tag = (line.split("|") + [""])[:5]
-        teams.setdefault(team, []).append((label, int(depth), name, tag))
+    for src in SRCS:
+        for line in open(src, encoding="utf-8"):
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            team, label, depth, name, tag = (line.split("|") + [""])[:5]
+            teams.setdefault(team, []).append((label, int(depth), name, tag))
     return teams
 
 
@@ -145,8 +147,40 @@ COORD = {
     "DAL": {"head_coach": "Brian Schottenheimer", "oc": ("Klayton Adams", 68, 66), "dc": ("Christian Parker", 66, 64)},
     "NYG": {"head_coach": "John Harbaugh", "oc": ("Matt Nagy", 78, 76), "dc": ("Dennard Wilson", 74, 72)},
     "WAS": {"head_coach": "Dan Quinn", "oc": ("David Blough", 62, 60), "dc": ("Daronte Jones", 70, 68)},
+    # second batch (AFC West, NFC South): staff names from memory of the 2026 offseason, NOT verified; ratings are estimates
+    "DEN": {"head_coach": "Sean Payton", "oc": ("Joe Lombardi", 70, 68), "dc": ("Vance Joseph", 76, 72)},
+    "KC": {"head_coach": "Andy Reid", "oc": ("Andy Reid", 90, 88), "dc": ("Steve Spagnuolo", 88, 86)},
+    "LV": {"head_coach": "Klint Kubiak", "oc": ("Klint Kubiak", 83, 80), "dc": ("Rob Leonard", 62, 60)},
+    "LAC": {"head_coach": "Jim Harbaugh", "oc": ("Mike McDaniel", 74, 74), "dc": ("Chris O'Leary", 68, 66)},
+    "ATL": {"head_coach": "Kevin Stefanski", "oc": ("Tommy Rees", 64, 62), "dc": ("Jeff Ulbrich", 66, 64)},
+    "CAR": {"head_coach": "Dave Canales", "oc": ("Brad Idzik", 62, 60), "dc": ("Ejiro Evero", 74, 72)},
+    "NO": {"head_coach": "Kellen Moore", "oc": ("Kellen Moore", 74, 72), "dc": ("Brandon Staley", 68, 66)},
+    "TB": {"head_coach": "Todd Bowles", "oc": ("Zac Robinson", 66, 64), "dc": ("Todd Bowles", 80, 78)},
+    # third batch (staff names from the ESPN / Wikipedia fetch of 2026-11-24, ratings are estimates)
+    "BUF": {"head_coach": "Joe Brady", "oc": ("Pete Carmichael Jr.", 66, 64), "dc": ("Jim Leonhard", 70, 68)},
+    "MIA": {"head_coach": "Jeff Hafley", "oc": ("Bobby Slowik", 66, 64), "dc": ("Sean Duggan", 62, 60)},
+    "NE": {"head_coach": "Mike Vrabel", "oc": ("Josh McDaniels", 76, 74), "dc": ("Zak Kuhr", 64, 62)},
+    "NYJ": {"head_coach": "Aaron Glenn", "oc": ("Frank Reich", 68, 66), "dc": ("Brian Duker", 62, 60)},
+    "HOU": {"head_coach": "DeMeco Ryans", "oc": ("Nick Caley", 66, 64), "dc": ("Matt Burke", 72, 70)},
+    "IND": {"head_coach": "Shane Steichen", "oc": ("Jim Bob Cooter", 64, 62), "dc": ("Lou Anarumo", 78, 76)},
+    "JAX": {"head_coach": "Liam Coen", "oc": ("Grant Udinski", 66, 64), "dc": ("Anthony Campanile", 66, 64)},
+    "TEN": {"head_coach": "Robert Saleh", "oc": ("Brian Daboll", 78, 76), "dc": ("Gus Bradley", 70, 68)},
+    "CHI": {"head_coach": "Ben Johnson", "oc": ("Press Taylor", 66, 64), "dc": ("Dennis Allen", 70, 68)},
+    "DET": {"head_coach": "Dan Campbell", "oc": ("Drew Petzing", 66, 64), "dc": ("Kelvin Sheppard", 64, 62)},
+    "GB": {"head_coach": "Matt LaFleur", "oc": ("Adam Stenavich", 72, 70), "dc": ("Jonathan Gannon", 72, 70)},
+    "MIN": {"head_coach": "Kevin O'Connell", "oc": ("Wes Phillips", 68, 66), "dc": ("Brian Flores", 82, 80)},
+    "ARI": {"head_coach": "Mike LaFleur", "oc": ("Nathaniel Hackett", 66, 64), "dc": ("Teryl Austin", 64, 62)},
+    "LAR": {"head_coach": "Sean McVay", "oc": ("Nathan Scheelhaase", 70, 68), "dc": ("Chris Shula", 66, 64)},
+    "SF": {"head_coach": "Kyle Shanahan", "oc": ("Klay Kubiak", 72, 70), "dc": ("Raheem Morris", 74, 72)},
+    "SEA": {"head_coach": "Mike Macdonald", "oc": ("Brian Fleury", 68, 66), "dc": ("Aden Durde", 74, 72)},
 }
-COLORS = {"CLE": ("#311D00", "#FF3C00"), "DAL": ("#003594", "#B0B7BC"), "NYG": ("#0B2265", "#A71930"), "WAS": ("#5A1414", "#FFB612")}
+COLORS = {"CLE": ("#311D00", "#FF3C00"), "DAL": ("#003594", "#B0B7BC"), "NYG": ("#0B2265", "#A71930"), "WAS": ("#5A1414", "#FFB612"),
+          "DEN": ("#FB4F14", "#002244"), "LV": ("#000000", "#A5ACAF"), "LAC": ("#0080C6", "#FFC20E"), "ATL": ("#A71930", "#000000"),
+          "CAR": ("#0085CA", "#101820"), "NO": ("#D3BC8D", "#101820"), "TB": ("#D50A0A", "#34302B"),
+          "BUF": ("#00338D", "#C60C30"), "MIA": ("#008E97", "#FC4C02"), "NE": ("#002244", "#C60C30"), "NYJ": ("#125740", "#FFFFFF"),
+          "HOU": ("#03202F", "#A71930"), "IND": ("#002C5F", "#A2AAAD"), "JAX": ("#006778", "#D7A22A"), "TEN": ("#4B92DB", "#0C2340"),
+          "CHI": ("#0B162A", "#C83803"), "DET": ("#0076B6", "#B0B7BC"), "GB": ("#203731", "#FFB612"), "MIN": ("#4F2683", "#FFC62F"),
+          "ARI": ("#97233F", "#000000"), "LAR": ("#003594", "#FFA300"), "SF": ("#AA0000", "#B3995D"), "SEA": ("#002244", "#69BE28")}
 for tm in teams_json["teams"]:
     COLORS.setdefault(tm["id"], (tm["color"], tm.get("alt", "#F2F2F2")))
 COORD_NOTE = ("Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and "
@@ -177,7 +211,7 @@ def build_team(team_id, entries):
     for name, p in people.items():
         p["slots"].sort(key=lambda x: (x[0], x[1]))
         depth, label, g, d = p["slots"][0]
-        n = notes.get(name, {})
+        n = notes.get("%s|%s" % (name, team_id), notes.get(name, {}))
         if "position" in n:
             g = {"S": "DB", "CB": "DB", "FB": "FB", "TE": "TE", "OL": "OL", "DE": "DL", "DT": "DL", "LB": "LB", "QB": "QB", "RB": "RB", "WR": "WR"}[n["position"]]
             d = n["position"] if n["position"] in ("S", "CB", "DE", "DT", "TE", "FB") else d
@@ -185,7 +219,7 @@ def build_team(team_id, entries):
     existing_numbers = {}
     for name, p in people.items():
         e = existing.get(name)
-        n = notes.get(name, {})
+        n = notes.get("%s|%s" % (name, team_id), notes.get(name, {}))
         g, d, rank = p["group"], p["detail"], p["rank"]
         if e and e[0] == g:   # already in the game: keep its stat block (my notes then only add age and position)
             stats = e[2]
@@ -309,7 +343,8 @@ def build_team(team_id, entries):
 def main():
     src = parse_source()
     print("%-4s %6s %6s %6s %6s | %s" % ("team", "real", "gen", "active", "ps", "mean ovr of the starters (QB RB WR TE OL DL LB DB)"))
-    for team_id in ["BAL", "CIN", "PIT", "PHI", "CLE", "DAL", "NYG", "WAS"]:
+    for team_id in ["BAL", "CIN", "PIT", "PHI", "CLE", "DAL", "NYG", "WAS", "DEN", "KC", "LV", "LAC", "ATL", "CAR", "NO", "TB",
+                    "BUF", "MIA", "NE", "NYJ", "HOU", "IND", "JAX", "TEN", "CHI", "DET", "GB", "MIN", "ARI", "LAR", "SF", "SEA"]:
         roster = build_team(team_id, src[team_id])
         json.dump(roster, open(os.path.join(OUT, team_id + ".json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
         pl = roster["players"]

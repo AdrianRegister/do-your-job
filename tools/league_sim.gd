@@ -24,7 +24,7 @@ func _initialize() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var seasons: int = int(args[0]) if args.size() > 0 else 1
 	var seed: int = int(args[1]) if args.size() > 1 else 1
-	league = League.load_preset("mini")
+	league = League.load_preset(DataLoader.preset_env())
 	pb = Playbook.from_file()
 	for tid in league.team_ids():
 		var info: Dictionary = league.teams[tid]

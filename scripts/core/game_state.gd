@@ -27,6 +27,7 @@ var overtime_enabled: bool = false           # playoff rules: a tie after four q
 var ot_periods: int = 0                      # overtime periods started so far
 var ot_receiver: Team                        # who received the kickoff in the current overtime period
 var ended_in_ot: bool = false
+var user_bonus: float = 0.0               # career: rating points on the user's own reps (scheme mastery, film study, readiness)
 var observer: Callable = Callable()   # called with (ctx, res) at the start of apply_result
 var game_seed: int = 0                       # the seed this game was started with (0 = random)
 var score: Dictionary = {}
@@ -40,6 +41,8 @@ var flavor: float = 0.0           # the role's own flavored channel (e.g. a WR's
 var timeouts: Dictionary = {}     # team id -> timeouts left this half
 var clock_running: bool = false   # the last play left the clock running (matters for spikes)
 var momentum_events: Array = []   # lines about momentum swings, shown after the snap
+var injuries_on: bool = false     # career games: players can get hurt (Quick Game: no injuries)
+var injury_events: Array = []     # every injury of this game: {uid, name, team_id, pos, injury, type, weeks, series, snap, user}
 
 const MOMENTUM_CAP: float = 3.0   # rating points
 const MOMENTUM_DECAY: float = 0.85  # per snap
@@ -53,6 +56,8 @@ func start(user: Team, opp: Team, pb: Playbook, options: Dictionary = {}) -> voi
 		rng.seed = game_seed   # a seeded game replays exactly (same plays, same score)
 	else:
 		rng.randomize()
+	injuries_on = bool(options.get("injuries", false))
+	injury_events = []
 	quarter_seconds = int(options.get("quarter_seconds", QUARTER_SECONDS))
 	overtime_enabled = bool(options.get("overtime", false))
 	ot_periods = 0
@@ -211,8 +216,19 @@ func _clock_special() -> String:
 			return "kneel"
 	if quarter == 2 and diff >= 0 and down < 4 and clock <= 30 and fg_dist > 57:
 		return "kneel"
+	# setting up a game-winning (or tying) kick: tied or down by a field goal late in the fourth quarter and in range. Run the
+	# clock down with kneels so the opponent gets as little time as possible, then kick; short kicks (about 45 yards or less)
+	# are the dependable ones, 54 to 57 yards is a coin flip (see below)
+	if quarter == 4 and diff <= 0 and diff >= -3 and down < 4 and fg_dist <= 52:
+		var burn: int = 40 * (4 - down)       # a kneel always costs 40 seconds, whatever the defense's timeouts
+		if clock - burn >= 6 and clock - burn <= 25 and clock <= 150:
+			return "kneel"
+		if fg_dist <= 47 and clock <= 25 and clock - burn < 6:
+			return "field_goal"      # no time left to drain: take the sure points now
 	if clock <= 10:
-		if fg_dist <= 57 and (quarter == 2 or (diff <= 0 and diff >= -3)):
+		if fg_dist <= 53 and (quarter == 2 or (diff <= 0 and diff >= -3)):
+			return "field_goal"
+		if fg_dist <= 57 and (quarter == 2 or (diff <= 0 and diff >= -3)) and (quarter == 2 or _long_try()):
 			return "field_goal"
 		if quarter == 4 and diff <= -4 and diff >= -8 and ball_on >= 35:
 			return "hail_mary"
@@ -225,8 +241,24 @@ func _clock_special() -> String:
 	return ""
 
 
+## A very long kick (54 to 57 yards) when it would win or tie the game: a coin flip, decided once per drive so it stays stable.
+func _long_try() -> bool:
+	if _long_try_ball != ball_on or _long_try_q != quarter:
+		_long_try_ball = ball_on
+		_long_try_q = quarter
+		_long_try_yes = rng.randf() < 0.5
+	return _long_try_yes
+
+
+var _long_try_ball: int = -1
+var _long_try_q: int = -1
+var _long_try_yes: bool = false
+
+
 func _fourth_down_choice() -> String:
 	var fg_dist: int = 100 - ball_on + 17
+	if quarter == 4 and clock <= 60 and score_diff() <= 0 and score_diff() >= -3 and fg_dist > 53 and fg_dist <= 57 and _long_try():
+		return "field_goal"
 	if quarter == 4 and clock <= 360 and score_diff() <= -4 and (ball_on >= 35 or clock <= 150):
 		return "go"
 	if fg_dist <= 53:
@@ -268,8 +300,17 @@ func prepare_play() -> PlayContext:
 	var def_active: Array = []
 	for s in Team.BASE_DEF:
 		def_active.append(String((kd.get("map", {}) as Dictionary).get(s, s)))
+	for rt in [user_team, opp_team]:
+		# the blowout flag follows the score alone (a punt, kneel or field goal must not send the backups back in as "close");
+		# backups only ENTER on a scrimmage play
+		(rt as Team).blowout = _blowout(rt)
+		(rt as Team).low_leverage = 0.0 if choice != "go" else REST_CHANCE_BIG if ((rt as Team).blowout and down != 1 and absf(float(int(score[rt.id]) - int(score[other(rt).id]))) >= 17.0) else (REST_CHANCE if ((rt as Team).blowout and down != 1) else 0.0)
+		(rt as Team).sub_rng = rng
+		(rt as Team).plan_open = choice == "go" and down != 1 and _plan_ok(rt)
 	sub_log.append_array(offense.rotate_unit("offense", off_active))
 	sub_log.append_array(def_team.rotate_unit("defense", def_active))
+	if role != null:
+		role.sync_slot()   # a career player may have been swapped into another slot or out
 	if choice == "go":
 		var pk: Array = _package_lines(offense, def_team, pd, kd, String(calls["personnel"]), String(calls["package"]))
 		sub_log.append_array(pk)
@@ -279,11 +320,16 @@ func prepare_play() -> PlayContext:
 		ctx = resolver.build_context(offense, def_team, calls["play"], calls["call"], mom, String(calls["personnel"]), String(calls["package"]),
 				momentum if def_role else 0.0, String(calls.get("formation", "")), String(calls.get("front", "")),
 				String(calls.get("motion", "")), String(calls.get("shifted_from", "")), bool(calls.get("shift_caught", false)))
+		ctx.down = down   # (the reads below are built from what is on the field, including the down and distance)
+		ctx.to_go = to_go
+		ctx.ball_on = ball_on
 		if off_role:
 			ctx.trust = flavor
 			ctx.trust_slot = role.slot
-		if def_role or off_role:
+		if (def_role or off_role) and not role.on_bench():
 			ctx.human_slot = role.slot
+		if user_bonus != 0.0 and role != null and not role.on_bench():
+			_apply_user_bonus(ctx)
 		if def_role:
 			if role.flavor_label() == "QB hesitation":
 				ctx.hesitate = flavor
@@ -317,7 +363,7 @@ func prepare_play() -> PlayContext:
 			ctx.prot_best_bonus = resolver.protection_value(ctx, ctx.prot_best)
 			var center: Player = offense.player_at("C")
 			if offense == user_team and role != null and role.read_ids(ctx).has("defense_look") and not role.on_bench():
-				resolver.read_defense(ctx, center)
+				resolver.read_defense(ctx, center, true)
 				resolver.apply_protection(ctx, "slide")   # the base call until he picks another
 			else:
 				resolver.apply_protection(ctx, resolver.ai_protection(ctx, center))
@@ -328,7 +374,7 @@ func prepare_play() -> PlayContext:
 			var book: ChoiceBook = ChoiceBook.shared()
 			for rid in role.read_ids(ctx):
 				if String(rid) != "defense_look":
-					ctx.reads[rid] = book.make_look(String(rid), ctx, role.me, resolver.rng)
+					ctx.reads[rid] = book.make_look(String(rid), ctx, role.me, resolver.rng, true)
 	else:
 		ctx = PlayContext.new()
 		ctx.kind = choice
@@ -338,6 +384,49 @@ func prepare_play() -> PlayContext:
 	ctx.to_go = to_go
 	ctx.ball_on = ball_on
 	return ctx
+
+
+## Is the game lopsided enough for this career team to rest people? Never in a close game (a score or less), never in the
+## closing two minutes of a half of a game that is not yet decided, only in the fourth quarter (never in the first half, the third quarter or overtime), and only the
+## team that is ahead (two scores) rests, unless the game is gone for the team that is behind (three scores, second half).
+## Backups only ENTER on 2nd, 3rd and 4th down (see low_leverage); once they are in they stay until the game tightens.
+func _blowout(t: Team) -> bool:
+	if not t.rest_in_blowouts or quarter != 4:
+		return false
+	var lead: int = int(score[t.id]) - int(score[other(t).id])
+	if absf(float(lead)) < 9.0:
+		return false
+	if (quarter == 4 or quarter == 2) and clock <= 120 and absf(float(lead)) < 17.0:
+		return false
+	if lead <= -9 and not (lead <= -17 and quarter >= 3):
+		return false
+	return true
+
+
+## A planned rotation snap is allowed: past the first quarter, not on a 1st down, never in the 2-minute drill of a half, not in a
+## tight game (a field goal in it at any time, or a score or less in the fourth quarter) and not in overtime.
+func _plan_ok(t: Team) -> bool:
+	if not t.rest_in_blowouts or quarter < 2 or quarter > 4:
+		return false
+	if (quarter == 2 or quarter == 4) and clock <= 120:
+		return false
+	var lead: float = absf(float(int(score[t.id]) - int(score[other(t).id])))
+	if lead <= 3.0 or (quarter == 4 and lead <= 8.0):
+		return false
+	return true
+
+
+const REST_CHANCE: float = 0.7
+const REST_CHANCE_BIG: float = 0.95
+
+
+## The user's own rep ratings move by `user_bonus` (positive helps him), on whichever side he plays.
+func _apply_user_bonus(ctx: PlayContext) -> void:
+	for m in ctx.matchups:
+		if m.off_player == role.me:
+			m.off_bonus += user_bonus
+		elif m.def_player == role.me:
+			m.def_bonus += user_bonus
 
 
 ## One log line per side when the grouping / package is not the base one.
@@ -530,6 +619,10 @@ func apply_result(ctx: PlayContext, res: PlayResult) -> Array:
 			_apply_scrimmage(res, ev)
 
 	ev.append_array(momentum_events)
+	if injuries_on and ctx.kind == "scrimmage" and not game_over:
+		var inj: Dictionary = InjuryModel.roll(ctx, res, rng)
+		if not inj.is_empty():
+			ev.append_array(_injure(inj))
 	res.seconds = _clock_seconds(pre_off, pre_diff, pre_clock, ctx, res, ev)
 	clock -= res.seconds
 	if clock <= 0 and not game_over:
@@ -577,6 +670,7 @@ func _apply_scrimmage(res: PlayResult, ev: Array) -> void:
 		ball_on = 35
 		down = 1
 		to_go = 10
+		_series_started()
 		return
 	ball_on = new_spot
 	if res.yards >= to_go:
@@ -618,6 +712,7 @@ func _kickoff_to(team: Team) -> void:
 	ball_on = 25
 	down = 1
 	to_go = 10
+	_series_started()
 
 
 func _change_possession(new_ball_on: int) -> void:
@@ -625,6 +720,35 @@ func _change_possession(new_ball_on: int) -> void:
 	ball_on = clampi(new_ball_on, 1, 99)
 	down = 1
 	to_go = mini(10, 100 - ball_on)
+	_series_started()
+
+
+## A new possession starts: the injured stingers of the two units come back when their time is up.
+func _series_started() -> void:
+	if injuries_on:
+		offense.series_tick("offense")
+		defense().series_tick("defense")
+
+
+## Applies an injury rolled by InjuryModel: the player leaves the game (a stinger for a few series). Returns the lines for the play-by-play.
+func _injure(inj: Dictionary) -> Array:
+	var p: Player = inj["player"]
+	var entry: Dictionary = inj["injury"]
+	var team: Team = user_team if p.team_id == user_team.id else opp_team
+	var stinger: bool = String(entry["type"]) == "stinger"
+	var sub_line: String = team.injure(p, (int(inj["series"]) - 1) if stinger else -1, String(entry["name"]))
+	var mine: bool = role != null and role.me == p
+	injury_events.append({"uid": p.uid, "name": p.full_name, "team_id": p.team_id, "pos": p.pos, "injury": String(entry["id"]), "type": String(entry["type"]),
+			"weeks": float(inj["weeks"]), "series": int(inj["series"]), "snap": plays_run, "user": mine})
+	var lines: Array = []
+	if stinger:
+		lines.append("%s%s (%s) is shaken up: %s. He heads to the locker room for %s." % ["YOU: " if mine else "", p.full_name, team.nickname, String(entry["label"]).to_lower(),
+				"a series" if int(inj["series"]) <= 1 else "a couple of series"])
+	else:
+		lines.append("INJURY: %s%s (%s) goes down with a %s. He is out for the game." % ["YOU: " if mine else "", p.full_name, team.nickname, String(entry["name"])])
+	if sub_line != "":
+		lines.append(sub_line)
+	return lines
 
 
 func _tick_fatigue(ctx: PlayContext) -> void:

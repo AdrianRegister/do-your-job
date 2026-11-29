@@ -21,7 +21,7 @@ func _line(p: Player) -> Dictionary:
 		players[k] = {"name": p.full_name, "team": p.team_id, "pos": p.pos, "pass_att": 0, "pass_cmp": 0, "pass_yds": 0,
 				"pass_td": 0, "ints": 0, "rush_att": 0, "rush_yds": 0, "rush_td": 0, "tgt": 0, "rec": 0, "rec_yds": 0,
 				"rec_td": 0, "sacks": 0.0, "def_ints": 0, "sacked": 0,
-				"solo": 0, "ast": 0, "tfl": 0.0, "stf": 0.0, "pd": 0, "ff": 0, "fr": 0, "sack_yds": 0.0}
+				"solo": 0, "ast": 0, "tfl": 0.0, "stf": 0.0, "pd": 0, "ff": 0, "fr": 0, "sack_yds": 0.0, "drops": 0, "inacc": 0}
 	return players[k]
 
 
@@ -60,16 +60,16 @@ func _credit_defense(def_team: Team, ctx: PlayContext, res: PlayResult) -> void:
 			_bump_p(sp, "solo")
 		else:
 			_bump_p(sp, "ast")
-	if res.outcome == "incomplete" and res.target_slot != "":
-		for m in res.matchups:
-			if m.role == "route" and m.off_slot == res.target_slot:
-				_bump_p(m.def_player, "pd")
-				break
+	if res.outcome == "incomplete" and res.defended_by != "":
+		_bump_p(def_team.player_at(res.defended_by), "pd")
 	if res.outcome == "interception":
-		for m in res.matchups:
-			if m.role == "route" and m.off_slot == res.target_slot:
-				_bump_p(m.def_player, "pd")
-				break
+		if res.int_by != "":
+			_bump_p(def_team.player_at(res.int_by), "pd")
+		else:
+			for m in res.matchups:
+				if m.role == "route" and m.off_slot == res.target_slot:
+					_bump_p(m.def_player, "pd")
+					break
 	if res.forced_by != "":
 		_bump_p(def_team.player_at(res.forced_by), "ff")
 	if res.recovered_by != "":
@@ -110,13 +110,20 @@ func record_players(off: Team, def_team: Team, ctx: PlayContext, res: PlayResult
 		"incomplete":
 			_bump_p(qb, "pass_att")
 			_bump_p(tgt, "tgt")
+			if res.miss_reason == "dropped":
+				_bump_p(tgt, "drops")
+			elif res.miss_reason != "":
+				_bump_p(qb, "inacc")
 		"interception":
 			_bump_p(qb, "pass_att")
 			_bump_p(qb, "ints")
 			_bump_p(tgt, "tgt")
-			for m in res.matchups:
-				if m.role == "route" and m.off_slot == res.target_slot:
-					_bump_p(m.def_player, "def_ints")
+			if res.int_by != "":
+				_bump_p(def_team.player_at(res.int_by), "def_ints")
+			else:
+				for m in res.matchups:
+					if m.role == "route" and m.off_slot == res.target_slot:
+						_bump_p(m.def_player, "def_ints")
 		"sack", "fumble_lost":
 			if String(ctx.off_call["type"]) == "pass":
 				_bump_p(qb, "sacked")

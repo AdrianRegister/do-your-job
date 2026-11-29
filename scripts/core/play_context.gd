@@ -52,6 +52,13 @@ var option_keep: bool = false       # a zone read where the quarterback kept it
 var qb_class: String = "gun"        # quarterback depth: under | gun | pistol
 var fx: Dictionary = {}             # small rating effects of the formation and the quarterback depth: run, pass_pro, route, sack
 var mismatch: Dictionary = {}      # {"by": "OC"|"DC", "recv": slot, "def": slot, "text": String}
+var zone_set: Dictionary = {}      # zone call: BASE defensive slot -> landmark Vector4(depth, lateral, half-depth, half-width) for this snap (rushers removed)
+var tell: String = "?"             # a pre-snap tell of the offense a good reader can pick up ("run", "pass" or "" = none); "?" = not drawn yet
+var dbl: Dictionary = {}           # pass protection double team: {rusher, blocker, helper, free (bool), leaked (defender real slot or "")}
+var free_set: Dictionary = {}      # man call: BASE slot of a free defender (not on a man, not rushing) -> landmark where he sits (Vector4)
+var double_on: String = ""         # man call: BASE slot of the receiver the DC doubles this snap ("" = nobody)
+var double_by: Array = []          # ...and the BASE slots of the defenders doubling him
+var zone_map: Dictionary = {}      # zone call: BASE receiver slot -> BASE slot of the zone defender who owns his route this snap
 var down: int = 1
 var to_go: int = 10
 var ball_on: int = 25
@@ -112,6 +119,8 @@ func base_d(real: String) -> String:
 func cover_def(real_off_slot: String) -> String:
 	var cm: Dictionary = def_call.get("cover_map", {})
 	var b: String = base_o(real_off_slot)
+	if zone_map.has(b):
+		return real_d(String(zone_map[b]))
 	if not cm.has(b):
 		return ""
 	return real_d(String(cm[b]))

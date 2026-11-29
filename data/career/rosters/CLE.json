@@ -413,6 +413,32 @@
    "ovr": 67
   },
   {
+   "name": "Jamree Kromah",
+   "number": 97,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "RDE"
+   ],
+   "age": 26,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    68,
+    65,
+    66,
+    66,
+    70,
+    68,
+    68
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-016",
+   "ovr": 67
+  },
+  {
    "name": "Mason Graham",
    "number": 99,
    "group": "DL",
@@ -435,7 +461,7 @@
    "confidence": "estimated",
    "injury_note": "",
    "status": "active",
-   "id": "CLE-016",
+   "id": "CLE-017",
    "ovr": 82
   },
   {
@@ -461,7 +487,7 @@
    "confidence": "estimated",
    "injury_note": "",
    "status": "active",
-   "id": "CLE-017",
+   "id": "CLE-018",
    "ovr": 76
   },
   {
@@ -487,7 +513,7 @@
    "confidence": "estimated",
    "injury_note": "",
    "status": "active",
-   "id": "CLE-018",
+   "id": "CLE-019",
    "ovr": 70
   },
   {
@@ -513,7 +539,7 @@
    "confidence": "estimated",
    "injury_note": "",
    "status": "active",
-   "id": "CLE-019",
+   "id": "CLE-020",
    "ovr": 70
   },
   {
@@ -539,7 +565,7 @@
    "confidence": "estimated",
    "injury_note": "IR",
    "status": "active",
-   "id": "CLE-020",
+   "id": "CLE-021",
    "ovr": 68
   },
   {
@@ -565,7 +591,7 @@
    "confidence": "estimated",
    "injury_note": "",
    "status": "active",
-   "id": "CLE-021",
+   "id": "CLE-022",
    "ovr": 68
   },
   {
@@ -589,7 +615,7 @@
    "confidence": "existing",
    "injury_note": "IR",
    "status": "active",
-   "id": "CLE-022",
+   "id": "CLE-023",
    "ovr": 66
   },
   {
@@ -617,7 +643,7 @@
    "confidence": "estimated",
    "injury_note": "",
    "status": "active",
-   "id": "CLE-023",
+   "id": "CLE-024",
    "ovr": 80
   },
   {
@@ -645,7 +671,7 @@
    "confidence": "estimated",
    "injury_note": "IR",
    "status": "active",
-   "id": "CLE-024",
+   "id": "CLE-025",
    "ovr": 67
   },
   {
@@ -673,7 +699,7 @@
    "confidence": "existing",
    "injury_note": "",
    "status": "active",
-   "id": "CLE-025",
+   "id": "CLE-026",
    "ovr": 77
   },
   {
@@ -701,36 +727,8 @@
    "confidence": "estimated",
    "injury_note": "",
    "status": "active",
-   "id": "CLE-026",
-   "ovr": 76
-  },
-  {
-   "name": "Justin Jefferson",
-   "number": 42,
-   "group": "LB",
-   "position": "OLB",
-   "positions": [
-    "SLB"
-   ],
-   "age": 26,
-   "age_source": "estimated",
-   "depth": 2,
-   "stats": [
-    57,
-    75,
-    64,
-    76,
-    64,
-    64,
-    70,
-    71,
-    67
-   ],
-   "confidence": "estimated",
-   "injury_note": "",
-   "status": "active",
    "id": "CLE-027",
-   "ovr": 68
+   "ovr": 76
   },
   {
    "name": "Winston Reid",
@@ -1499,32 +1497,6 @@
    "ovr": 60
   },
   {
-   "name": "Jamree Kromah",
-   "number": 97,
-   "group": "DL",
-   "position": "DE",
-   "positions": [
-    "RDE"
-   ],
-   "age": 26,
-   "age_source": "estimated",
-   "depth": 3,
-   "stats": [
-    68,
-    65,
-    66,
-    66,
-    70,
-    68,
-    68
-   ],
-   "confidence": "estimated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "CLE-058",
-   "ovr": 67
-  },
-  {
    "name": "Terrell Knox",
    "number": 98,
    "group": "DL",
@@ -1547,7 +1519,7 @@
    "confidence": "generated",
    "injury_note": "",
    "status": "practice_squad",
-   "id": "CLE-059",
+   "id": "CLE-058",
    "ovr": 60
   },
   {
@@ -1575,8 +1547,36 @@
    "confidence": "generated",
    "injury_note": "",
    "status": "practice_squad",
-   "id": "CLE-060",
+   "id": "CLE-059",
    "ovr": 59
+  },
+  {
+   "name": "Justin Jefferson",
+   "number": 42,
+   "group": "LB",
+   "position": "OLB",
+   "positions": [
+    "SLB"
+   ],
+   "age": 23,
+   "age_source": "note",
+   "depth": 2,
+   "stats": [
+    49,
+    67,
+    56,
+    69,
+    56,
+    56,
+    63,
+    64,
+    60
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CLE-060",
+   "ovr": 60
   },
   {
    "name": "Parker Brailsford",

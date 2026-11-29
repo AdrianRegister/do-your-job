@@ -7,6 +7,7 @@ extends PlayerRole
 ## From the matchup's point of view WIN means the offense won, so every grade is inverted here.
 
 const SLOTS: Array = ["DE_L", "DT_L", "DT_R", "DE_R"]
+const OFFSIDE_PENALTY: float = 3.0      # game-rating points per offside flag (was 4: it cancelled the whole benefit of jumping the snap)
 const SAMPLE: float = 15.0
 const FLIP := {"DOMINANT WIN": "BEATEN BADLY", "WIN": "LOSS", "LOSS": "WIN", "BEATEN BADLY": "DOMINANT WIN"}
 
@@ -108,7 +109,7 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 		return
 	_last_yards = res.yards
 	_last_outcome = res.outcome
-	if on_bench():
+	if on_bench() or (strict_snaps and not is_on_field(ctx)):
 		tally["bench_snaps"] += 1
 		return
 	if not ctx.slot_active(false, slot):
@@ -211,7 +212,7 @@ func grade() -> float:
 	var wp: float = 1.2 * float(pn)
 	var wr: float = float(rn)
 	var g: float = (maxf(rush_grade(), 0.0) * wp + maxf(run_grade(), 0.0) * wr) / (wp + wr)
-	g -= float(tally["offside"]) * 4.0
+	g -= float(tally["offside"]) * OFFSIDE_PENALTY
 	return clampf(g, 20.0, 99.0)
 
 
@@ -279,12 +280,18 @@ func _is_drop(ctx: PlayContext, m: Matchup) -> bool:
 
 
 func read_ids(ctx: PlayContext) -> Array:
-	var m: Matchup = primary_matchup(ctx)
-	if m != null and _is_drop(ctx, m):
-		return []
-	if m != null and (m.role == "rush" or m.role == "block"):
-		return ["snap_look"]
-	return []
+	return ["snap_look"] if call_job(ctx) == "rush" else []
+
+
+## Before the snap: the pass-rush move, the run technique and the jump on the snap (with the read).
+func presnap_groups(ctx: PlayContext, m: Matchup) -> Array:
+	var out: Array = []
+	if m == null or ctx.kind != "scrimmage" or call_job(ctx) != "rush":
+		return out
+	out.append(plain_group("dl_rush", "pass", ctx))
+	out.append(plain_group("dl_run", "run", ctx))
+	out.append(read_group("dl_jump", "snap_look", ctx, "smarter linemen", ""))
+	return out
 
 
 func choice_groups(ctx: PlayContext, m: Matchup) -> Array:
@@ -292,8 +299,8 @@ func choice_groups(ctx: PlayContext, m: Matchup) -> Array:
 	if m == null or ctx.kind != "scrimmage" or not (m.role == "rush" or m.role == "block") or _is_drop(ctx, m):
 		return out
 	var book: ChoiceBook = ChoiceBook.shared()
-	var style: String = book.style_of(their_player(m))
-	out.append(book.build_group("dl_rush" if m.role == "rush" else "dl_run", style))
+	var gid: String = "dl_rush" if m.role == "rush" else "dl_run"
+	out.append(book.build_group(gid, apply_style(ctx, gid)))
 	var truth: String = book.truth_key("snap_look", ctx)
 	var g: Dictionary = book.build_group("dl_jump", "", truth)
 	var rd: Dictionary = ctx.reads.get("snap_look", {})
@@ -355,7 +362,6 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 			match g:
 				"DOMINANT WIN":
 					delta = 0.6
-					note = "You blow up the run and fire up the defense."
 				"WIN":
 					delta = 0.2
 				"LOSS":
@@ -363,10 +369,15 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 				"BEATEN BADLY":
 					delta = -0.6
 					note = "You get driven out of the play; the offense is rolling."
+	if note.begins_with("You get driven out") and not (res.outcome == "run" and res.yards >= 4):
+		note = ""      # driven out of the play, but the run went nowhere
 	if res.outcome == "sack" and m != null and res.blame_slot == m.off_slot:
 		delta += 0.9
 		rattle += 0.5
 		note = "Your sack swings the momentum to the defense!"
+	if res.outcome == "run" and res.yards < 0 and res.tackler_slot == slot:       # only when HE made the tackle for loss
+		delta += 0.5
+		note = "Your tackle for loss fires up the defense!"
 	if res.penalty_def == slot:
 		delta -= 1.0
 		note = "Your offside penalty gives the offense a free five yards."

@@ -218,6 +218,8 @@ static func pick_front(pb: Playbook, call: Dictionary, package: String, formatio
 		if String(fid).begins_with("_"):
 			continue
 		var f: Dictionary = pb.fronts[fid]
+		if bool(f.get("disabled", false)):
+			continue   # switched off in the data (the 3-4 look, for now)
 		if not (f.get("packages", ["base"]) as Array).has(package):
 			continue
 		var w: float = float(f.get("weight", 1.0)) * float(pref.get(String(fid), 1.0))

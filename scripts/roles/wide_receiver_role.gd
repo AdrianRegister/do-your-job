@@ -61,7 +61,7 @@ func outcome_text(m: Matchup) -> String:
 		return ""
 	match m.grade:
 		"DOMINANT WIN":
-			return "PANCAKE! You bury %s." % foe
+			return "PANCAKE! You bury %s." % foe if m.is_pancake() else "You drive %s off the ball." % foe
 		"WIN":
 			return "You wall %s off." % foe
 		"LOSS":
@@ -76,7 +76,7 @@ func outcome_text(m: Matchup) -> String:
 func record(ctx: PlayContext, res: PlayResult) -> void:
 	if ctx.kind != "scrimmage" or ctx.off_team != team:
 		return
-	if on_bench():
+	if on_bench() or (strict_snaps and not is_on_field(ctx)):
 		tally["bench_snaps"] += 1
 		return
 	tally["snaps"] += 1
@@ -119,7 +119,7 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 				tally["run_block_reps"] += 1
 				if m.won:
 					tally["run_block_wins"] += 1
-					if m.grade == "DOMINANT WIN":
+					if m.is_pancake():
 						tally["pancakes"] += 1
 	if m != null and m.role == "route":
 		tally["read_routes"] += 1
@@ -178,7 +178,7 @@ func block_grade() -> float:
 	if n == 0:
 		return -1.0
 	var win: float = float(tally["block_wins"]) / float(n)
-	var g: float = 65.0 + (win - _base("block_win_rate", "average", 0.6)) * 150.0 + minf(float(tally["pancakes"]) * 0.8, 8.0)
+	var g: float = 65.0 + (win - _base("block_win_rate", "average", 0.6)) * 150.0 + minf(float(tally["pancakes"]) * 3.0, 8.0)
 	g = 65.0 + (g - 65.0) * float(n) / (float(n) + SAMPLE)
 	return clampf(g, 20.0, 99.0)
 
@@ -323,7 +323,8 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 			match m.grade:
 				"DOMINANT WIN":
 					delta = 0.5
-					note = "Your downfield block springs the runner!"
+					if res.outcome == "run" and (res.yards >= 6 or res.touchdown or res.explosive):
+						note = "Your downfield block springs the runner!"
 				"WIN":
 					delta = 0.1
 				"BEATEN BADLY":

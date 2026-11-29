@@ -1,0 +1,10 @@
+{
+  "_note": "Snow games (career mode). A game can be played in snow when it is a late-season regular-season game (from late_season_from of the way through the schedule) or a playoff game, the HOME team plays outdoors in a cold climate, and a seeded roll against that team's snow_chance succeeds. Playoff games are colder: chance x playoff_multiplier. Rounds in dome_rounds (the Super Bowl) are never in snow. The roll is a fixed function of the season seed, the home team and the week, so a replay (and the sim) always agrees. Domed or warm-weather teams are simply not listed.",
+  "late_season_from": 0.6,
+  "playoff_multiplier": 1.3,
+  "dome_rounds": ["super_bowl"],
+  "snow_chance": {
+    "BUF": 0.55, "GB": 0.5, "CLE": 0.45, "CHI": 0.4, "NE": 0.35, "PIT": 0.35, "NYG": 0.3, "NYJ": 0.3, "DEN": 0.3,
+    "SEA": 0.25, "KC": 0.25, "CIN": 0.25, "PHI": 0.2, "BAL": 0.15, "WAS": 0.1
+  }
+}

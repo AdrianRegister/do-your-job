@@ -1,0 +1,391 @@
+{
+ "_note": "Injuries (career mode). game_rate = injuries per team per game by type (targets from the NFL data: about 12 IR placements per team per season, ACL about 45-60 a year league-wide, concussions about 0.3 per team-game; the rest derived, see docs/position_plan.md section 23). The in-game hazard of a player per snap = base_hazard x pos_exposure x fragility x age x tiredness x involvement; base_hazard is calibrated by tools/injury_check.gd. Each injury picks its type, a position weight and a length: stinger = series missed, light = games (1-2), moderate = weeks on IR (4+), season_ending = weeks (torn tendons).",
+ "game_rate": {
+  "stinger": 0.8,
+  "light": 0.9,
+  "moderate": 0.45,
+  "season_ending": 0.17
+ },
+ "base_hazard": 0.00104,
+ "pos_exposure": {
+  "QB": 0.75,
+  "RB": 1.25,
+  "WR": 1.1,
+  "TE": 1.0,
+  "OL": 0.95,
+  "DL": 1.0,
+  "LB": 1.1,
+  "DB": 1.1
+ },
+ "age": {
+  "from": 28,
+  "per_year": 0.045,
+  "max": 1.45
+ },
+ "tired": {
+  "per_point": 0.008
+ },
+ "involvement": {
+  "tackler": 2.2,
+  "assist": 1.6,
+  "carrier": 1.7,
+  "target": 1.5,
+  "sacked": 3.0,
+  "sacker": 1.8,
+  "lost_rep": 1.3
+ },
+ "fragility": {
+  "sigma": 0.45,
+  "min": 0.4,
+  "max": 2.8,
+  "prone_at": 1.6
+ },
+ "injuries": [
+  {
+   "id": "stinger",
+   "name": "stinger",
+   "label": "Stinger (neck / shoulder nerve)",
+   "type": "stinger",
+   "share": 0.5,
+   "series": [
+    1,
+    2
+   ],
+   "pos_w": {
+    "OL": 1.3,
+    "DL": 1.3,
+    "LB": 1.2,
+    "RB": 1.1,
+    "QB": 0.5
+   }
+  },
+  {
+   "id": "contusion",
+   "name": "contusion",
+   "label": "Bruise / wind knocked out",
+   "type": "stinger",
+   "share": 0.3,
+   "series": [
+    1,
+    1
+   ]
+  },
+  {
+   "id": "ankle_low",
+   "name": "low ankle sprain",
+   "label": "Low ankle sprain",
+   "type": "light",
+   "share": 0.2,
+   "weeks": [
+    1,
+    2
+   ],
+   "pos_w": {
+    "OL": 1.3,
+    "DL": 1.1,
+    "RB": 1.1,
+    "QB": 0.8
+   }
+  },
+  {
+   "id": "hamstring_1",
+   "name": "hamstring strain",
+   "label": "Hamstring strain (grade 1)",
+   "type": "light",
+   "share": 0.17,
+   "weeks": [
+    1,
+    3
+   ],
+   "pos_w": {
+    "WR": 1.8,
+    "DB": 1.7,
+    "RB": 1.6,
+    "LB": 1.1,
+    "DL": 0.8,
+    "OL": 0.5,
+    "QB": 0.5
+   }
+  },
+  {
+   "id": "concussion",
+   "name": "concussion",
+   "label": "Concussion",
+   "type": "light",
+   "share": 0.2,
+   "weeks": [
+    1,
+    2
+   ],
+   "pos_w": {
+    "WR": 1.3,
+    "DB": 1.2,
+    "RB": 1.2,
+    "LB": 1.1,
+    "TE": 1.1,
+    "OL": 0.8,
+    "DL": 0.8
+   }
+  },
+  {
+   "id": "groin_quad",
+   "name": "groin / quad strain",
+   "label": "Groin, hip or quad strain",
+   "type": "light",
+   "share": 0.15,
+   "weeks": [
+    1,
+    3
+   ],
+   "pos_w": {
+    "RB": 1.3,
+    "WR": 1.2,
+    "DB": 1.2,
+    "OL": 0.7,
+    "QB": 0.6
+   }
+  },
+  {
+   "id": "sprain_minor",
+   "name": "sprained shoulder / knee",
+   "label": "Minor shoulder or knee sprain",
+   "type": "light",
+   "share": 0.18,
+   "weeks": [
+    1,
+    3
+   ],
+   "pos_w": {
+    "QB": 1.2,
+    "OL": 1.1
+   }
+  },
+  {
+   "id": "mcl",
+   "name": "MCL sprain",
+   "label": "MCL sprain (grade 2)",
+   "type": "moderate",
+   "share": 0.11,
+   "weeks": [
+    4,
+    6
+   ],
+   "pos_w": {
+    "OL": 1.3,
+    "DL": 1.2,
+    "TE": 1.1,
+    "QB": 0.7
+   }
+  },
+  {
+   "id": "ankle_high",
+   "name": "high ankle sprain",
+   "label": "High ankle sprain",
+   "type": "moderate",
+   "share": 0.09,
+   "weeks": [
+    4,
+    8
+   ],
+   "pos_w": {
+    "OL": 1.3,
+    "DL": 1.2,
+    "RB": 1.1,
+    "QB": 0.7
+   }
+  },
+  {
+   "id": "hamstring_2",
+   "name": "torn hamstring",
+   "label": "Hamstring strain (grade 2-3)",
+   "type": "moderate",
+   "share": 0.09,
+   "weeks": [
+    5,
+    8
+   ],
+   "pos_w": {
+    "WR": 1.9,
+    "DB": 1.7,
+    "RB": 1.6,
+    "LB": 1.1,
+    "DL": 0.7,
+    "OL": 0.4,
+    "QB": 0.4
+   }
+  },
+  {
+   "id": "fracture",
+   "name": "broken bone",
+   "label": "Fracture (hand, foot, collarbone)",
+   "type": "moderate",
+   "share": 0.12,
+   "weeks": [
+    4,
+    10
+   ],
+   "pos_w": {
+    "QB": 0.8
+   }
+  },
+  {
+   "id": "shoulder",
+   "name": "shoulder injury",
+   "label": "Shoulder dislocation / labrum",
+   "type": "moderate",
+   "share": 0.04,
+   "weeks": [
+    6,
+    10
+   ],
+   "pos_w": {
+    "QB": 1.3,
+    "DL": 1.2,
+    "LB": 1.2,
+    "DB": 1.1
+   }
+  },
+  {
+   "id": "acl",
+   "name": "torn ACL",
+   "label": "ACL tear",
+   "type": "season_ending",
+   "share": 0.09,
+   "weeks": [
+    36,
+    44
+   ],
+   "perm": {
+    "speed": -2
+   },
+   "pos_w": {
+    "WR": 1.4,
+    "DB": 1.3,
+    "RB": 1.3,
+    "LB": 1.1,
+    "DL": 0.9,
+    "QB": 0.5
+   }
+  },
+  {
+   "id": "achilles",
+   "name": "torn Achilles",
+   "label": "Achilles tear",
+   "type": "season_ending",
+   "share": 0.03,
+   "weeks": [
+    36,
+    44
+   ],
+   "perm": {
+    "speed": -3
+   },
+   "pos_w": {
+    "WR": 1.3,
+    "DB": 1.2,
+    "RB": 1.2,
+    "OL": 0.8,
+    "QB": 0.4
+   }
+  },
+  {
+   "id": "tendon",
+   "name": "torn tendon",
+   "label": "Torn tendon (pec, patellar, quad, biceps)",
+   "type": "season_ending",
+   "share": 0.05,
+   "weeks": [
+    24,
+    36
+   ],
+   "perm": {
+    "strength": -1
+   },
+   "pos_w": {
+    "DL": 1.3,
+    "OL": 1.2,
+    "LB": 1.2,
+    "QB": 0.5
+   }
+  }
+ ],
+ "type_label": {
+  "stinger": "stinger",
+  "light": "light injury",
+  "moderate": "moderate injury",
+  "season_ending": "season-ending injury"
+ },
+ "recovery_weeks": {
+  "season_review": 4,
+  "ai_draft": 4,
+  "free_agency": 4,
+  "otas": 2,
+  "training_camp": 1.5,
+  "preseason": 4,
+  "regular_season": 1,
+  "playoffs": 1,
+  "awards": 1
+ },
+ "rehab": {
+  "fraction": 0.36,
+  "min_ir_games": 4,
+  "rust_games": 3,
+  "rust_energy": [
+   10,
+   6,
+   3
+  ],
+  "reinjury_games": 4,
+  "reinjury_mult": 1.6,
+  "reinjury_mult_rehab": 1.2
+ },
+ "practice": {
+  "per_player_week": 0.0028,
+  "blocks": {
+   "technique": 1.0,
+   "scout_team": 1.7,
+   "conditioning": 1.2,
+   "install": 0.3,
+   "study_vet": 0.3,
+   "film": 0.0,
+   "rest": 0.0,
+   "rehab": 0.0
+  },
+  "preseason_weeks": 3.0
+ },
+ "min_healthy": {
+  "QB": 2,
+  "RB": 3,
+  "FB": 0,
+  "WR": 5,
+  "TE": 3,
+  "OL": 8,
+  "DL": 8,
+  "LB": 5,
+  "CB": 5,
+  "S": 3
+ },
+ "street_fa": {
+  "overall_below": 58
+ },
+ "known_fragile": {
+  "Tua Tagovailoa": 1.9,
+  "Christian McCaffrey": 1.9,
+  "Nick Chubb": 1.7,
+  "Deshaun Watson": 1.8,
+  "Cooper Kupp": 1.8,
+  "Odell Beckham Jr.": 1.8,
+  "Joe Burrow": 1.6,
+  "Anthony Richardson": 1.8,
+  "Rashee Rice": 1.6,
+  "Jonathan Taylor": 1.4,
+  "Dak Prescott": 1.4,
+  "Kyler Murray": 1.4,
+  "Patrick Mahomes": 0.6,
+  "Josh Allen": 0.7,
+  "Travis Kelce": 0.6,
+  "Derrick Henry": 0.7,
+  "Davante Adams": 0.8,
+  "Lamar Jackson": 0.9
+ }
+}

@@ -22,6 +22,9 @@ var you_slot: String = ""
 var you_on_offense: bool = true
 var foe_slot: String = ""
 var cam_x: float = 25.0
+var snow: bool = false            # a snow game: white turf, falling snow
+var _snow_t: float = 0.0
+var _flakes: Array = []           # [x fraction, y fraction, fall speed, size, drift phase]
 
 var anim_t: float = 0.0:
 	set(v):
@@ -51,6 +54,12 @@ func set_state(s: Dictionary) -> void:
 	you_slot = String(s.get("you_slot", ""))
 	you_on_offense = bool(s.get("you_on_offense", true))
 	foe_slot = String(s.get("foe_slot", ""))
+	snow = bool(s.get("snow", false))
+	if snow and _flakes.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 424242
+		for i in 150:
+			_flakes.append([rng.randf(), rng.randf(), rng.randf_range(0.06, 0.16), rng.randf_range(1.0, 2.6), rng.randf() * TAU])
 	_anim = {}
 	anim_t = 0.0
 	if not _cam_ready:
@@ -77,6 +86,9 @@ func _notification(what: int) -> void:
 
 
 func _process(delta: float) -> void:
+	if snow:
+		_snow_t += delta
+		queue_redraw()
 	var target: float = _cam_target()
 	if absf(target - cam_x) > 0.02:
 		cam_x = lerpf(cam_x, target, clampf(delta * 4.0, 0.0, 1.0))
@@ -120,18 +132,35 @@ func _draw() -> void:
 	_update_scale()
 	var half_h: float = FIELD_H / 2.0
 
-	# turf stripes
+	# turf stripes (a snow game: a white field, a little blue-grey in the shade)
+	var line_col: Color = Color(1, 1, 1, 0.55)
+	var num_col: Color = Color(1, 1, 1, 0.45)
+	var hash_col: Color = Color(1, 1, 1, 0.35)
 	for i in range(0, 20):
 		var x0: float = -10.0 + float(i) * 6.0
 		var shade: Color = Color(0.13, 0.42, 0.18) if i % 2 == 0 else Color(0.15, 0.46, 0.2)
+		if snow:
+			shade = Color(0.89, 0.92, 0.96) if i % 2 == 0 else Color(0.85, 0.89, 0.94)
 		draw_rect(Rect2(_pt(x0, -half_h), Vector2(6.0 * _ypx, FIELD_H * _ypx)), shade)
+	if snow:
+		line_col = Color(0.16, 0.27, 0.45, 0.6)
+		num_col = Color(0.16, 0.27, 0.45, 0.5)
+		hash_col = Color(0.16, 0.27, 0.45, 0.4)
+		# trampled patches where the snow has worn thin (a fixed pattern, so the field does not shimmer)
+		for pi in range(0, 60):
+			var px: float = -8.0 + float((pi * 37) % 116)
+			var py: float = -22.0 + float((pi * 53) % 45)
+			draw_circle(_pt(px, py), (1.1 + float(pi % 4) * 0.5) * _ypx, Color(0.72, 0.79, 0.84, 0.22))
 	# area outside the sidelines
-	draw_rect(Rect2(Vector2(0, 0), Vector2(size.x, _pt(0, -half_h).y)), Color(0.06, 0.08, 0.1))
-	draw_rect(Rect2(Vector2(0, _pt(0, half_h).y), Vector2(size.x, size.y)), Color(0.06, 0.08, 0.1))
+	var out_col: Color = Color(0.06, 0.08, 0.1) if not snow else Color(0.16, 0.2, 0.26)
+	draw_rect(Rect2(Vector2(0, 0), Vector2(size.x, _pt(0, -half_h).y)), out_col)
+	draw_rect(Rect2(Vector2(0, _pt(0, half_h).y), Vector2(size.x, size.y)), out_col)
 
 	# end zones
-	draw_rect(Rect2(_pt(-10.0, -half_h), Vector2(10.0 * _ypx, FIELD_H * _ypx)), left_color.darkened(0.25))
-	draw_rect(Rect2(_pt(100.0, -half_h), Vector2(10.0 * _ypx, FIELD_H * _ypx)), right_color.darkened(0.25))
+	var ez_l: Color = left_color.darkened(0.25) if not snow else left_color.darkened(0.1).lerp(Color(0.9, 0.93, 0.97), 0.55)
+	var ez_r: Color = right_color.darkened(0.25) if not snow else right_color.darkened(0.1).lerp(Color(0.9, 0.93, 0.97), 0.55)
+	draw_rect(Rect2(_pt(-10.0, -half_h), Vector2(10.0 * _ypx, FIELD_H * _ypx)), ez_l)
+	draw_rect(Rect2(_pt(100.0, -half_h), Vector2(10.0 * _ypx, FIELD_H * _ypx)), ez_r)
 	var ez_size: int = int(maxf(12.0, _ypx * 3.4))
 	_draw_rotated_text(left_name, _pt(-5.0, 0.0), -PI / 2.0, ez_size, Color(1, 1, 1, 0.85))
 	_draw_rotated_text(right_name, _pt(105.0, 0.0), PI / 2.0, ez_size, Color(1, 1, 1, 0.85))
@@ -141,17 +170,17 @@ func _draw() -> void:
 	var num_size: int = int(maxf(10.0, _ypx * 2.6))
 	for yd in range(0, 101, 5):
 		var wide: bool = yd % 10 == 0
-		draw_line(_pt(float(yd), -half_h), _pt(float(yd), half_h), Color(1, 1, 1, 0.55), 2.0 if wide else 1.0)
+		draw_line(_pt(float(yd), -half_h), _pt(float(yd), half_h), line_col, 2.0 if wide else 1.0)
 		if wide and yd > 0 and yd < 100:
 			var n: String = str(yd if yd <= 50 else 100 - yd)
 			var w: float = font.get_string_size(n, HORIZONTAL_ALIGNMENT_LEFT, -1, num_size).x
 			for lat in [-17.0, 17.0]:
 				var p: Vector2 = _pt(float(yd), lat)
 				draw_string(font, p + Vector2(-w / 2.0, num_size * 0.4), n,
-						HORIZONTAL_ALIGNMENT_LEFT, -1, num_size, Color(1, 1, 1, 0.45))
+						HORIZONTAL_ALIGNMENT_LEFT, -1, num_size, num_col)
 	for yd in range(1, 100):
 		for lat in [-11.8, 11.8]:
-			draw_line(_pt(float(yd), lat - 0.4), _pt(float(yd), lat + 0.4), Color(1, 1, 1, 0.35), 1.0)
+			draw_line(_pt(float(yd), lat - 0.4), _pt(float(yd), lat + 0.4), hash_col, 1.0)
 
 	# line of scrimmage + first-down line
 	draw_line(_pt(los_abs, -half_h), _pt(los_abs, half_h), Color(0.25, 0.55, 1.0), 3.0)
@@ -187,6 +216,15 @@ func _draw() -> void:
 	var bp: Vector2 = _ball_play_pos()
 	var ball_pos: Vector2 = _pt(los_abs + dir * bp.x, dir * bp.y)
 	_draw_football(ball_pos, _ball_heading(), maxf(16.0, _ypx * 1.9))
+
+	if snow:
+		# falling snow, over everything but the captions
+		for fl in _flakes:
+			var fy: float = fposmod(float(fl[1]) + _snow_t * float(fl[2]), 1.0)
+			var fx: float = fposmod(float(fl[0]) + sin(_snow_t * 0.7 + float(fl[4])) * 0.012 - _snow_t * 0.01, 1.0)
+			var fp: Vector2 = Vector2(fx * size.x, fy * size.y)
+			draw_circle(fp + Vector2(0.8, 1.0), float(fl[3]) + 0.6, Color(0.45, 0.55, 0.7, 0.28))      # a faint shadow so a flake shows on the white field
+			draw_circle(fp, float(fl[3]), Color(1, 1, 1, 0.95))
 
 	_draw_callouts()
 

@@ -1,0 +1,494 @@
+# Second batch of real depth charts (AFC West and NFC South), fetched from espn.com/nfl/team/depth/_/name/<team> on 2026-11-24.
+# Same format as depth_charts_2026-11-24.txt. The page's rows are unlabeled in its markup, so row labels were assigned by row order (a source caveat).
+ATL|QB|1|Michael Penix Jr.|
+ATL|QB|2|Tua Tagovailoa|
+ATL|QB|3|Andy Dalton|
+ATL|QB|4|Jack Strand|
+ATL|RB|1|Bijan Robinson|
+ATL|RB|2|Khalil Herbert|
+ATL|RB|3|Brian Robinson Jr.|IR
+ATL|RB|4|Trey Sermon|IR
+ATL|WR1|1|Drake London|
+ATL|WR1|2|Zachariah Branch|Q
+ATL|WR2|1|Jahan Dotson|
+ATL|WR2|2|Beaux Collins|
+ATL|WR3|1|Olamide Zaccheaus|
+ATL|WR3|2|Chris Blair|
+ATL|TE|1|Kyle Pitts Sr.|
+ATL|TE|2|Charlie Woerner|
+ATL|TE|3|Austin Hooper|
+ATL|TE|4|Nick Muse|
+ATL|LT|1|Jake Matthews|
+ATL|LT|2|Cameron Williams|
+ATL|LT|3|Michael Jerrell|IR
+ATL|LG|1|Matthew Bergeron|
+ATL|LG|2|Kyle Hinton|
+ATL|C|1|Corey Levin|
+ATL|RG|1|Chris Lindstrom|
+ATL|RG|2|Andrew Vorhees|
+ATL|RT|1|Jawaan Taylor|
+ATL|RT|2|Ethan Onianwa|
+ATL|RT|3|Michael Jerrell|IR
+ATL|RT|4|Storm Norton|O
+ATL|LDE|1|Maason Smith|
+ATL|LDE|2|LaCale London|
+ATL|LDE|3|Da'Shawn Hand|IR
+ATL|NT|1|Gervon Dexter Sr.|
+ATL|NT|2|Anterio Thompson|O
+ATL|RDE|1|Brandon Dorlus|
+ATL|RDE|2|Zach Harrison|
+ATL|WLB|1|Cameron Thomas|
+ATL|WLB|2|Za'Darius Smith|
+ATL|WLB|3|Samson Ebukam|IR
+ATL|WLB|4|Jalon Walker|
+ATL|LILB|1|Kendal Daniels|
+ATL|LILB|2|Josh Woods|
+ATL|RILB|1|Divine Deablo|Q
+ATL|RILB|2|Harold Perkins Jr.|
+ATL|RILB|3|JD Bertrand|IR
+ATL|SLB|1|James Pearce Jr.|
+ATL|SLB|2|Charles Snowden|
+ATL|SLB|3|Yasir Abdullah|
+ATL|SLB|4|DeAngelo Malone|
+ATL|LCB|1|A.J. Terrell Jr.|
+ATL|LCB|2|Mike Ford Jr.|
+ATL|LCB|3|Avieon Terrell|
+ATL|SS|1|DeMarcco Hellams|
+ATL|SS|2|Jammie Robinson|
+ATL|FS|1|Xavier Watts|
+ATL|RCB|1|C.J. Henderson|
+ATL|RCB|2|Mike Hughes|
+ATL|RCB|3|Robert Longerbeam|
+ATL|NB|1|Sydney Brown|
+ATL|NB|2|Billy Bowman Jr.|
+TB|QB|1|Baker Mayfield|
+TB|QB|2|Jalon Daniels|
+TB|QB|3|Easton Stick|
+TB|RB|1|Bucky Irving|
+TB|RB|2|Kenny Gainwell|
+TB|RB|3|Sean Tucker|
+TB|WR1|1|Emeka Egbuka|
+TB|WR1|2|Tez Johnson|
+TB|WR2|1|Chris Godwin Jr.|
+TB|WR2|2|Kameron Johnson|
+TB|WR3|1|Ted Hurst III|
+TB|WR3|2|Jalen McMillan|IR
+TB|TE|1|Cade Otton|
+TB|TE|2|Payne Durham|
+TB|TE|3|Bauer Sharp|
+TB|TE|4|Ko Kieft|
+TB|LT|1|Tristan Wirfs|
+TB|LT|2|Benjamin Chukwuma|
+TB|LG|1|Ben Bredeson|
+TB|LG|2|Billy Schrauth|
+TB|C|1|Graham Barton|
+TB|C|2|Dan Feeney|
+TB|RG|1|Cody Mauch|
+TB|RG|2|Dan Feeney|
+TB|RG|3|Trevor Keegan|
+TB|RT|1|Luke Goedeke|
+TB|RT|2|Benjamin Chukwuma|
+TB|RT|3|Justin Skule|
+TB|LDE|1|Calijah Kancey|
+TB|LDE|2|Elijah Roberts|
+TB|NT|1|Vita Vea|
+TB|NT|2|Elijah Simmons|Q
+TB|NT|3|Rakeem Nunez-Roches|
+TB|RDE|1|A'Shawn Robinson|
+TB|RDE|2|DeMonte Capehart|
+TB|WLB|1|Rueben Bain Jr.|
+TB|WLB|2|Al-Quadin Muhammad|
+TB|WLB|3|Mohamed Kamara|IR
+TB|LILB|1|Alex Anzalone|
+TB|LILB|2|Christian Rozeboom|IR
+TB|RILB|1|Josiah Trotter|
+TB|RILB|2|SirVocea Dennis|
+TB|SLB|1|Yaya Diaby|
+TB|SLB|2|David Walker|
+TB|SLB|3|Anthony Nelson|
+TB|LCB|1|Zyon McCollum|
+TB|LCB|2|Kevin Knowles|
+TB|LCB|3|Ayden Garnes|
+TB|SS|1|Tykee Smith|
+TB|SS|2|Miles Killebrew|
+TB|FS|1|Antoine Winfield Jr.|Q
+TB|FS|2|Ifeatu Melifonwu|
+TB|RCB|1|Jacob Parrish|Q
+TB|RCB|2|Benjamin Morrison|Q
+TB|RCB|3|Josh Hayes|IR
+TB|NB|1|Keionte Scott|
+KC|QB|1|Patrick Mahomes|
+KC|QB|2|Justin Fields|
+KC|QB|3|Garrett Nussmeier|
+KC|RB|1|Kenneth Walker III|Q
+KC|RB|2|Emmett Johnson|
+KC|RB|3|Jaydn Ott|
+KC|RB|4|Brashard Smith|IR
+KC|WR1|1|Rashee Rice|
+KC|WR1|2|Jalen Royals|
+KC|WR1|3|Tyquan Thornton|IR
+KC|WR2|1|Xavier Worthy|
+KC|WR2|2|Cyrus Allen|
+KC|WR2|3|Jeff Caldwell|
+KC|WR3|1|Josh Downs|
+KC|WR3|2|Andrew Armstrong|
+KC|WR3|3|Jimmy Holiday|IR
+KC|TE|1|Travis Kelce|
+KC|TE|2|Noah Gray|Q
+KC|TE|3|Jake Briningstool|
+KC|TE|4|Jared Wiley|IR
+KC|FB|1|Ben VanSumeren|IR
+KC|LT|1|Kahlil Benson|
+KC|LT|2|Jaylon Moore|Q
+KC|LT|3|Diego Pounds|
+KC|LT|4|Josh Simmons|IR
+KC|LG|1|Kingsley Suamataia|
+KC|LG|2|Mike Caliendo|
+KC|C|1|Creed Humphrey|
+KC|C|2|Hunter Nourzad|
+KC|RG|1|Trey Smith|Q
+KC|RG|2|Hunter Nourzad|
+KC|RG|3|Mike Caliendo|
+KC|RG|4|Matt Waletzko|
+KC|RT|1|Jaylon Moore|Q
+KC|RT|2|Joshua Ezeudu|
+KC|RT|3|Fred Johnson|
+KC|LDE|1|George Karlaftis|
+KC|LDE|2|Ashton Gillotte|
+KC|LDE|3|Ethan Downs|
+KC|LDT|1|Chris Jones|
+KC|LDT|2|Peter Woods|
+KC|LDT|3|Marcus Harris|
+KC|RDT|1|Khyiris Tonga|
+KC|RDT|2|Bryson Eason|
+KC|RDT|3|Omarr Norman-Lott|Q
+KC|RDE|1|Felix Anudike-Uzomah|
+KC|RDE|2|R Mason Thomas|
+KC|WLB|1|Drue Tranquill|
+KC|MLB|1|Nick Bolton|
+KC|MLB|2|Jack Cochrane|
+KC|SLB|1|Jeffrey Bassa|
+KC|SLB|2|Cooper McDonald|
+KC|LCB|1|Nohl Williams|
+KC|LCB|2|Chris Roland-Wallace|
+KC|LCB|3|Melvin Smith Jr.|
+KC|SS|1|Chamarri Conner|
+KC|SS|2|Jaden Hicks|
+KC|FS|1|Alohi Gilman|
+KC|FS|2|Xavier Nwankpa|
+KC|RCB|1|Mansoor Delane|
+KC|RCB|2|Kristian Fulton|
+KC|NB|1|Jadon Canady|
+KC|NB|2|L'Jarius Sneed|IR
+LV|QB|1|Fernando Mendoza|
+LV|QB|2|Aidan O'Connell|
+LV|RB|1|Ashton Jeanty|
+LV|RB|2|Mike Washington Jr.|
+LV|RB|3|Dylan Laube|
+LV|WR1|1|Tre Tucker|
+LV|WR1|2|Dareke Young|Q
+LV|WR1|3|Malik Benson|
+LV|WR2|1|Jalen Nailor|
+LV|WR2|2|Cody White|
+LV|WR3|1|Jack Bech|
+LV|WR3|2|Dont'e Thornton Jr.|
+LV|TE|1|Brock Bowers|Q
+LV|TE|2|Michael Mayer|
+LV|TE|3|Ian Thomas|
+LV|FB|1|Connor Heyward|
+LV|LT|1|Kolton Miller|
+LV|LT|2|Charles Grant|
+LV|LG|1|Spencer Burford|
+LV|LG|2|Bryce Cabeldue|
+LV|LG|3|Caleb Rogers|
+LV|C|1|Tyler Linderbaum|
+LV|C|2|Jackson Powers-Johnson|
+LV|C|3|Trey Zuhn III|
+LV|RG|1|Trey Zuhn III|
+LV|RG|2|Caleb Rogers|
+LV|RG|3|Jackson Powers-Johnson|
+LV|RG|4|Justin Pickett|
+LV|RT|1|DJ Glaze|
+LV|RT|2|Trey Zuhn III|
+LV|RT|3|Dalton Wagner|
+LV|LDE|1|Folorunso Fatukasi|
+LV|NT|1|Adam Butler|Q
+LV|NT|2|Tim Keenan III|Q
+LV|NT|3|JJ Pegues|Q
+LV|RDE|1|Tonka Hemingway|Q
+LV|RDE|2|Thomas Booker IV|
+LV|WLB|1|Maxx Crosby|
+LV|WLB|2|Malcolm Koonce|
+LV|WLB|3|Keyron Crawford|IR
+LV|WLB|4|Brennan Jackson|
+LV|LILB|1|Nakobe Dean|
+LV|LILB|2|Tommy Eichenberg|
+LV|LILB|3|Segun Olubi|
+LV|RILB|1|Quay Walker|
+LV|RILB|2|Cody Lindenberg|
+LV|SLB|1|Kwity Paye|
+LV|SLB|2|Patrick Johnson|IR
+LV|LCB|1|Eric Stokes|
+LV|LCB|2|Darien Porter|
+LV|LCB|3|Darrell Luter Jr.|
+LV|SS|1|Jeremy Chinn|
+LV|SS|2|Dalton Johnson|
+LV|FS|1|Treydan Stukes|
+LV|FS|2|Isaiah Pola-Mao|
+LV|FS|3|Tristin McCollum|
+LV|RCB|1|Jermod McCoy|
+LV|RCB|2|Hezekiah Masses|
+LV|RCB|3|Chigozie Anusiem|
+LV|NB|1|Taron Johnson|
+LAC|QB|1|Justin Herbert|Q
+LAC|QB|2|DJ Uiagalelei|
+LAC|QB|3|Trey Lance|IR
+LAC|RB|1|Omarion Hampton|
+LAC|RB|2|Keaton Mitchell|Q
+LAC|RB|3|Kimani Vidal|
+LAC|WR1|1|Ladd McConkey|
+LAC|WR1|2|Derius Davis|
+LAC|WR1|3|Theo Wease Jr.|
+LAC|WR2|1|Quentin Johnston|
+LAC|WR2|2|KeAndre Lambert-Smith|
+LAC|WR3|1|Tre' Harris|
+LAC|WR3|2|Brenen Thompson|Q
+LAC|TE|1|Charlie Kolar|
+LAC|TE|2|David Njoku|
+LAC|TE|3|Oronde Gadsden|
+LAC|FB|1|Scott Matlock|
+LAC|FB|2|Alec Ingold|IR
+LAC|LT|1|Joe Alt|
+LAC|LT|2|Trey Pipkins III|
+LAC|LT|3|Rashawn Slater|IR
+LAC|LT|4|Isaiah World|O
+LAC|LG|1|Logan Taylor|
+LAC|LG|2|Trey Pipkins III|
+LAC|LG|3|Kayode Awosika|
+LAC|LG|4|Branson Taylor|IR
+LAC|C|1|Jake Slaughter|
+LAC|C|2|Jacob Spomer|
+LAC|C|3|Tyler Biadasz|
+LAC|RG|1|Kayode Awosika|
+LAC|RG|2|Cole Strange|
+LAC|RG|3|Alex Harkey|
+LAC|RG|4|Trevor Penning|IR
+LAC|RT|1|Travis Burke|
+LAC|RT|2|Joe Alt|
+LAC|RT|3|Trey Pipkins III|
+LAC|RT|4|Alex Harkey|
+LAC|LDE|1|Teair Tart|
+LAC|LDE|2|Nick Barrett|
+LAC|NT|1|Jamaree Caldwell|
+LAC|NT|2|Dalvin Tomlinson|
+LAC|RDE|1|Justin Eboigbe|
+LAC|WLB|1|Tuli Tuipulotu|
+LAC|WLB|2|Caleb Murphy|
+LAC|WLB|3|Bud Dupree|
+LAC|LILB|1|Daiyan Henley|Q
+LAC|LILB|2|Troy Dye|
+LAC|LILB|3|Marlowe Wax|
+LAC|RILB|1|Del'Shawn Phillips|
+LAC|RILB|2|Denzel Perryman|
+LAC|SLB|1|Khalil Mack|
+LAC|SLB|2|Akheem Mesidor|Q
+LAC|LCB|1|Cam Hart|
+LAC|LCB|2|Rodney Shelley|IR
+LAC|SS|1|Tony Jefferson|
+LAC|SS|2|Kendall Williamson|Q
+LAC|SS|3|Derwin James Jr.|IR
+LAC|FS|1|Elijah Molden|
+LAC|FS|2|Genesis Smith|
+LAC|FS|3|RJ Mickens|
+LAC|RCB|1|Donte Jackson|
+LAC|RCB|2|Deane Leonard|
+LAC|RCB|3|Isas Waxter|
+LAC|NB|1|Tarheeb Still|Q
+CAR|QB|1|Bryce Young|
+CAR|QB|2|Kenny Pickett|
+CAR|QB|3|Haynes King|
+CAR|RB|1|Chuba Hubbard|
+CAR|RB|2|Trevor Etienne|
+CAR|RB|3|Anthony Tyus III|
+CAR|RB|4|AJ Dillon|
+CAR|WR1|1|Tetairoa McMillan|
+CAR|WR1|2|Brycen Tremayne|
+CAR|WR2|1|Jalen Coker|
+CAR|WR2|2|Xavier Legette|
+CAR|WR3|1|John Metchie III|
+CAR|WR3|2|Chris Brazzell II|
+CAR|TE|1|Tommy Tremble|
+CAR|TE|2|Darren Waller|
+CAR|TE|3|Mitchell Evans|
+CAR|TE|4|Feleipe Franks|
+CAR|LT|1|Rasheed Walker|
+CAR|LT|2|Stone Forsythe|
+CAR|LT|3|Ikem Ekwonu|O
+CAR|LT|4|Brady Christensen|IR
+CAR|LG|1|Damien Lewis|
+CAR|LG|2|Torricelli Simpkins III|
+CAR|LG|3|Corey Bullock|
+CAR|C|1|Luke Fortner|
+CAR|C|2|Sam Hecht|
+CAR|RG|1|Robert Hunt|
+CAR|RG|2|Torricelli Simpkins III|
+CAR|RG|3|Corey Bullock|
+CAR|RG|4|Brady Christensen|IR
+CAR|RT|1|Monroe Freeling|
+CAR|RT|2|Stone Forsythe|
+CAR|RT|3|Taylor Moton|IR
+CAR|LDE|1|Derrick Brown|
+CAR|LDE|2|Aaron Hall|
+CAR|NT|1|Lee Hunter|
+CAR|NT|2|Bobby Brown III|
+CAR|NT|3|Cam Jackson|IR
+CAR|RDE|1|Tershawn Wharton|
+CAR|RDE|2|TeRah Edwards|
+CAR|WLB|1|Patrick Jones II|
+CAR|WLB|2|Trevis Gipson|
+CAR|WLB|3|Nic Scourton|
+CAR|LILB|1|Devin Lloyd|
+CAR|LILB|2|Jackson Kuwatch|
+CAR|LILB|3|Bam Martin-Scott|
+CAR|RILB|1|Bobby Okereke|Q
+CAR|RILB|2|Tyrel Dodson|
+CAR|SLB|1|Jaelan Phillips|
+CAR|SLB|2|Princely Umanmielen|
+CAR|SLB|3|Thomas Incoom|IR
+CAR|LCB|1|Marco Wilson|
+CAR|LCB|2|Malcolm DeWalt IV|
+CAR|LCB|3|Akayleb Evans|IR
+CAR|SS|1|Tre'von Moehrig|
+CAR|SS|2|Lathan Ransom|
+CAR|FS|1|Zakee Wheatley|
+CAR|FS|2|Nick Scott|
+CAR|FS|3|Isaiah Simmons|IR
+CAR|RCB|1|Mike Jackson|
+CAR|RCB|2|Will Lee III|
+CAR|NB|1|Chau Smith-Wade|
+CAR|NB|2|Jaycee Horn|IR
+DEN|QB|1|Bo Nix|
+DEN|QB|2|Jarrett Stidham|
+DEN|QB|3|Sam Ehlinger|
+DEN|RB|1|Jonah Coleman|
+DEN|RB|2|J.K. Dobbins|
+DEN|RB|3|RJ Harvey|IR
+DEN|RB|4|Tyler Badie|IR
+DEN|WR1|1|Jaylen Waddle|
+DEN|WR1|2|Troy Franklin|
+DEN|WR2|1|Courtland Sutton|
+DEN|WR2|2|Marvin Mims Jr.|
+DEN|WR3|1|Pat Bryant|
+DEN|WR3|2|Lil'Jordan Humphrey|
+DEN|TE|1|Evan Engram|
+DEN|TE|2|Adam Trautman|
+DEN|TE|3|Nate Adkins|
+DEN|TE|4|Dallen Bentley|
+DEN|FB|1|Adam Prentice|
+DEN|LT|1|Garett Bolles|
+DEN|LT|2|Matt Peart|
+DEN|LT|3|Frank Crum|IR
+DEN|LG|1|Matt Peart|
+DEN|LG|2|Ben Powers|
+DEN|LG|3|Kage Casey|
+DEN|LG|4|Nick Gargiulo|O
+DEN|C|1|Luke Wattenberg|
+DEN|C|2|Alex Forsyth|
+DEN|C|3|Michael Deiter|
+DEN|RG|1|Quinn Meinerz|
+DEN|RG|2|Matt Peart|
+DEN|RT|1|Mike McGlinchey|
+DEN|RT|2|Alex Palczewski|
+DEN|LDE|1|Zach Allen|
+DEN|LDE|2|Sai'vion Jones|
+DEN|LDE|3|Matt Henningsen|
+DEN|NT|1|D.J. Jones|
+DEN|NT|2|Jordan Jackson|
+DEN|RDE|1|Malcolm Roach|
+DEN|RDE|2|Tyler Onyedim|
+DEN|RDE|3|Eyioma Uwazurike|IR
+DEN|WLB|1|Jonathon Cooper|
+DEN|WLB|2|Dondrea Tillman|
+DEN|WLB|3|Jonah Elliss|IR
+DEN|LILB|1|Alex Singleton|
+DEN|LILB|2|Karene Reid|
+DEN|RILB|1|Justin Strnad|
+DEN|RILB|2|Jordan Turner|
+DEN|RILB|3|Levelle Bailey|
+DEN|SLB|1|Nik Bonitto|
+DEN|SLB|2|Que Robinson|
+DEN|LCB|1|Pat Surtain II|
+DEN|LCB|2|Jahdae Barron|
+DEN|SS|1|Talanoa Hufanga|
+DEN|SS|2|Devon Key|
+DEN|SS|3|Tycen Anderson|
+DEN|FS|1|Brandon Jones|Q
+DEN|FS|2|JL Skinner|
+DEN|FS|3|Taylor Rapp|
+DEN|RCB|1|Riley Moss|
+DEN|RCB|2|Kris Abrams-Draine|
+DEN|NB|1|Ja'Quan McMillian|
+DEN|NB|2|Jahdae Barron|
+NO|QB|1|Tyler Shough|
+NO|QB|2|Spencer Rattler|
+NO|QB|3|Zach Wilson|
+NO|RB|1|Travis Etienne Jr.|
+NO|RB|2|CJ Donaldson|
+NO|RB|3|Alvin Kamara|
+NO|RB|4|Audric Estime|
+NO|WR1|1|Chris Olave|
+NO|WR1|2|Bryce Lance|
+NO|WR2|1|Jordyn Tyson|
+NO|WR2|2|Barion Brown|
+NO|WR3|1|Devaughn Vele|
+NO|WR3|2|Mason Tipton|O
+NO|TE|1|Juwan Johnson|Q
+NO|TE|2|Noah Fant|
+NO|TE|3|Oscar Delp|
+NO|TE|4|Moliki Matavao|
+NO|LT|1|Kelvin Banks Jr.|
+NO|LT|2|Asim Richards|D
+NO|LT|3|Mason Murphy|
+NO|LG|1|David Edwards|
+NO|LG|2|Dillon Radunz|IR
+NO|C|1|Erik McCoy|Q
+NO|C|2|William Sherman|
+NO|C|3|Cesar Ruiz|
+NO|RG|1|Cesar Ruiz|
+NO|RG|2|Jeremiah Wright|
+NO|RG|3|Nick Saldiveri|
+NO|RT|1|Taliese Fuaga|Q
+NO|RT|2|Asim Richards|D
+NO|RT|3|Mason Murphy|
+NO|RT|4|Easton Kilty|
+NO|LDE|1|Colby Wooden|
+NO|LDE|2|Cameron Jordan|
+NO|LDE|3|John Ridgeway III|
+NO|NT|1|Nathan Shepherd|
+NO|NT|2|Khristian Boyd|
+NO|NT|3|Christen Miller|IR
+NO|RDE|1|Vernon Broughton|
+NO|RDE|2|Tyree Wilson|
+NO|RDE|3|Bryan Bresee|
+NO|WLB|1|Carl Granderson|
+NO|WLB|2|Anfernee Jennings|
+NO|WLB|3|Chris Rumph II|
+NO|LILB|1|Kaden Elliss|
+NO|LILB|2|Isaiah Stalbird|
+NO|RILB|1|Pete Werner|Q
+NO|RILB|2|Danny Stutsman|
+NO|RILB|3|Jaylan Ford|
+NO|SLB|1|Chase Young|
+NO|SLB|2|Myles Cole|
+NO|LCB|1|Kool-Aid McKinstry|
+NO|LCB|2|Decamerion Richardson|
+NO|LCB|3|Mike Reid|
+NO|SS|1|Jordan Howden|
+NO|SS|2|Lorenzo Styles Jr.|
+NO|FS|1|Julian Blackmon|
+NO|FS|2|Jonas Sanker|
+NO|RCB|1|Martin Emerson Jr.|Q
+NO|RCB|2|Quincy Riley|
+NO|RCB|3|Rejzohn Wright|
+NO|NB|1|Jonas Sanker|
+NO|NB|2|Jordan Howden|

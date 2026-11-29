@@ -20,3 +20,9 @@ static func load_teams(path: String = "res://data/teams.json") -> Dictionary:
 		var t: Team = Team.from_dict(td, schema)
 		out[t.id] = t
 	return out
+
+
+## The league preset the tools use: the PRESET environment variable, else the 8-team "mini" league (tests stay fast).
+static func preset_env() -> String:
+	var p: String = OS.get_environment("PRESET")
+	return p if p != "" else "mini"

@@ -1,0 +1,945 @@
+class_name CareerHubScreen
+extends Control
+## Career mode hub: where the calendar is, your status, the standings, the news, and the one thing to do now (a practice
+## block, cut-down day, the week's blocks and game). Set `state` before adding to the tree. Signals: play_game(setup) asks
+## the main screen to play the user's snaps; closed returns to the menu.
+
+signal closed
+signal play_game(setup: Dictionary, speed: int)
+signal open_stats
+signal open_team
+signal open_wrapup(year: int)
+signal open_my_player
+
+const MUTED := Color(0.62, 0.68, 0.76)
+const GOLD := Color(1.0, 0.84, 0.3)
+const GREEN := Color(0.43, 0.87, 0.48)
+const RED := Color(1.0, 0.42, 0.42)
+var SLOT: String = CareerSave.main_slot()
+const TIER_TEXT: Dictionary = {"starter": "Starter", "role": "Role player", "backup": "Backup", "practice_squad": "Practice squad"}
+
+var state: CareerState
+var speed: int = 1
+var picked_option: String = ""
+var picked_cluster: String = ""
+var week_blocks: int:                # blocks done this game week (kept in the career save, not here)
+	get:
+		return CareerSeason.blocks_done(state)
+var week_setup: Dictionary = {}    # the prepared game of this week (after the blocks)
+var last_result: Dictionary = {}
+var header: Label
+var status_box: VBoxContainer
+var standings_box: VBoxContainer
+var news_box: RichTextLabel
+var action_box: VBoxContainer
+var busy_label: Label
+var spinner: Spinner
+
+
+## A spinning arc shown while a week is simulated.
+class Spinner extends Control:
+	var _a: float = 0.0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(26, 26)
+		visible = false
+
+	func _process(delta: float) -> void:
+		_a += delta * 6.0
+		queue_redraw()
+
+	func _draw() -> void:
+		var c: Vector2 = size / 2.0
+		var r: float = minf(size.x, size.y) / 2.0 - 3.0
+		draw_arc(c, r, 0.0, TAU, 32, Color(1, 1, 1, 0.12), 3.0, true)
+		draw_arc(c, r, _a, _a + PI * 1.2, 24, Color(1.0, 0.84, 0.3), 3.0, true)
+
+
+## Runs `work` on a worker thread while the spinner turns (the screen stays alive), then returns what it returned.
+func _busy(text: String, work: Callable) -> Variant:
+	busy_label.text = text
+	spinner.visible = true
+	var th := Thread.new()
+	th.start(work)
+	while th.is_alive():
+		await get_tree().process_frame
+	var out: Variant = th.wait_to_finish()
+	spinner.visible = false
+	busy_label.text = ""
+	return out
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var bg := ColorRect.new()
+	bg.color = Color(0.07, 0.09, 0.12)
+	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var margin := MarginContainer.new()
+	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for side in ["left", "right", "top", "bottom"]:
+		margin.add_theme_constant_override("margin_" + side, 24)
+	add_child(margin)
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 10)
+	margin.add_child(root)
+	header = _label("", 24)
+	root.add_child(header)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 28)
+	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	root.add_child(cols)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size = Vector2(430, 0)
+	left.add_theme_constant_override("separation", 8)
+	cols.add_child(left)
+	status_box = VBoxContainer.new()
+	status_box.add_theme_constant_override("separation", 3)
+	left.add_child(status_box)
+	left.add_child(_label("STANDINGS" if state.league.team_count() <= 8 else ("STANDINGS (%s)" % (state.league.division_of(state.user_player().team_id) if state.league.team_count() > 16 else state.league.conference_of(state.user_player().team_id))), 16, GOLD))
+	standings_box = VBoxContainer.new()
+	left.add_child(standings_box)
+	left.add_child(_label("NEWS", 16, GOLD))
+	news_box = RichTextLabel.new()
+	news_box.bbcode_enabled = true
+	news_box.custom_minimum_size = Vector2(0, 120)
+	news_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left.add_child(news_box)
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 8)
+	cols.add_child(right)
+	# the action area scrolls when it is taller than the window (the matchup card, free agency offers), so the footer buttons stay in view
+	var action_scroll := ScrollContainer.new()
+	action_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	action_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	right.add_child(action_scroll)
+	action_box = VBoxContainer.new()
+	action_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	action_box.add_theme_constant_override("separation", 8)
+	action_scroll.add_child(action_box)
+	var busy_row := HBoxContainer.new()
+	busy_row.add_theme_constant_override("separation", 10)
+	right.add_child(busy_row)
+	spinner = Spinner.new()
+	busy_row.add_child(spinner)
+	busy_label = _label("", 16, GOLD)
+	busy_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	busy_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	busy_row.add_child(busy_label)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 12)
+	root.add_child(foot)
+	var menu := Button.new()
+	menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	menu.text = "Save and back to the menu"
+	menu.pressed.connect(_save_and_close)
+	foot.add_child(menu)
+	var lead_btn := Button.new()
+	lead_btn.text = "League leaders"
+	lead_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	lead_btn.pressed.connect(_show_overlay.bind("leaders"))
+	foot.add_child(lead_btn)
+	var deals_btn := Button.new()
+	deals_btn.text = "Deals"
+	deals_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	deals_btn.pressed.connect(_show_overlay.bind("deals"))
+	foot.add_child(deals_btn)
+	var stats_btn := Button.new()
+	stats_btn.text = "Player stats"
+	stats_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	stats_btn.pressed.connect(func() -> void: open_stats.emit())
+	foot.add_child(stats_btn)
+	var team_btn := Button.new()
+	team_btn.text = "My team"
+	team_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	team_btn.pressed.connect(func() -> void: open_team.emit())
+	foot.add_child(team_btn)
+	var me_btn := Button.new()
+	me_btn.text = "My player"
+	me_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	me_btn.pressed.connect(func() -> void: open_my_player.emit())
+	foot.add_child(me_btn)
+	var wrap_btn := Button.new()
+	wrap_btn.text = "Season wrap-up"
+	wrap_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	wrap_btn.pressed.connect(func() -> void:
+		CareerSeasonEnd.complete_row(state)
+		open_wrapup.emit(0))
+	foot.add_child(wrap_btn)
+	var sum_btn := Button.new()
+	sum_btn.text = "Career summary"
+	sum_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sum_btn.pressed.connect(_show_overlay.bind("summary"))
+	foot.add_child(sum_btn)
+	foot.add_child(_label("Ticker speed", 13, MUTED, false))
+	var sp := OptionButton.new()
+	sp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sp.add_item("Normal")
+	sp.add_item("Fast")
+	sp.add_item("Very fast")
+	sp.item_selected.connect(func(i: int) -> void: speed = i + 1)
+	foot.add_child(sp)
+	CareerSeason.begin(state)
+	_refresh()
+
+
+func _label(text: String, size: int = 14, color: Color = Color(1, 1, 1), wrap: bool = true) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
+	return l
+
+
+func _clear(box: Control) -> void:
+	for c in box.get_children():
+		c.queue_free()
+
+
+func _save_and_close() -> void:
+	CareerSave.save(state, SLOT)
+	closed.emit()
+
+
+func _user() -> PlayerRecord:
+	return state.user_player()
+
+
+# ------------------------------------------------------------------------ view
+
+func _refresh() -> void:
+	var rec: PlayerRecord = _user()
+	if rec.team_id == "" or not state.rosters.has(rec.team_id):
+		# released: a free agent until he picks an offer
+		header.text = "%s    Free agent" % state.calendar.describe()
+		_clear(status_box)
+		status_box.add_child(_label("%s  #%d  %s, age %d" % [rec.name, rec.number, DepthRules.detail_of(rec), rec.age], 18))
+		status_box.add_child(_label("Free agent  |  overall %d  |  potential %s" % [roundi(CareerProgression.overall(rec)), String(rec.potential["letter"])], 15, GOLD))
+		_clear(standings_box)
+		news_box.clear()
+		for e in state.log.slice(maxi(0, state.log.size() - 7)):
+			news_box.append_text("[color=#9aa7b8]%s[/color]\n" % String(e["text"]))
+		_build_action()
+		return
+	var team: TeamRoster = state.rosters[rec.team_id]
+	header.text = "%s    %s" % [state.calendar.describe(), team.display_name()]
+	_clear(status_box)
+	status_box.add_child(_label("%s  #%d  %s, age %d" % [rec.name, rec.number, DepthRules.detail_of(rec), rec.age], 18))
+	var ev: Dictionary = CoachEval.evaluate(rec, state.players, team)
+	var tier: String = TIER_TEXT.get(rec.squad_tier, rec.squad_tier)
+	status_box.add_child(_label("%s%s  |  overall %d  |  potential %s" % [tier, (" at %s" % Slots.label(rec.slot)) if rec.status == "active" and rec.slot != "" and team.depth.values().has(rec.id) else "", roundi(CareerProgression.overall(rec)), String(rec.potential["letter"])], 15, GOLD))
+	var p: Dictionary = Practice.prep_of(rec)
+	status_box.add_child(_label("Scheme mastery %d / 100   Coach trust %d / 100   Experience banked %d" % [roundi(rec.scheme_mastery), roundi(rec.coach_trust), roundi(rec.xp_bank)], 13, MUTED))
+	if Contracts.has_deal(rec):
+		var ctr: Dictionary = rec.contract
+		status_box.add_child(_label("Contract: %s a year, %d year%s left (%s)   |   GM %s   |   Team cap space %s" % [Contracts.money(int(ctr["salary_k"])), int(ctr["years"]), "" if int(ctr["years"]) == 1 else "s", "rookie deal" if String(ctr.get("level", "")) == "rookie" else "veteran deal",
+				String(GeneralManager.of(state, rec.team_id)["name"]), Contracts.money(Contracts.cap_space_k(state, rec.team_id))], 13, MUTED))
+	var ahead_txt: String = ("Man ahead of you: %s (%d)." % [String(ev["ahead_name"]), roundi(float(ev["gap"]) * -1.0 + CareerProgression.overall(rec))]) if String(ev["ahead_name"]) != "" else "Nobody at your position is rated above you."
+	status_box.add_child(_label("The coaches' evaluation: %d.  %s" % [roundi(float(ev["score"])), ahead_txt], 13, MUTED))
+	_clear(standings_box)
+	var s: Standings = CareerSeason.standings(state)
+	var shown_teams: Array = state.league.team_ids()
+	if state.league.team_count() > 16:      # the full league: your division
+		shown_teams = state.league.teams_in_division(state.league.division_of(rec.team_id))
+	elif state.league.team_count() > 8:     # a mid-size league: your conference
+		shown_teams = state.league.teams_in_conference(state.league.conference_of(rec.team_id))
+	for t in s.order(shown_teams):
+		var r: Dictionary = s.teams[t]
+		var line := _label("%-4s %-6s  PF %d  PA %d" % [t, s.record_text(t), int(r["pf"]), int(r["pa"])], 13, GOLD if t == rec.team_id else Color(1, 1, 1), false)
+		standings_box.add_child(line)
+	news_box.clear()
+	var shown: Array = state.log.slice(maxi(0, state.log.size() - 7))
+	shown.reverse()
+	for e in shown:
+		news_box.append_text("[color=#9aa7b8]%s[/color]\n" % String(e["text"]))
+	_build_action()
+
+
+func _build_action() -> void:
+	_clear(action_box)
+	var cal: CareerCalendar = state.calendar
+	_trade_notice_box()
+	if state.settings.has("fa_offers") and not cal.is_phase("season_review") and not cal.is_phase("ai_draft"):
+		_fa_panel()      # a contract that ran out (or a release): the offers replace the usual offseason and practice choices
+		return
+	if cal.is_phase("otas") or cal.is_phase("training_camp"):
+		_practice_panel("Rehabilitation block" if not InjuryCare.available(_user()) else "Practice block", "")
+	elif cal.is_phase("preseason"):
+		action_box.add_child(_label("CUT-DOWN DAY", 22))
+		action_box.add_child(_label("The coaches set the final roster and tell you where you stand.", 14, MUTED))
+		var b := Button.new()
+		b.text = "Find out"
+		b.custom_minimum_size = Vector2(0, 44)
+		b.pressed.connect(_on_preseason)
+		action_box.add_child(b)
+	elif cal.is_phase("regular_season"):
+		_week_panel()
+	elif cal.is_phase("playoffs"):
+		_playoff_panel()
+	elif cal.is_phase("awards"):
+		_awards_panel()
+	elif cal.is_phase("season_review"):
+		_review_panel()
+	else:
+		_pass_panel()
+
+
+# ----------------------------------------------------------------- postseason
+
+var po_result: Dictionary = {}       # the user's last playoff game, shown until he continues
+var awards_done: bool = false
+var review_result: Dictionary = {}
+
+
+func _playoff_panel() -> void:
+	var idx: int = int(state.calendar.current()["index"]) - 1
+	CareerPlayoffs.begin(state)
+	var games: Array = CareerPlayoffs.round_games(state, idx)
+	action_box.add_child(_label(String(state.league.playoff_rounds()[idx]["label"]).to_upper(), 22))
+	for g in games:
+		var mine: bool = g["home"] == _user().team_id or g["away"] == _user().team_id
+		action_box.add_child(_label("%s host %s" % [state.rosters[g["home"]].display_name(), state.rosters[g["away"]].display_name()], 15, GOLD if mine else Color(1, 1, 1)))
+	if not po_result.is_empty() and int(po_result.get("round", -1)) == idx:
+		action_box.add_child(_label("%s: %s %d - %d" % [String(po_result["label"]), "WIN" if bool(po_result["won"]) else "LOSS", int(po_result["us"]), int(po_result["them"])], 22, GREEN if bool(po_result["won"]) else RED))
+		var c := Button.new()
+		c.text = "Continue"
+		c.custom_minimum_size = Vector2(0, 44)
+		c.pressed.connect(_on_playoff_continue.bind(idx))
+		action_box.add_child(c)
+		return
+	var ug: Dictionary = CareerPlayoffs.user_game(state, idx)
+	if ug.is_empty():
+		var why: String = "Your team is not in this round."
+		if _user().status != "active" and not games.is_empty():
+			why = "Practice squad players do not play in the playoffs." if _user().status != "ir" else "You are on injured reserve."
+		elif not InjuryCare.available(_user()) and not games.is_empty():
+			why = "You are injured and inactive for this round."
+		action_box.add_child(_label(why, 14, MUTED))
+		var w := Button.new()
+		w.text = "Watch the round (simulate)"
+		w.custom_minimum_size = Vector2(0, 44)
+		w.pressed.connect(_on_playoff_continue.bind(idx))
+		action_box.add_child(w)
+		return
+	_matchup_card(String(_user().team_id), String(ug["away"]) if String(ug["home"]) == _user().team_id else String(ug["home"]), String(ug["home"]))
+	var go := Button.new()
+	go.text = "Play the game"
+	go.custom_minimum_size = Vector2(0, 48)
+	go.pressed.connect(_on_play_playoff.bind(idx))
+	action_box.add_child(go)
+	var sim := Button.new()
+	sim.text = "Sim my game (the bot plays your snaps)"
+	sim.pressed.connect(_on_sim_playoff.bind(idx))
+	action_box.add_child(sim)
+
+
+func _on_play_playoff(idx: int) -> void:
+	week_setup = CareerPlayoffs.prepare_user_game(state, idx)
+	play_game.emit(week_setup, speed)
+
+
+func _on_sim_playoff(idx: int) -> void:
+	var setup: Dictionary = CareerPlayoffs.prepare_user_game(state, idx)
+	CareerSeason.bot_play(setup)
+	_finish_playoff(setup)
+
+
+func _finish_playoff(setup: Dictionary) -> void:
+	po_result = CareerPlayoffs.finish_user_game(state, setup)
+	po_result["round"] = int(setup["round"])
+	CareerSave.save(state, SLOT)
+	_refresh()
+
+
+func _on_playoff_continue(idx: int) -> void:
+	_clear(action_box)
+	await _busy("Simulating the rest of the round...", func() -> int:
+		CareerPlayoffs.finish_round(state, idx)
+		return 0)
+	po_result = {}
+	CareerSave.save(state, SLOT)
+	_refresh()
+
+
+func _awards_panel() -> void:
+	if not awards_done:
+		CareerSeasonEnd.run(state)
+		awards_done = true
+		CareerSave.save(state, SLOT)
+	var year: int = int(state.season["year"])
+	var aw: Dictionary = state.history[state.history.size() - 1]
+	action_box.add_child(_label("%d AWARDS" % year, 22))
+	var champ: String = String(aw["champion"])
+	if champ != "":
+		action_box.add_child(_label("Champions: %s" % state.rosters[champ].display_name(), 16, GOLD))
+	CareerSeasonEnd.complete_row(state)       # an older save: add the MVP and the bracket
+	aw = state.history[state.history.size() - 1]
+	var names: Dictionary = {"MVP": "Most Valuable Player", "OPOY": "Offensive Player of the Year", "DPOY": "Defensive Player of the Year", "OROY": "Offensive Rookie of the Year", "DROY": "Defensive Rookie of the Year"}
+	for award in ["MVP", "OPOY", "DPOY", "OROY", "DROY"]:
+		var wid: String = String(aw["awards"]["winners"].get(award, ""))
+		if wid != "":
+			var w: PlayerRecord = state.players[wid]
+			action_box.add_child(_label("%s: %s (%s, %s)" % [names[award], w.name, w.team_id, w.position], 14))
+	var mine: Array = []
+	for a in _user().accolades:
+		if int(a["season"]) == year:
+			mine.append(String(a["award"]))
+	action_box.add_child(_label("Your season: " + (", ".join(mine) if not mine.is_empty() else "no awards"), 16, GREEN if not mine.is_empty() else MUTED))
+	var wr := Button.new()
+	wr.text = "Season wrap-up: All-Pro teams, Pro Bowl, playoffs, standings"
+	wr.custom_minimum_size = Vector2(0, 44)
+	wr.pressed.connect(func() -> void: open_wrapup.emit(year))
+	action_box.add_child(wr)
+	var b := Button.new()
+	b.text = "On to the offseason"
+	b.custom_minimum_size = Vector2(0, 44)
+	b.pressed.connect(_on_awards_continue)
+	action_box.add_child(b)
+
+
+func _on_awards_continue() -> void:
+	awards_done = false
+	state.advance()
+	CareerSave.save(state, SLOT)
+	_refresh()
+
+
+func _review_panel() -> void:
+	if review_result.is_empty():
+		review_result = CareerOffseason.run(state, false, false)      # (free agency and extensions are the user's choice)
+		CareerSave.save(state, SLOT)
+	var rec: PlayerRecord = _user()
+	action_box.add_child(_label("SEASON REVIEW", 22))
+	if bool(review_result["retired"]):
+		_summary_panel(true)
+		return
+	var up: bool = float(review_result["after"]) >= float(review_result["before"])
+	action_box.add_child(_label("%s: overall %d -> %d, now %d years old." % [rec.name, roundi(float(review_result["before"])), roundi(float(review_result["after"])), rec.age], 16, GREEN if up else RED))
+	if review_result.has("free_agency"):
+		action_box.add_child(_label(String(review_result["free_agency"]["text"]), 15, GOLD))
+	elif bool(review_result.get("fa_pending", false)):
+		action_box.add_child(_label("Your contract is up (or you were let go). Free agency opens after the draft: the teams that want you will make their offers.", 15, GOLD))
+	if review_result.has("extension"):
+		var ex: Dictionary = review_result["extension"]
+		action_box.add_child(_label("EXTENSION OFFER: the %s want to keep you: %s a year for %d years (%s total). Turn it down and you reach free agency after next season." % [state.rosters[rec.team_id].nickname, Contracts.money(int(ex["salary_k"])), int(ex["years"]), Contracts.money(int(ex["salary_k"]) * int(ex["years"]))], 15, GOLD))
+		var acc := Button.new()
+		acc.text = "Accept the extension"
+		acc.pressed.connect(_on_extension.bind(true))
+		action_box.add_child(acc)
+		var dec := Button.new()
+		dec.text = "Decline and test free agency"
+		dec.pressed.connect(_on_extension.bind(false))
+		action_box.add_child(dec)
+	elif review_result.has("extension_text") and String(review_result["extension_text"]) != "":
+		action_box.add_child(_label(String(review_result["extension_text"]), 15, GOLD))
+	if (review_result["inducted"] as Array).size() > 0:
+		action_box.add_child(_label("Hall of Fame class: " + ", ".join(review_result["inducted"]), 13, MUTED))
+	var lg: Dictionary = review_result["league"]
+	action_box.add_child(_label("Around the league: %d players retired, %d rookies joined." % [int(lg["retired"]), int(lg["rookies"])], 13, MUTED))
+	var b := Button.new()
+	b.text = "Continue to the league draft and free agency"
+	b.custom_minimum_size = Vector2(0, 44)
+	b.pressed.connect(_on_review_continue)
+	action_box.add_child(b)
+
+
+## A trade of the user's player: who, what they paid, his contract. Shown until he dismisses it.
+func _trade_notice_box() -> void:
+	var n: Dictionary = state.settings.get("trade_notice", {})
+	if n.is_empty():
+		return
+	action_box.add_child(_label("YOU HAVE BEEN TRADED", 22, GOLD))
+	action_box.add_child(_label(String(n["text"]), 15))
+	action_box.add_child(_label(String(n["price"]), 14, MUTED))
+	action_box.add_child(_label("Your contract with them: %s. They see you as a %s." % [String(n["contract"]), String(n["tier"]).replace("_", " ")], 14, MUTED))
+	var ok := Button.new()
+	ok.text = "Got it"
+	ok.pressed.connect(func() -> void:
+		state.settings.erase("trade_notice")
+		CareerSave.save(state, SLOT)
+		_refresh())
+	action_box.add_child(ok)
+	action_box.add_child(HSeparator.new())
+
+
+## Free agency for the user: the interested teams, what they offer and the role they promise.
+func _fa_panel() -> void:
+	var data: Dictionary = state.settings["fa_offers"]
+	var rec: PlayerRecord = _user()
+	var cut: bool = rec.team_id == ""
+	action_box.add_child(_label("FREE AGENCY", 22))
+	var why: String = "You were released: your contract is void and you are a free agent." if cut else "Your contract has run out. You are a free agent."
+	action_box.add_child(_label("%s  Teams that want you (%s, overall %d, age %d). Compare them, then sign with one:" % [why, DepthRules.detail_of(rec), roundi(CareerProgression.overall(rec)), rec.age], 14, MUTED))
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override("separation", 10)
+	action_box.add_child(list)
+	var offers: Array = data["offers"]
+	for i in offers.size():
+		list.add_child(_offer_card(i, offers[i], rec, cut))
+
+
+func _offer_card(i: int, o: Dictionary, rec: PlayerRecord, cut: bool) -> PanelContainer:
+	var tid: String = String(o["team"])
+	var tr: TeamRoster = state.rosters[tid]
+	var own: bool = tid == String(rec.contract.get("team", rec.team_id)) and not cut
+	var pitch: Dictionary = TeamPitch.build(state, tid, rec, o)
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.13, 0.18)
+	sb.border_color = GOLD if own else Color(0.25, 0.31, 0.4)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(10)
+	panel.add_theme_stylebox_override("panel", sb)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	panel.add_child(v)
+	v.add_child(_label("%s%s" % [tr.display_name(), "  (your team)" if own else ""], 18, GOLD if own else Color(1, 1, 1)))
+	v.add_child(_label("%s a year for %d year%s (%s total).  They see you as a %s." % [Contracts.money(int(o["salary_k"])), int(o["years"]), "" if int(o["years"]) == 1 else "s", Contracts.money(int(o["salary_k"]) * int(o["years"])), String(o["tier"]).replace("_", " ")], 15, GREEN))
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 16)
+	v.add_child(cols)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 1)
+	cols.add_child(left)
+	left.add_child(_label("Team rating %d (#%d)   Offense %d   Defense %d" % [roundi(float(pitch["rating"])), int(pitch["rank"]), roundi(float(pitch["off"])), roundi(float(pitch["def"]))], 13))
+	var last: String = "Last season: %s%s" % [String(pitch["last_record"]), "  (champions)" if bool(pitch["champion"]) else ""]
+	left.add_child(_label(last, 13))
+	var mode_col: Color = GREEN if String(pitch["mode"]) == "WIN NOW" else (GOLD if String(pitch["mode"]) == "BALANCED" else Color(0.55, 0.75, 1.0))
+	left.add_child(_label("GM %s: %s" % [String(pitch["gm"]), String(pitch["mode"])], 14, mode_col))
+	left.add_child(_label("    %s%s" % [String(pitch["mode_text"]), ("; team %s" % String(pitch["trend"])) if String(pitch["trend"]) != "" else ""], 11, MUTED))
+	left.add_child(_label("Coaches: HC %s, OC %s (%d), DC %s (%d)" % [String(pitch["hc"]), String(pitch["oc"]), int(pitch["oc_rating"]), String(pitch["dc"]), int(pitch["dc_rating"])], 11, MUTED))
+	left.add_child(_label("Roster: starters average %.1f years old.  Cap space after your deal: %s." % [float(pitch["avg_age"]), Contracts.money(int(pitch["cap_space"]))], 11, MUTED))
+	var right := VBoxContainer.new()
+	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right.add_theme_constant_override("separation", 1)
+	cols.add_child(right)
+	right.add_child(_label("Star players", 12, GOLD))
+	for s in pitch["stars"]:
+		right.add_child(_label("%s  %s (%d, age %d)" % [String(s["pos"]), String(s["name"]), int(s["ovr"]), int(s["age"])], 12))
+		right.add_child(_label("    %s" % String(s["contract"]), 11, MUTED))
+	v.add_child(_label("At your position (%s): you would rank #%d of %d on this team by rating." % [String(pitch["position"]), int(pitch["my_rank"]), int(pitch["peers_n"])], 13, GOLD))
+	if (pitch["ahead"] as Array).is_empty():
+		v.add_child(_label("    Nobody else is on the roster at your position.", 11, MUTED))
+	for a in pitch["ahead"]:
+		v.add_child(_label("    %s%s (%d, age %d), %s" % ["Starter: " if bool(a["starter"]) else "Backup: ", String(a["name"]), int(a["ovr"]), int(a["age"]), String(a["contract"])], 11, MUTED))
+	var b := Button.new()
+	b.text = "Sign with the %s" % tr.nickname
+	b.custom_minimum_size = Vector2(0, 36)
+	b.pressed.connect(_on_fa_pick.bind(i))
+	v.add_child(b)
+	return panel
+
+
+func _on_fa_pick(index: int) -> void:
+	var text: String = FreeAgency.user_accept(state, index)
+	state.log_event("free_agency", text)
+	if not review_result.is_empty():
+		review_result["free_agency"] = {"text": text}
+	last_result = {}
+	CareerSave.save(state, SLOT)
+	_refresh()
+
+
+func _on_extension(accept: bool) -> void:
+	var text: String = FreeAgency.user_extension(state, accept)
+	review_result.erase("extension")
+	review_result["extension_text"] = text
+	CareerSave.save(state, SLOT)
+	_refresh()
+
+
+func _on_review_continue() -> void:
+	review_result = {}
+	state.advance()    # season review -> the league draft
+	CareerSave.save(state, SLOT)
+	_refresh()
+
+
+func _pass_panel() -> void:
+	action_box.add_child(_label(String(state.calendar.current()["label"]).to_upper(), 22))
+	action_box.add_child(_label("The league does its business: the other teams draft and sign players.", 14, MUTED))
+	var b := Button.new()
+	b.text = "Continue"
+	b.custom_minimum_size = Vector2(0, 44)
+	b.pressed.connect(_on_pass_continue)
+	action_box.add_child(b)
+
+
+func _on_pass_continue() -> void:
+	state.advance()
+	CareerSave.save(state, SLOT)
+	_refresh()
+
+
+## The career summary: the seasons, the accolades, the Hall of Fame verdict. `final` is true when the career is over.
+func _summary_panel(final: bool) -> void:
+	var rec: PlayerRecord = _user()
+	var sm: Dictionary = CareerSeasonEnd.summary(state, rec)
+	action_box.add_child(_label(("CAREER OVER: %s" % rec.name) if final else ("CAREER SO FAR: %s" % rec.name), 22))
+	var tb := RichTextLabel.new()
+	tb.custom_minimum_size = Vector2(0, 220)
+	tb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	for e in sm["seasons"]:
+		var row: Dictionary = e["row"]
+		var bits: Array = []
+		for k in row:
+			if not ["team", "age", "games", "snaps", "ovr", "rating"].has(k):
+				bits.append("%s %s" % [k, str(roundi(float(row[k])))])
+		tb.append_text("%d  %s  age %d  ovr %d  %d games, %d snaps%s  %s\n" % [int(e["year"]), String(row["team"]), int(row["age"]), int(row["ovr"]), int(row["games"]), int(row["snaps"]),
+				(", avg game rating %.1f" % float(row["rating"])) if row.has("rating") else "", ", ".join(bits)])
+	action_box.add_child(tb)
+	var counts: Dictionary = sm["accolades"]
+	var acc: Array = []
+	for k2 in counts:
+		acc.append("%s x%d" % [k2, int(counts[k2])])
+	action_box.add_child(_label("Accolades: " + (", ".join(acc) if not acc.is_empty() else "none"), 15, GOLD))
+	var hof: Dictionary = sm["hof"]
+	action_box.add_child(_label("Hall of Fame score %s (line %s): %s" % [str(hof["score"]), str(HallOfFame.cfg()["induct_at"]), String(hof["verdict"])], 16, GREEN if String(hof["verdict"]) == "Hall of Famer" else MUTED))
+	if final:
+		action_box.add_child(_label("Retired players are voted on five seasons after they retire.", 12, MUTED))
+
+
+func _show_overlay(kind: String) -> void:
+	_clear(action_box)
+	if kind == "summary":
+		_summary_panel(false)
+	elif kind == "deals":
+		_deals_panel()
+	else:
+		_leaders_panel()
+	var b := Button.new()
+	b.text = "Back"
+	b.pressed.connect(_build_action)
+	action_box.add_child(b)
+
+
+## Trades, signings and cuts around the league (the front offices run it all), and your own front office.
+func _deals_panel() -> void:
+	var tid: String = _user().team_id
+	action_box.add_child(_label("FRONT OFFICES AND DEALS", 22))
+	if state.gms.has(tid):
+		var g: Dictionary = state.gms[tid]
+		action_box.add_child(_label("Your GM: %s (%s).  Scouting %d, negotiation %d, cap management %d, aggression %d.  Cap space %s of %s.  Trade deadline: week %d." % [String(g["name"]), String(g["philosophy"]).replace("_", " "), int(g["scouting"]), int(g["negotiation"]), int(g["cap"]), int(g["aggression"]),
+				Contracts.money(Contracts.cap_space_k(state, tid)), Contracts.money(Contracts.cap_k(state.calendar.year())), TradeEngine.deadline_week()], 13, MUTED))
+	var tb := RichTextLabel.new()
+	tb.bbcode_enabled = true
+	tb.custom_minimum_size = Vector2(0, 260)
+	tb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var rows: Array = state.transactions.slice(maxi(0, state.transactions.size() - 40))
+	rows.reverse()
+	if rows.is_empty():
+		tb.append_text("[color=#9aa7b8]Nothing yet.[/color]")
+	for t in rows:
+		var kind: String = String(t["kind"])
+		var col: String = "#ffd54d" if kind == "trade" else ("#e07070" if kind == "cut" else "#9ad0a0")
+		tb.append_text("[color=%s]%d%s[/color]  %s\n" % [col, int(t["season"]), (" wk%d" % int(t["week"])) if int(t["week"]) > 0 else "", String(t["text"])])
+	action_box.add_child(tb)
+
+
+func _leaders_panel() -> void:
+	action_box.add_child(_label("LEAGUE LEADERS, %d" % int(state.season.get("year", 0)), 22))
+	var rows: Array = [["pass_yds", "Passing yards"], ["rush_yds", "Rushing yards"], ["rec_yds", "Receiving yards"], ["sacks", "Sacks"], ["def_ints", "Interceptions"], ["tackles", "Tackles"], ["pd", "Passes defensed"]]
+	for r in rows:
+		var parts: Array = []
+		for e in CareerAwards.leaders(state, String(r[0]), 3):
+			var p: PlayerRecord = state.players[e["id"]]
+			parts.append("%s (%s) %d" % [p.name, p.team_id, roundi(float(e["value"]))])
+		action_box.add_child(_label("%s: %s" % [String(r[1]), ", ".join(parts)], 13))
+
+
+func _practice_panel(title: String, opponent_note: String, game_week: bool = false) -> void:
+	var rec: PlayerRecord = _user()
+	var roster: TeamRoster = state.rosters[rec.team_id]
+	action_box.add_child(_label(title.to_upper(), 22))
+	if opponent_note != "":
+		action_box.add_child(_label(opponent_note, 14, MUTED))
+	action_box.add_child(_label("Pick what you work on. Every choice has a cost.", 14, MUTED))
+	var avail: Array = Practice.available(rec, state.players, roster, game_week)
+	if picked_option == "" or not avail.any(func(o): return String(o["id"]) == picked_option):
+		picked_option = String(avail[0]["id"])
+	for o in avail:
+		var b := Button.new()
+		b.toggle_mode = true
+		b.button_pressed = String(o["id"]) == picked_option
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(0, 54)
+		b.text = "%s\n+ %s   - %s" % [String(o["label"]), String(o["benefit"]), String(o["drawback"])]
+		b.pressed.connect(_pick_option.bind(String(o["id"])))
+		action_box.add_child(b)
+	var opt: Dictionary = Practice.option(picked_option)
+	if bool(opt.get("needs_cluster", false)):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var work_lbl := _label("Work on:", 14, Color(1, 1, 1), false)
+		work_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(work_lbl)
+		var cl := OptionButton.new()
+		cl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cl.custom_minimum_size = Vector2(0, 36)
+		var clusters: Array = Practice.clusters(rec.position)
+		for c in clusters:
+			cl.add_item("%s (%s)" % [String(c["label"]), ", ".join((c["stats"] as Array).map(func(x): return String(x).replace("_", " ")))])
+		var idx: int = 0
+		for i in clusters.size():
+			if String(clusters[i]["id"]) == picked_cluster:
+				idx = i
+		cl.select(idx)
+		picked_cluster = String(clusters[idx]["id"])
+		cl.item_selected.connect(func(i: int) -> void: picked_cluster = String(clusters[i]["id"]))
+		row.add_child(cl)
+		action_box.add_child(row)
+	var go := Button.new()
+	var all_rehab: bool = _rehab_week()
+	go.text = "Do all %d rehab sessions" % (Practice.blocks_per_week() - week_blocks) if all_rehab else "Do it"
+	go.custom_minimum_size = Vector2(0, 44)
+	go.pressed.connect(_on_block.bind(game_week))
+	action_box.add_child(go)
+
+
+func _pick_option(id: String) -> void:
+	picked_option = id
+	_build_action()
+
+
+func _week_panel() -> void:
+	var week: int = state.calendar.week()
+	var info: Dictionary = CareerSeason.user_game(state, week)
+	var rec: PlayerRecord = _user()
+	if not last_result.is_empty() and int(last_result.get("week", 0)) == week:
+		_result_panel()
+		return
+	if info.is_empty():
+		action_box.add_child(_label("WEEK %d: BYE WEEK" % week, 22))
+		action_box.add_child(_label("No game this week. Practice, then rest.", 14, MUTED))
+	else:
+		var opp: TeamRoster = state.rosters[info["opp"]]
+		var s: Standings = CareerSeason.standings(state)
+		action_box.add_child(_label("WEEK %d: %s %s (%s)" % [week, "vs" if bool(info["is_home"]) else "at", opp.display_name(), s.record_text(String(info["opp"]))], 22))
+		if rec.status != "active":
+			action_box.add_child(_label("You are on the practice squad: your game is a half-length game against their practice squad.", 13, MUTED))
+	var hurt: bool = not InjuryCare.available(rec)
+	if hurt:
+		action_box.add_child(_label("INJURED: %s" % InjuryCare.describe(rec), 15, RED))
+		if not info.is_empty():
+			action_box.add_child(_label("You are inactive for this game; the team plays without you.", 13, MUTED))
+	elif rec.rust > 0:
+		action_box.add_child(_label("You are back from injury: a little rusty for %d more game%s." % [rec.rust, "" if rec.rust == 1 else "s"], 13, MUTED))
+	if week_blocks < Practice.blocks_per_week():
+		_practice_panel("Rehabilitation, %d session%s this week" % [Practice.blocks_per_week() - week_blocks, "" if Practice.blocks_per_week() - week_blocks == 1 else "s"] if hurt else "Practice, block %d of %d" % [week_blocks + 1, Practice.blocks_per_week()], "", not info.is_empty())
+		return
+	var p: Dictionary = Practice.prep_of(rec)
+	action_box.add_child(_label("Practice is done. Readiness for the game: %d%%.%s" % [roundi(Practice.ready_for_game(rec)), ("  Film study bonus +%.1f." % float(p["film_bonus"])) if float(p["film_bonus"]) > 0.0 else ""], 15, GREEN))
+	if not info.is_empty():
+		_matchup_card(String(rec.team_id), String(info["opp"]), String(info["home"]))
+	var go := Button.new()
+	go.custom_minimum_size = Vector2(0, 48)
+	if info.is_empty() or hurt:
+		go.text = "Finish the week"
+		go.pressed.connect(_on_bye_done)
+	else:
+		go.text = "Play the game"
+		go.pressed.connect(_on_play)
+		var sim := Button.new()
+		sim.text = "Sim my game (the bot plays your snaps)"
+		sim.pressed.connect(_on_sim_mine)
+		action_box.add_child(sim)
+	action_box.add_child(go)
+
+
+## The matchup card above the play / sim buttons: both teams' record, rating and stars with their season stats, and the odds.
+func _matchup_card(me: String, opp: String, home: String) -> void:
+	var d: Dictionary = MatchupPreview.build(state, me, opp, home)
+	var panel := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.1, 0.13, 0.18)
+	sb.border_color = Color(0.25, 0.31, 0.4)
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(6)
+	sb.set_content_margin_all(10)
+	panel.add_theme_stylebox_override("panel", sb)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	panel.add_child(v)
+	v.add_child(_label("MATCHUP", 13, MUTED))
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 12)
+	v.add_child(top)
+	var odds: Dictionary = d
+	top.add_child(_team_column(d["me"], true, home == me))
+	var mid := VBoxContainer.new()
+	mid.custom_minimum_size = Vector2(150, 0)
+	mid.alignment = BoxContainer.ALIGNMENT_CENTER
+	var p_me: float = float(odds["p_me"])
+	var fav_me: bool = float(odds["spread"]) >= 0.0
+	var sp: float = absf(float(odds["spread"]))
+	mid.add_child(_center_label("ODDS", 13, MUTED))
+	mid.add_child(_center_label("%s %s" % [String((odds["me"] if fav_me else odds["opp"])["id"]), "PICK'EM" if sp < 0.25 else "-%.1f" % sp], 18, GOLD))
+	mid.add_child(_center_label("Moneyline  %s  /  %s" % [MatchupPreview.ml_text(int(odds["ml_me"])), MatchupPreview.ml_text(int(odds["ml_opp"]))], 13))
+	mid.add_child(_center_label("Win chance  %d%%  /  %d%%" % [roundi(p_me * 100.0), roundi((1.0 - p_me) * 100.0)], 13))
+	mid.add_child(_center_label("Over/under  %.1f" % float(odds["total"]), 13, MUTED))
+	top.add_child(mid)
+	top.add_child(_team_column(d["opp"], false, home != me))
+	var stars := HBoxContainer.new()
+	stars.add_theme_constant_override("separation", 14)
+	v.add_child(stars)
+	for tb in [d["me"], d["opp"]]:
+		var col := VBoxContainer.new()
+		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		col.add_theme_constant_override("separation", 1)
+		col.add_child(_label("%s stars" % String(tb["id"]), 12, GOLD))
+		for s in tb["stars"]:
+			var nm: String = "%s  %s (%d)" % [String(s["pos"]), String(s["name"]), int(s["ovr"])]
+			col.add_child(_label(nm, 12, RED if String(s["out"]) != "" else Color(1, 1, 1)))
+			col.add_child(_label("    %s" % (String(s["out"]) if String(s["out"]) != "" else String(s["stats"])), 11, MUTED))
+		stars.add_child(col)
+	var inj := HBoxContainer.new()
+	inj.add_theme_constant_override("separation", 14)
+	v.add_child(inj)
+	for tb2 in [d["me"], d["opp"]]:
+		var ic := VBoxContainer.new()
+		ic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ic.add_theme_constant_override("separation", 1)
+		var list: Array = tb2["injured"]
+		ic.add_child(_label("%s injuries (%d)" % [String(tb2["id"]), list.size()], 12, RED if not list.is_empty() else MUTED))
+		if list.is_empty():
+			ic.add_child(_label("    none", 11, MUTED))
+		for k in mini(list.size(), 5):
+			var e: Dictionary = list[k]
+			ic.add_child(_label("%s  %s (%d): %s" % [String(e["pos"]), String(e["name"]), int(e["ovr"]), String(e["text"])], 11, MUTED))
+		if list.size() > 5:
+			ic.add_child(_label("    and %d more" % (list.size() - 5), 11, MUTED))
+		inj.add_child(ic)
+	var me_t: String = "(you are at home)" if home == me else "(you are away)"
+	v.add_child(_label("Spread = expected margin from the teams' ratings (there is no home-field edge in this game). %s" % me_t, 11, MUTED))
+	action_box.add_child(panel)
+
+
+func _center_label(t: String, size: int = 14, color: Color = Color(1, 1, 1)) -> Label:
+	var l: Label = _label(t, size, color)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return l
+
+
+func _team_column(tb: Dictionary, is_me: bool, hosting: bool) -> VBoxContainer:
+	var c := VBoxContainer.new()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.add_theme_constant_override("separation", 1)
+	c.add_child(_label("%s%s" % [String(tb["name"]), "  (home)" if hosting else ""], 16, GOLD if is_me else Color(1, 1, 1)))
+	c.add_child(_label("%s   %s" % [String(tb["record"]), ("%.1f pts for, %.1f against a game" % [float(tb["pf"]), float(tb["pa"])]) if int(tb["games"]) > 0 else "no games yet"], 12, MUTED))
+	c.add_child(_label("Rating %d  (#%d)    Offense %d    Defense %d" % [roundi(float(tb["overall"])), int(tb["rank"]), roundi(float(tb["off"])), roundi(float(tb["def"]))], 12))
+	return c
+
+
+func _result_panel() -> void:
+	var r: Dictionary = last_result
+	var won: bool = int(r["us"]) > int(r["them"])
+	var tie: bool = int(r["us"]) == int(r["them"])
+	action_box.add_child(_label("FINAL: %s %d - %d" % [("WIN" if won else ("TIE" if tie else "LOSS")), int(r["us"]), int(r["them"])], 26, GREEN if won else (GOLD if tie else RED)))
+	if String(r["kind"]) == "inactive":
+		action_box.add_child(_label("You were inactive (injured): the team played without you.", 15))
+	else:
+		action_box.add_child(_label("%d snaps, grade %s%s." % [int(r["snaps"]), str(r["grade"]) if int(r["snaps"]) > 0 else "-", " (half-length practice squad game)" if String(r["kind"]) == "practice_squad" else ""], 15))
+	var ev: Dictionary = last_result.get("evaluation", {})
+	if bool(ev.get("changed", false)):
+		action_box.add_child(_label(String(ev["text"]), 16, GOLD))
+	var b := Button.new()
+	b.text = "Continue"
+	b.custom_minimum_size = Vector2(0, 44)
+	b.pressed.connect(func() -> void:
+		last_result = {}
+		_refresh())
+	action_box.add_child(b)
+
+
+# ---------------------------------------------------------------------- actions
+
+func _on_block(game_week: bool) -> void:
+	var cal: CareerCalendar = state.calendar
+	var res: Dictionary
+	if cal.is_phase("regular_season"):
+		if _rehab_week():
+			# rehabilitation is the only thing an injured player can do: one click does the rest of the week's sessions
+			var left: int = Practice.blocks_per_week() - CareerSeason.blocks_done(state)
+			for i in left - 1:
+				state.log_event("practice", String(CareerSeason.do_block(state, picked_option, picked_cluster)["text"]))
+		res = CareerSeason.do_block(state, picked_option, picked_cluster)
+	else:
+		res = CareerSeason.offseason_block(state, picked_option, picked_cluster)
+	state.log_event("practice", String(res["text"]))
+	CareerSave.save(state, SLOT)
+	_refresh()
+
+
+## An injured player in a game week: rehabilitation is his only option, so all the week's sessions are done with one click.
+func _rehab_week() -> bool:
+	return state.calendar.is_phase("regular_season") and not InjuryCare.available(_user()) and CareerSeason.blocks_done(state) < Practice.blocks_per_week()
+
+
+func _on_preseason() -> void:
+	CareerSeason.preseason_step(state)
+	CareerSave.save(state, SLOT)
+	_refresh()
+
+
+func _on_play() -> void:
+	var week: int = state.calendar.week()
+	week_setup = CareerSeason.prepare_user_game(state, week)
+	play_game.emit(week_setup, speed)
+
+
+## Called by the main screen when the user leaves the game recap.
+func after_game(setup: Dictionary) -> void:
+	if setup.has("round"):
+		_finish_playoff(setup)
+	else:
+		_finish(setup)
+
+
+func _on_sim_mine() -> void:
+	var week: int = state.calendar.week()
+	var setup: Dictionary = CareerSeason.prepare_user_game(state, week)
+	CareerSeason.bot_play(setup)
+	_finish(setup)
+
+
+func _finish(setup: Dictionary) -> void:
+	_clear(action_box)
+	var week: int = int(setup["week"])
+	var both: Array = await _busy("Simulating the rest of the week's games...", func() -> Array:
+		var r: Dictionary = CareerSeason.finish_user_game(state, setup)
+		var f: Dictionary = CareerSeason.finish_week(state, week)
+		return [r, f])
+	var res: Dictionary = both[0]
+	var fin: Dictionary = both[1]
+	res["evaluation"] = fin["evaluation"]
+	last_result = res
+	week_setup = {}
+	CareerSave.save(state, SLOT)
+	# the calendar has moved on: show the result for the week just played
+	_refresh_after_week(week)
+
+
+func _on_bye_done() -> void:
+	var week: int = state.calendar.week()
+	_clear(action_box)
+	var fin: Dictionary = await _busy("Simulating the week's games...", func() -> Dictionary:
+		return CareerSeason.finish_week(state, week))
+	last_result = (fin["result"] as Dictionary).duplicate()      # a hurt player still sees his team's result
+	if not last_result.is_empty():
+		last_result["evaluation"] = fin["evaluation"]
+	CareerSave.save(state, SLOT)
+	_refresh_after_week(week)
+
+
+func _refresh_after_week(week: int) -> void:
+	_refresh()
+	if not last_result.is_empty() and not state.settings.has("fa_offers"):
+		_clear(action_box)
+		_trade_notice_box()
+		_result_panel()

@@ -14,7 +14,7 @@ func ok(cond: bool, what: String) -> void:
 
 
 func _initialize() -> void:
-	var league: League = League.load_preset("mini")
+	var league: League = League.load_preset(DataLoader.preset_env())
 	# schedules: valid for many seeds, deterministic, different for different seeds
 	var bad: int = 0
 	var streaks: int = 0
@@ -30,7 +30,7 @@ func _initialize() -> void:
 	var c: LeagueSchedule = LeagueSchedule.generate(league, 6)
 	ok(JSON.stringify(a.to_dict()) == JSON.stringify(b.to_dict()), "same seed, same schedule")
 	ok(JSON.stringify(a.to_dict()) != JSON.stringify(c.to_dict()), "another seed, another schedule")
-	ok(a.week_count() == 15 and a.total_games() == 56, "15 weeks, 56 games")
+	ok(a.week_count() == 15 and a.total_games() == league.team_count() * league.games_per_team() / 2, "15 weeks, full game count")
 	var byes: Dictionary = {}
 	for t in league.team_ids():
 		byes[a.bye_week(t)] = true

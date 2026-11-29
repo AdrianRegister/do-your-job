@@ -44,7 +44,7 @@ static func _ensure_dir() -> void:
 ## Returns {ok, error, path, bytes}.
 static func save(state: CareerState, slot: String) -> Dictionary:
 	_ensure_dir()
-	var state_dict: Dictionary = state.to_dict()
+	var state_dict: Dictionary = CareerJson.tidy(state.to_dict())
 	var payload: Dictionary = {
 		"format": FORMAT, "version": CareerState.SAVE_VERSION, "saved_at": int(Time.get_unix_time_from_system()),
 		"meta": state.summary(), "checksum": CareerJson.canon(state_dict).sha256_text(), "state": state_dict,
@@ -162,3 +162,18 @@ static func delete_slot(slot: String) -> void:
 		var p: String = path_for(slot, ext)
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path(p))
+
+
+## The slot the game itself uses. Tests set the CAREER_SLOT environment variable so they never touch a real career.
+static func main_slot() -> String:
+	var s: String = OS.get_environment("CAREER_SLOT")
+	return s if s != "" else "career_1"
+
+
+## For tools that write or delete the main slot: refuses to run against the real career unless CAREER_SLOT names another slot.
+static func test_slot_or_quit(tree: SceneTree) -> bool:
+	if OS.get_environment("CAREER_SLOT") == "":
+		print("Refusing to run: this tool writes the career slot. Set CAREER_SLOT=dyj_test (a slot that is not your real career).")
+		tree.quit(2)
+		return false
+	return true

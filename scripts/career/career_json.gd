@@ -7,6 +7,13 @@ extends RefCounted
 
 
 ## Whole-number floats become ints again, recursively (so what was an int when saved is an int when loaded).
+## Rounds to a number of decimals in a way that prints and parses back to the very same double (snappedf does not: 11.1 comes out
+## as 11.100000000000001). Use it for every float that is stored in a save.
+static func q(x: float, decimals: int = 1) -> float:
+	var p: float = pow(10.0, float(decimals))
+	return roundf(x * p) / p
+
+
 static func ints(v: Variant) -> Variant:
 	match typeof(v):
 		TYPE_FLOAT:
@@ -23,6 +30,28 @@ static func ints(v: Variant) -> Variant:
 			var arr: Array = []
 			for x in v:
 				arr.append(ints(x))
+			return arr
+	return v
+
+
+## Every non-whole float rounded to 6 decimals, recursively. Godot parses a long (17 digit) float a hair off the double that was written,
+## so an unrounded value (0.8240000000000001) would not match its own checksum on load: the save is rounded before it is checksummed.
+static func tidy(v: Variant) -> Variant:
+	match typeof(v):
+		TYPE_FLOAT:
+			var f: float = v
+			if f != floorf(f) and absf(f) < 1e9:
+				return roundf(f * 1000000.0) / 1000000.0
+			return f
+		TYPE_DICTIONARY:
+			var out: Dictionary = {}
+			for k in v:
+				out[k] = tidy(v[k])
+			return out
+		TYPE_ARRAY:
+			var arr: Array = []
+			for x in v:
+				arr.append(tidy(x))
 			return arr
 	return v
 

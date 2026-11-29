@@ -1,0 +1,7 @@
+{
+  "_note": "Pre-game odds (MatchupPreview). Fitted with tools/odds_fit.gd on 1018 league games (32 teams): margin = margin_per_point x (overall rating difference), residual spread margin_sd (R2 0.23: football is noisy). The engine has no home-field edge (mean home margin 0.03), so none is in the odds. vig is the book's margin on the moneyline; total_base the usual points in a game.",
+  "margin_per_point": 2.85,
+  "margin_sd": 11.5,
+  "vig": 0.045,
+  "total_base": 40.0
+}

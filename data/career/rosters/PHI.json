@@ -424,22 +424,22 @@
     "NT"
    ],
    "age": 27,
-   "age_source": "estimated",
+   "age_source": "note",
    "depth": 1,
    "stats": [
-    71,
+    73,
+    85,
+    84,
+    94,
+    62,
     83,
-    83,
-    92,
-    60,
-    81,
-    78
+    79
    ],
    "confidence": "estimated",
    "injury_note": "",
    "status": "active",
    "id": "PHI-016",
-   "ovr": 78
+   "ovr": 80
   },
   {
    "name": "Moro Ojomo",

@@ -1,0 +1,1814 @@
+{
+ "team": "CAR",
+ "season": 2026,
+ "source": "ESPN depth chart 2026-11-24 (names, positions, depth order); ratings, ages and numbers estimated",
+ "style": "3-4 base on the source depth chart (mapped to this game's 4-3 slots)",
+ "colors": {
+  "color": "#0085CA",
+  "alt": "#101820"
+ },
+ "coordinators": {
+  "head_coach": "Dave Canales",
+  "oc": {
+   "name": "Brad Idzik",
+   "play_calling": 62,
+   "adaptability": 60
+  },
+  "dc": {
+   "name": "Ejiro Evero",
+   "play_calling": 74,
+   "adaptability": 72
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+ },
+ "players": [
+  {
+   "name": "Chau Smith-Wade",
+   "number": 38,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "NB"
+   ],
+   "age": 26,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    76,
+    72,
+    75,
+    88,
+    72,
+    81,
+    69
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-001",
+   "ovr": 76
+  },
+  {
+   "name": "Mike Jackson",
+   "number": 39,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "RCB"
+   ],
+   "age": 28,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    75,
+    68,
+    63,
+    86,
+    66,
+    71,
+    60
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-002",
+   "ovr": 70
+  },
+  {
+   "name": "Marco Wilson",
+   "number": 32,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "LCB"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    64,
+    66,
+    66,
+    84,
+    60,
+    64,
+    60
+   ],
+   "confidence": "existing",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-003",
+   "ovr": 66
+  },
+  {
+   "name": "Jaycee Horn",
+   "number": 37,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "NB"
+   ],
+   "age": 26,
+   "age_source": "note",
+   "depth": 2,
+   "stats": [
+    84,
+    85,
+    86,
+    97,
+    85,
+    83,
+    82
+   ],
+   "confidence": "estimated",
+   "injury_note": "IR",
+   "status": "active",
+   "id": "CAR-004",
+   "ovr": 86
+  },
+  {
+   "name": "Will Lee III",
+   "number": 28,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "RCB"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    68,
+    69,
+    65,
+    83,
+    64,
+    67,
+    62
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-005",
+   "ovr": 68
+  },
+  {
+   "name": "Malcolm DeWalt IV",
+   "number": 20,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "LCB"
+   ],
+   "age": 26,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    73,
+    74,
+    66,
+    82,
+    62,
+    65,
+    55
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-006",
+   "ovr": 68
+  },
+  {
+   "name": "Akayleb Evans",
+   "number": 22,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "LCB"
+   ],
+   "age": 28,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    66,
+    70,
+    65,
+    74,
+    64,
+    61,
+    57
+   ],
+   "confidence": "estimated",
+   "injury_note": "IR",
+   "status": "active",
+   "id": "CAR-007",
+   "ovr": 65
+  },
+  {
+   "name": "Zakee Wheatley",
+   "number": 34,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "FS"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    73,
+    76,
+    78,
+    70,
+    86,
+    79,
+    71
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-008",
+   "ovr": 76
+  },
+  {
+   "name": "Tre'von Moehrig",
+   "number": 31,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "SS"
+   ],
+   "age": 27,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    74,
+    84,
+    74,
+    75,
+    81,
+    77,
+    67
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-009",
+   "ovr": 76
+  },
+  {
+   "name": "Lathan Ransom",
+   "number": 21,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "SS"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    58,
+    75,
+    68,
+    68,
+    72,
+    72,
+    63
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-010",
+   "ovr": 68
+  },
+  {
+   "name": "Nick Scott",
+   "number": 23,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "FS"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    70,
+    69,
+    61,
+    65,
+    70,
+    73,
+    68
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-011",
+   "ovr": 68
+  },
+  {
+   "name": "Jaelan Phillips",
+   "number": 99,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "SLB"
+   ],
+   "age": 27,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    97,
+    81,
+    79,
+    87,
+    82,
+    80,
+    81
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-012",
+   "ovr": 84
+  },
+  {
+   "name": "Patrick Jones II",
+   "number": 95,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "WLB"
+   ],
+   "age": 27,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    84,
+    78,
+    73,
+    69,
+    77,
+    68,
+    69
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-013",
+   "ovr": 74
+  },
+  {
+   "name": "Princely Umanmielen",
+   "number": 71,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "SLB"
+   ],
+   "age": 28,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    81,
+    68,
+    71,
+    68,
+    73,
+    66,
+    67
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-014",
+   "ovr": 71
+  },
+  {
+   "name": "Trevis Gipson",
+   "number": 77,
+   "group": "DL",
+   "position": "DE",
+   "positions": [
+    "WLB"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    83,
+    75,
+    68,
+    63,
+    75,
+    63,
+    66
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-015",
+   "ovr": 70
+  },
+  {
+   "name": "Derrick Brown",
+   "number": 97,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "LDE"
+   ],
+   "age": 28,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    86,
+    81,
+    90,
+    96,
+    65,
+    85,
+    72
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-016",
+   "ovr": 82
+  },
+  {
+   "name": "Lee Hunter",
+   "number": 90,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "NT"
+   ],
+   "age": 26,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    69,
+    82,
+    72,
+    83,
+    53,
+    77,
+    69
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-017",
+   "ovr": 72
+  },
+  {
+   "name": "Tershawn Wharton",
+   "number": 98,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "RDE"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    70,
+    74,
+    72,
+    78,
+    66,
+    72,
+    68
+   ],
+   "confidence": "existing",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-018",
+   "ovr": 71
+  },
+  {
+   "name": "Aaron Hall",
+   "number": 94,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "LDE"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    70,
+    75,
+    80,
+    79,
+    55,
+    72,
+    62
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-019",
+   "ovr": 70
+  },
+  {
+   "name": "Bobby Brown III",
+   "number": 93,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "NT"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    74,
+    76,
+    74,
+    77,
+    61,
+    73,
+    58
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-020",
+   "ovr": 70
+  },
+  {
+   "name": "TeRah Edwards",
+   "number": 96,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "RDE"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    67,
+    72,
+    72,
+    78,
+    62,
+    70,
+    72
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-021",
+   "ovr": 70
+  },
+  {
+   "name": "Cam Jackson",
+   "number": 91,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "NT"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    66,
+    67,
+    79,
+    81,
+    52,
+    63,
+    63
+   ],
+   "confidence": "estimated",
+   "injury_note": "IR",
+   "status": "active",
+   "id": "CAR-022",
+   "ovr": 67
+  },
+  {
+   "name": "Colin Foster",
+   "number": 46,
+   "group": "FB",
+   "position": "FB",
+   "positions": [
+    "FB"
+   ],
+   "age": 23,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    71,
+    46,
+    65,
+    45,
+    51
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-023",
+   "ovr": 56
+  },
+  {
+   "name": "Devin Lloyd",
+   "number": 48,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "LILB"
+   ],
+   "age": 27,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    67,
+    92,
+    78,
+    92,
+    84,
+    78,
+    76,
+    97,
+    74
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-024",
+   "ovr": 82
+  },
+  {
+   "name": "Bobby Okereke",
+   "number": 45,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "RILB"
+   ],
+   "age": 30,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    67,
+    85,
+    67,
+    81,
+    81,
+    71,
+    78,
+    81,
+    73
+   ],
+   "confidence": "estimated",
+   "injury_note": "Q",
+   "status": "active",
+   "id": "CAR-025",
+   "ovr": 76
+  },
+  {
+   "name": "Tyrel Dodson",
+   "number": 49,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "RILB"
+   ],
+   "age": 23,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    53,
+    75,
+    62,
+    78,
+    66,
+    64,
+    67,
+    74,
+    70
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-026",
+   "ovr": 68
+  },
+  {
+   "name": "Jackson Kuwatch",
+   "number": 47,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "LILB"
+   ],
+   "age": 26,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    57,
+    68,
+    67,
+    73,
+    74,
+    60,
+    64,
+    78,
+    67
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-027",
+   "ovr": 68
+  },
+  {
+   "name": "Nic Scourton",
+   "number": 41,
+   "group": "LB",
+   "position": "OLB",
+   "positions": [
+    "WLB"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    56,
+    70,
+    60,
+    74,
+    64,
+    56,
+    69,
+    64,
+    67
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-028",
+   "ovr": 64
+  },
+  {
+   "name": "Luke Fortner",
+   "number": 68,
+   "group": "OL",
+   "position": "C",
+   "positions": [
+    "C"
+   ],
+   "age": 28,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    75,
+    81,
+    81,
+    79,
+    73,
+    60,
+    77
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-029",
+   "ovr": 75
+  },
+  {
+   "name": "Sam Hecht",
+   "number": 72,
+   "group": "OL",
+   "position": "C",
+   "positions": [
+    "C"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    74,
+    65,
+    69,
+    74,
+    67,
+    50,
+    72
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-030",
+   "ovr": 67
+  },
+  {
+   "name": "Robert Hunt",
+   "number": 74,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "RG"
+   ],
+   "age": 30,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    82,
+    83,
+    75,
+    85,
+    84,
+    60,
+    78
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-031",
+   "ovr": 78
+  },
+  {
+   "name": "Damien Lewis",
+   "number": 63,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "LG"
+   ],
+   "age": 29,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    79,
+    83,
+    70,
+    76,
+    84,
+    54,
+    72
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-032",
+   "ovr": 74
+  },
+  {
+   "name": "Torricelli Simpkins III",
+   "number": 60,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "LG",
+    "RG"
+   ],
+   "age": 29,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    73,
+    67,
+    70,
+    78,
+    72,
+    47,
+    63
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-033",
+   "ovr": 67
+  },
+  {
+   "name": "Rasheed Walker",
+   "number": 66,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "LT"
+   ],
+   "age": 29,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    77,
+    84,
+    73,
+    76,
+    87,
+    57,
+    73
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-034",
+   "ovr": 75
+  },
+  {
+   "name": "Monroe Freeling",
+   "number": 67,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "RT"
+   ],
+   "age": 22,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    72,
+    68,
+    68,
+    71,
+    82,
+    53,
+    76
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-035",
+   "ovr": 70
+  },
+  {
+   "name": "Stone Forsythe",
+   "number": 64,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "LT",
+    "RT"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    66,
+    67,
+    69,
+    74,
+    75,
+    51,
+    67
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-036",
+   "ovr": 67
+  },
+  {
+   "name": "Taylor Moton",
+   "number": 78,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "RT"
+   ],
+   "age": 31,
+   "age_source": "note",
+   "depth": 3,
+   "stats": [
+    85,
+    88,
+    86,
+    77,
+    88,
+    57,
+    80
+   ],
+   "confidence": "estimated",
+   "injury_note": "IR",
+   "status": "active",
+   "id": "CAR-037",
+   "ovr": 80
+  },
+  {
+   "name": "Ikem Ekwonu",
+   "number": 61,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "LT"
+   ],
+   "age": 26,
+   "age_source": "note",
+   "depth": 3,
+   "stats": [
+    84,
+    83,
+    75,
+    85,
+    89,
+    64,
+    79
+   ],
+   "confidence": "estimated",
+   "injury_note": "O",
+   "status": "active",
+   "id": "CAR-038",
+   "ovr": 80
+  },
+  {
+   "name": "Bryce Young",
+   "number": 4,
+   "group": "QB",
+   "position": "QB",
+   "positions": [
+    "QB"
+   ],
+   "age": 25,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    79,
+    87,
+    80,
+    67
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-039",
+   "ovr": 78
+  },
+  {
+   "name": "Kenny Pickett",
+   "number": 1,
+   "group": "QB",
+   "position": "QB",
+   "positions": [
+    "QB"
+   ],
+   "age": 28,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    81,
+    80,
+    78,
+    64
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-040",
+   "ovr": 76
+  },
+  {
+   "name": "Haynes King",
+   "number": 10,
+   "group": "QB",
+   "position": "QB",
+   "positions": [
+    "QB"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    68,
+    73,
+    82,
+    67
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-041",
+   "ovr": 72
+  },
+  {
+   "name": "Chuba Hubbard",
+   "number": 27,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 27,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    79,
+    86,
+    84,
+    89,
+    74,
+    68
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-042",
+   "ovr": 80
+  },
+  {
+   "name": "Trevor Etienne",
+   "number": 25,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    70,
+    77,
+    74,
+    75,
+    63,
+    55
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-043",
+   "ovr": 69
+  },
+  {
+   "name": "Anthony Tyus III",
+   "number": 29,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 26,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    67,
+    71,
+    72,
+    77,
+    58,
+    50
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-044",
+   "ovr": 66
+  },
+  {
+   "name": "Tommy Tremble",
+   "number": 80,
+   "group": "TE",
+   "position": "TE",
+   "positions": [
+    "TE"
+   ],
+   "age": 23,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    77,
+    66,
+    79,
+    67,
+    57,
+    69,
+    61
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-045",
+   "ovr": 68
+  },
+  {
+   "name": "Darren Waller",
+   "number": 81,
+   "group": "TE",
+   "position": "TE",
+   "positions": [
+    "TE"
+   ],
+   "age": 24,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    60,
+    65,
+    66,
+    57,
+    49,
+    61,
+    63
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-046",
+   "ovr": 60
+  },
+  {
+   "name": "Mitchell Evans",
+   "number": 85,
+   "group": "TE",
+   "position": "TE",
+   "positions": [
+    "TE"
+   ],
+   "age": 26,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    58,
+    60,
+    62,
+    47,
+    53,
+    65,
+    53
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-047",
+   "ovr": 57
+  },
+  {
+   "name": "Tetairoa McMillan",
+   "number": 13,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR1"
+   ],
+   "age": 23,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    90,
+    91,
+    88,
+    90,
+    83,
+    63
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-048",
+   "ovr": 84
+  },
+  {
+   "name": "John Metchie III",
+   "number": 19,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR3"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 1,
+   "stats": [
+    81,
+    79,
+    77,
+    88,
+    78,
+    64
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-049",
+   "ovr": 78
+  },
+  {
+   "name": "Jalen Coker",
+   "number": 11,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR2"
+   ],
+   "age": 25,
+   "age_source": "note",
+   "depth": 1,
+   "stats": [
+    83,
+    79,
+    82,
+    81,
+    74,
+    57
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-050",
+   "ovr": 76
+  },
+  {
+   "name": "Xavier Legette",
+   "number": 16,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR2"
+   ],
+   "age": 25,
+   "age_source": "note",
+   "depth": 2,
+   "stats": [
+    79,
+    74,
+    76,
+    78,
+    74,
+    52
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-051",
+   "ovr": 72
+  },
+  {
+   "name": "Chris Brazzell II",
+   "number": 17,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR3"
+   ],
+   "age": 23,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    80,
+    74,
+    69,
+    76,
+    71,
+    48
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-052",
+   "ovr": 70
+  },
+  {
+   "name": "Brycen Tremayne",
+   "number": 14,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR1"
+   ],
+   "age": 23,
+   "age_source": "estimated",
+   "depth": 2,
+   "stats": [
+    74,
+    71,
+    73,
+    74,
+    76,
+    49
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-053",
+   "ovr": 70
+  },
+  {
+   "name": "Derek Dawson",
+   "number": 36,
+   "group": "DB",
+   "position": "CB",
+   "positions": [
+    "CB"
+   ],
+   "age": 22,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    57,
+    69,
+    55,
+    69,
+    56,
+    60,
+    45
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CAR-054",
+   "ovr": 59
+  },
+  {
+   "name": "Isaiah Simmons",
+   "number": 33,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "FS"
+   ],
+   "age": 29,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    56,
+    67,
+    67,
+    66,
+    64,
+    69,
+    67
+   ],
+   "confidence": "estimated",
+   "injury_note": "IR",
+   "status": "practice_squad",
+   "id": "CAR-055",
+   "ovr": 65
+  },
+  {
+   "name": "Jordan Knox",
+   "number": 35,
+   "group": "DB",
+   "position": "S",
+   "positions": [
+    "S"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    52,
+    63,
+    68,
+    63,
+    66,
+    63,
+    59
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CAR-056",
+   "ovr": 62
+  },
+  {
+   "name": "Malik Mercer",
+   "number": 92,
+   "group": "DL",
+   "position": "DT",
+   "positions": [
+    "DT"
+   ],
+   "age": 22,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    66,
+    69,
+    71,
+    71,
+    51,
+    60,
+    62
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CAR-057",
+   "ovr": 64
+  },
+  {
+   "name": "Bam Martin-Scott",
+   "number": 43,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "LILB"
+   ],
+   "age": 25,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    43,
+    72,
+    60,
+    75,
+    67,
+    63,
+    64,
+    73,
+    62
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CAR-058",
+   "ovr": 64
+  },
+  {
+   "name": "Shawn Zimmer",
+   "number": 59,
+   "group": "LB",
+   "position": "MLB",
+   "positions": [
+    "MLB"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    43,
+    68,
+    54,
+    66,
+    59,
+    62,
+    60,
+    68,
+    54
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CAR-059",
+   "ovr": 59
+  },
+  {
+   "name": "Thomas Incoom",
+   "number": 44,
+   "group": "LB",
+   "position": "OLB",
+   "positions": [
+    "SLB"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    56,
+    72,
+    59,
+    71,
+    66,
+    57,
+    71,
+    66,
+    61
+   ],
+   "confidence": "estimated",
+   "injury_note": "IR",
+   "status": "practice_squad",
+   "id": "CAR-060",
+   "ovr": 64
+  },
+  {
+   "name": "Corey Bullock",
+   "number": 65,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "LG",
+    "RG"
+   ],
+   "age": 27,
+   "age_source": "estimated",
+   "depth": 3,
+   "stats": [
+    63,
+    66,
+    69,
+    68,
+    71,
+    42,
+    70
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CAR-061",
+   "ovr": 64
+  },
+  {
+   "name": "Derek Bishop",
+   "number": 79,
+   "group": "OL",
+   "position": "G",
+   "positions": [
+    "G"
+   ],
+   "age": 22,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    62,
+    70,
+    63,
+    76,
+    76,
+    48,
+    63
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CAR-062",
+   "ovr": 65
+  },
+  {
+   "name": "Brady Christensen",
+   "number": 62,
+   "group": "OL",
+   "position": "T",
+   "positions": [
+    "LT",
+    "RG"
+   ],
+   "age": 29,
+   "age_source": "estimated",
+   "depth": 4,
+   "stats": [
+    64,
+    64,
+    58,
+    65,
+    75,
+    42,
+    68
+   ],
+   "confidence": "estimated",
+   "injury_note": "IR",
+   "status": "practice_squad",
+   "id": "CAR-063",
+   "ovr": 62
+  },
+  {
+   "name": "Colin Pierce",
+   "number": 9,
+   "group": "QB",
+   "position": "QB",
+   "positions": [
+    "QB"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    64,
+    61,
+    66,
+    55
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CAR-064",
+   "ovr": 62
+  },
+  {
+   "name": "AJ Dillon",
+   "number": 26,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 22,
+   "age_source": "estimated",
+   "depth": 4,
+   "stats": [
+    66,
+    69,
+    72,
+    72,
+    55,
+    51
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CAR-065",
+   "ovr": 64
+  },
+  {
+   "name": "Brandon Whitfield",
+   "number": 30,
+   "group": "RB",
+   "position": "RB",
+   "positions": [
+    "RB"
+   ],
+   "age": 24,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    71,
+    76,
+    64,
+    78,
+    51,
+    54
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CAR-066",
+   "ovr": 66
+  },
+  {
+   "name": "Feleipe Franks",
+   "number": 82,
+   "group": "TE",
+   "position": "TE",
+   "positions": [
+    "TE"
+   ],
+   "age": 23,
+   "age_source": "estimated",
+   "depth": 4,
+   "stats": [
+    57,
+    62,
+    62,
+    50,
+    48,
+    55,
+    51
+   ],
+   "confidence": "estimated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CAR-067",
+   "ovr": 55
+  },
+  {
+   "name": "Reggie Odom",
+   "number": 89,
+   "group": "TE",
+   "position": "TE",
+   "positions": [
+    "TE"
+   ],
+   "age": 23,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    52,
+    55,
+    65,
+    44,
+    44,
+    55,
+    50
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CAR-068",
+   "ovr": 52
+  },
+  {
+   "name": "Damon Tate",
+   "number": 88,
+   "group": "WR",
+   "position": "WR",
+   "positions": [
+    "WR"
+   ],
+   "age": 22,
+   "age_source": "generated",
+   "depth": 5,
+   "stats": [
+    59,
+    60,
+    57,
+    69,
+    58,
+    42
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "practice_squad",
+   "id": "CAR-069",
+   "ovr": 58
+  }
+ ]
+}

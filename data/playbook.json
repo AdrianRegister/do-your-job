@@ -70,13 +70,61 @@
       "shallow": 5,
       "choice": 8
     },
-    "pass_comp_shift": -0.05,
+    "big_hit": {"on": true, "p": 0.022, "mid_y": 9.5, "pressured": 2.2, "forced": 1.8, "crowd": 0.5, "max": 0.3, "choice_mult": 1.9,
+      "_note": "A big hit over the middle: a pass that would be caught in the middle of the field (short or intermediate, within mid_y yards of the middle) can be knocked loose by a linebacker or safety who is there (the man covering him, one waiting in the window, the help safety): an incompletion, a pass defensed for the hitter. p is the base chance with a hitter in the area, times pressured (a hurried, floating ball), forced (the quarterback threw into coverage: the receiver did not win his rep), 1 + crowd per waiting defender, the quarterback's accuracy (a bad quarterback throws more of them), the hitter's tackling and strength and how well the receiver holds on through contact; choice_mult when the human hitter picked the big hit / take a shot option."},
+    "double_team": {"on": true, "p": 0.4, "min_threat": 0.16, "bonus": 3.6, "leak": 5.0, "min_gap": 0.06,
+      "adj": {"LT": ["LG"], "LG": ["C", "LT"], "C": ["LG", "RG"], "RG": ["C", "RT"], "RT": ["RG"]},
+      "_note": "Pass protection: the OC doubles the rusher with the best chance to win his rep (at least min_threat) on a share p of dropbacks (scaled by the OC and the size of the gap). The neighbour in adj helps him: bonus rating points for the doubled blocker; a neighbour whose own man is dropping into coverage helps for free, any other leaves his man to do it and his rep loses leak points (a free rusher) if his man is at least min_gap less dangerous."},
+    "pass_comp_shift": 0.054,
+    "win_grade_dominant": 0.08,
+    "win_grade_contested": -0.13,
+    "_win_grade": "Graded wins: a receiver who beat his man dominantly is wide open (easier catch), one who merely won is open but contested (harder catch).",
+    "breakup_p": 0.5,
+    "_breakup_p": "Chance a contested (merely won) throw that falls incomplete is credited to the covering defender as a pass breakup.",
+    "throw_away_scale": 0.35,
+    "_throw_away_scale": "Multiplies the chance a QB throws it away when no read is open (fewer throwaways = more throws into coverage).",
+    "int_scale": 0.56,
+    "int_dominant_mult": 0.5,
+    "int_contested_mult": 1.6,
+    "_int_mults": "A contested catch that falls incomplete is the one most likely to be picked off; a wide-open miss rarely is.",
+    "pass_yards_pos_scale": {"RB": 1.3},
+    "_pass_yards_pos_scale": "Multiplies the yards of a completion to this receiver position (backs are under-gaining on short throws).",
+    "comp_pos_shift": {"WR": -0.11, "TE": -0.03, "RB": 0.26, "FB": 0.2},
+    "_comp_pos_shift": "Added to the completion chance of throws to this receiver position (open and contested throws; screens exempt).",
+    "_int_scale": "Multiplies the interception chance on an incomplete pass (more throws into coverage means more incompletions; this keeps the league interception rate near 2.2-2.5%).",
     "_pass_comp_shift": "League calibration: added to every completion probability (the old calibration leaned on a screen share of ~15% of snaps; screens complete ~50%).",
-    "sack_shift": -0.022,
+    "sack_shift": -0.016,
     "_sack_shift": "League calibration: added to the sack probability once a rusher has beaten his man (fewer screens in the call mix means more sacks per dropback).",
     "open_find_scale": 0.7,
-    "pass_yards_scale": 0.92,
+    "pass_yards_scale": 0.945,
     "_pass_yards_scale": "League calibration: multiplies air yards + yards after the catch on completions (screens exempt). The wider pass playbook has more medium-depth reads than the original seven concepts."
+  },
+  "zone_model": {
+    "_note": "Zone coverage by landmark (and the free safeties of man calls: the call's free shell; a man call may double the best receiver: its doubles entry with p and by, p scaled by the DC). A zone call has a shell (zone_shells): each zone defender owns a landmark [depth, lateral, half-depth, half-width] in yards (y negative = the offense's left). A route's catch point (depth from the read, lateral from where the receiver lines up and the route's lateral move) belongs to the zone defender whose landmark is nearest (distance in landmark units); the others whose zone it also falls in are WAITING in the window. A defender who rushes gives his zone to the nearest spare defender. route_lateral: end y = side * (|start y| * a + b) (a RB lining up in the backfield starts from y 5).",
+    "route_lateral": {"go": [1.0, 0.0], "fade": [1.0, 1.5], "post": [0.45, 0.0], "corner": [0.95, 0.0], "slant": [0.55, 0.0], "dig": [0.45, 0.0], "out": [1.0, 2.0], "curl": [0.8, 0.0], "stick": [0.9, 0.0], "spot": [0.9, 0.0], "flat": [1.0, 1.5], "seam": [0.6, 0.0], "sail": [0.9, 2.0], "wheel": [1.6, 3.0], "drag": [0.1, -4.0], "texas": [0.6, 0.0], "swing": [1.2, 2.0], "whip": [0.5, 0.0], "shallow": [0.1, -5.0], "choice": [0.6, 0.0]},
+    "zones_on": true,
+    "double_dc_scale": 1.0,
+    "window_edge": 1.05,
+    "window_comp_pen": 0.045,
+    "window_comp_pen_max": 0.15,
+    "double_comp_pen": 0.2,
+    "double_comp_pen_extra": 0.22,
+    "window_int_boost": 0.28,
+    "window_floor": 0.07,
+    "see_crowd": 0.55,
+    "int_pick_skill": 22.0
+  },
+  "zone_shells": {
+    "_note": "Landmarks per zone call, by BASE defensive slot: [depth, lateral, half-depth, half-width]. A deep safety left out (S_F in the three-deep shells) is the help-over-the-top safety instead.",
+    "man1": {"S_F": [14, 0, 8, 10]},
+    "man2": {"S_F": [14, -9, 8, 10], "S_S": [14, 9, 8, 10]},
+    "cover3": {"CB_L": [13, -17, 7, 10], "CB_R": [13, 17, 7, 10], "LB_L": [7, -8, 4, 5], "LB_M": [8, 0, 5, 6], "LB_R": [7, 7, 4, 5], "S_S": [3, 13, 4, 7]},
+    "cover3_cloud": {"CB_L": [13, -17, 7, 10], "S_S": [13, 17, 7, 10], "CB_R": [3, 19, 4, 7], "LB_L": [7, -8, 4, 5], "LB_M": [8, 0, 5, 6], "LB_R": [7, 8, 4, 6]},
+    "cover3_buzz": {"CB_L": [13, -17, 7, 10], "CB_R": [13, 17, 7, 10], "LB_L": [7, -8, 4, 5], "LB_M": [8, -2, 5, 6], "S_S": [8, 6, 5, 6], "LB_R": [3, 13, 4, 7]},
+    "cover2": {"CB_L": [4, -19, 4, 7], "CB_R": [4, 19, 4, 7], "S_F": [14, -9, 8, 10], "S_S": [14, 9, 8, 10], "LB_L": [7, -8, 4, 5], "LB_M": [9, 0, 5, 6], "LB_R": [7, 8, 4, 5]},
+    "tampa2": {"CB_L": [4, -19, 4, 7], "CB_R": [4, 19, 4, 7], "S_F": [14, -11, 7, 8], "S_S": [14, 11, 7, 8], "LB_L": [7, -8, 4, 5], "LB_M": [16, 0, 6, 8], "LB_R": [7, 8, 4, 5]},
+    "cover4": {"CB_L": [12, -16, 7, 8], "S_F": [12, -6, 6, 7], "S_S": [12, 6, 6, 7], "CB_R": [12, 16, 7, 8], "LB_L": [7, -8, 4, 5], "LB_M": [7, 0, 5, 6], "LB_R": [7, 8, 4, 5]},
+    "cover6": {"CB_L": [12, -16, 7, 8], "S_F": [12, -6, 6, 7], "CB_R": [4, 19, 4, 7], "S_S": [14, 10, 8, 10], "LB_L": [7, -8, 4, 5], "LB_M": [8, 0, 5, 6], "LB_R": [7, 8, 4, 5]}
   },
   "matchup_kinds": {
     "run_block_zone": {
@@ -2733,6 +2781,7 @@
   },
   "defense": {
     "cover3": {
+      "zones": "cover3",
       "name": "Cover 3 Sky",
       "label": "4-3 Over, Cover 3 (zone)",
       "coverage": "zone",
@@ -2805,6 +2854,7 @@
       ]
     },
     "cover2": {
+      "zones": "cover2",
       "inherit": "cover3",
       "name": "Cover 2 Zone",
       "label": "4-3, Cover 2 (zone)",
@@ -2833,6 +2883,8 @@
       "name": "Cover 1 Man",
       "label": "4-3, Cover 1 (man, single high)",
       "coverage": "man",
+      "free": "man1",
+      "doubles": {"p": 0.3, "by": ["S_F", "LB_M"]},
       "description": "Man-to-man across the board with a free safety over the top.",
       "sit": {
         "short": 2.4,
@@ -2959,6 +3011,8 @@
       "name": "Bear Front (8 in the box)",
       "label": "Bear front, Cover 1 (man)",
       "coverage": "man",
+      "free": "man1",
+      "doubles": {"p": 0.15, "by": ["S_F"]},
       "description": "Safety walks into the box to stop the run. Receivers get single coverage.",
       "sit": {
         "short": 2.0,
@@ -2979,6 +3033,7 @@
       "front": "bear"
     },
     "cover3_cloud": {
+      "zones": "cover3_cloud",
       "inherit": "cover3",
       "name": "Cover 3 Cloud",
       "label": "4-3, Cover 3 cloud (corners squat the flats)",
@@ -3001,6 +3056,7 @@
       ]
     },
     "cover3_buzz": {
+      "zones": "cover3_buzz",
       "inherit": "cover3",
       "name": "Cover 3 Buzz",
       "label": "4-3, Cover 3 buzz (strong safety to the hook)",
@@ -3024,6 +3080,7 @@
       ]
     },
     "cover4": {
+      "zones": "cover4",
       "inherit": "cover3",
       "name": "Cover 4 Quarters",
       "label": "4-3, Cover 4 (match quarters)",
@@ -3053,6 +3110,7 @@
       ]
     },
     "tampa2": {
+      "zones": "tampa2",
       "inherit": "cover2",
       "name": "Tampa 2",
       "label": "4-3, Tampa 2 (Mike runs the deep middle)",
@@ -3078,6 +3136,8 @@
     },
     "cover2_man": {
       "inherit": "cover1_man",
+      "free": "man2",
+      "doubles": {"p": 0.25, "by": ["S_F", "S_S"]},
       "name": "2-Man",
       "label": "4-3, 2-Man (man under, two deep)",
       "description": "Two safeties over the top and man-to-man underneath: the receivers cannot get behind, but the crossers cannot be shaken.",
@@ -3106,6 +3166,7 @@
       ]
     },
     "cover6": {
+      "zones": "cover6",
       "inherit": "cover3",
       "name": "Cover 6",
       "label": "4-3, Cover 6 (quarters to the field, cover 2 to the boundary)",
@@ -5456,6 +5517,7 @@
     },
     "odd": {
       "label": "3-4 look",
+      "disabled": true,
       "weight": 0.25,
       "packages": [
         "base",

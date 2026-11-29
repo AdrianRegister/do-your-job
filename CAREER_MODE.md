@@ -536,6 +536,152 @@ Average wins per season range from 4.5 (BAL) to 8.8 (PHI); a season's best-to-wo
 
 ---
 
+## 15c. Phase 2 status: BUILT (2026-11-24)
+
+Player creation, archetypes, potential, progression, retirement, AI progression and a yearly rookie class that keeps the league steady. One screen exists: **create your player** (main menu, "Career mode: create a player (early preview)"); it starts a mini-league career and saves it to `user://career/career_1.json`. There is no combine or draft yet (Phase 3), so the saved career holds only your player.
+
+**Data** (`data/career/`): `archetypes.json` (8 playable positions, 3-4 archetypes each, base 60 + a shape per stat; 8 free points, at most +5 per stat), `progression.json` (growth share by age, per-position decline age and rate, physical/technique/mental stat classes, experience factor, retirement table, rookie letter weights), `names.json` (209 first and 285 last names for fictional prospects). Built by `tools/build_career_data.py`.
+
+**Code** (`scripts/career/`): `career_progression.gd` (offseason step, retirement chance, experience factor, potential for existing players), `player_factory.gd` (creation rules and validation, archetype stat blocks, AI prospects, names, jersey numbers), `talent_flow.gd` (a yearly league cycle: progress everyone, retire, refill with a rookie class, cut to 53 + 16). UI: `scripts/ui/career_create.gd`. `CareerState` gained `id_seq` and `new_player_id()`; `PlayerRecord.detail` is saved; `DepthRules.kind_for_detail()`.
+
+**How progression works:** a young player closes a share of the gap to his hidden ceiling each offseason (24% at 21 down to 1% at 33), multiplied by his letter's growth rate, his growth profile (early/steady/late bloomer) and the experience he banked (a full season is the baseline; nothing banked is 25% slower), plus a little luck. From a position's decline age (RB 27, CB 28, WR/DL/LB/S 29, TE 30, OL 31, QB 33) he loses 1.2 to 1.9 points a year, more each year, speed and strength first and awareness last. Retirement chance rises from age 31 and is higher for weak players and early for running backs. Experience banking by practice and games arrives with Phase 4 (the AI banks a fixed amount by depth-chart tier).
+
+**Acceptance (`tools/talent_check.gd`, `tools/career_create_check.gd`):**
+
+- **Archetypes** start at 59.7 to 65.7 overall (the proposal said about 55 to 70); the creation rules (8-point pool, 5 per stat, no quarterbacks, a name and a number) are enforced; a created F-potential player starts under his ceiling.
+- **What the letters mean** (300 created receivers each, a full experience bank): the mean peak overall is A+ 94.8, A 91.9, B+ 88.0, B 83.9, C+ 79.9, C 76.2, D+ 72.7, D 69.6, F 63.7, each just under or inside its ceiling band, and the letters rank in order. Peak age is 28 for a steady player, 27 for an early and 29 to 30 for a late bloomer.
+- **League talent over 20 and 30 seasons** (two seeds): the starters' average level goes from 79.6 to 80.5 (seed 1) and 80.4 (seed 2); individual position groups swing by up to 8 points with the age of the starting cohort (only 8 to 24 starters per group in an 8-team league); every team stays at 53 + 16 with a valid depth chart; average retirement age is QB 36, OL 34, DL 33, S 33, WR 33, TE 33, LB 32, CB 32, RB 31.
+- Phase 0 to 1 checks still pass (61 career checks, 6,116 roster checks, 25 standings checks, UI smoke test); Quick Game is unchanged.
+
+**Limits:** the rookie class is a plain automatic refill (Phase 3 replaces it with the real draft but keeps the generator); in-season growth from practice and game grades is not built; the user's player has no team yet; the screen is functional but unpolished.
+
+---
+
+## 15d. Phase 3 status: BUILT (2026-11-24)
+
+The intro of a career now runs end to end: **create your player, run the combine, get drafted (or go undrafted), sign your rookie contract.** After the draft the career is saved with your player on a real team. Screens: the create screen continues into the **combine screen** (skip drills, extra effort, results with percentiles, projection, risers and fallers) and the **draft screen** (the 56 picks revealed one by one, your pick highlighted, a summary with team, squad status, contract and number).
+
+**Data:** `data/career/combine.json` (per-position tables for height, weight and six drills, trait mappings from the engine's stats, stock weights, position values), built by `tools/build_combine_data.py`.
+
+**Code** (`scripts/career/`): `combine.gd` (drills from stats, body and luck; percentiles; athletic score and grade; skipping, interviews, pro-day; draft stock), `draft_engine.gd` (a 120-prospect class by position need, order weakest team first, 7 rounds, AI picks by stock + team need + luck, projection text, undrafted handling), `rookie_status.gd` (the section 9.2 table as a rule: gap to the weakest starter plus draft capital gives starter, role, backup or practice squad; rookie contract placeholder; roster finalizing), `auto_free_agency.gd` (re-sign or sign elsewhere, no negotiation), `career_setup.gd` (loads the league into a career, prepares the draft, runs the user's combine and the draft). UI: `scripts/ui/career_intro.gd`. `TeamRoster` now saves (and has `pinned` depth slots, used so a drafted starter really starts), `CareerState` keeps rosters and the draft, `PlayerRecord.combine`. Stored decimals go through `CareerJson.q()`, because Godot's JSON does not round-trip arbitrary doubles exactly (a career after the draft now saves and loads identically).
+
+**Acceptance (`tools/draft_check.gd`, 72 careers, plus `career_create_check` driving the real screens):**
+
+- **Draft slot follows quality:** average pick by potential letter: A+ 7, A 12, B+ 13, B 17, C+ 15, C 20, D+ 41, D 35, F 57; 8 of 72 users went undrafted (all low letters).
+- **The status table holds:** round 1: 55% starter, 37% role player, 8% backup; round 2: 20/45/35% backup; round 3: mostly backup; round 4: 76% backup; round 5: 32% practice squad; round 7: 60% practice squad, none a starter.
+- **Combine moves stock:** attending everything vs skipping all athletic drills: grade 51.6 vs 33.1, stock 67.9 vs 65.1; a deep-threat receiver runs a 4.33 forty, a possession receiver 4.60.
+- **Rosters stay valid:** every team is 53 + 16 with a valid depth chart after every draft; every pick is on his team; the user always ends on a team with a rookie contract; undrafted users start on the practice squad.
+- **Auto free agency:** 40 resolutions of one contract: 12 re-signed, 28 moved; a mover joins another team, leaves the old roster, rosters stay 53 + 16.
+- Earlier checks still pass (career 61, roster 6,116, standings 25, talent 51, UI smoke), Quick Game unchanged.
+
+**Limits:** the league's own yearly rookie class still uses Phase 2's automatic refill (the draft engine is ready to replace it with the real order from standings); the user does not pick a team or see other prospects' combine pages; the draft order in the first year is by team rating (no previous season); AI undrafted players are not signed; one intermittent failure appeared once in a windowed run of the screen check and did not repeat in 17 further runs.
+
+---
+
+## 15e. Phase 4 status: BUILT (2026-11-24)
+
+The weekly loop works end to end for one season: OTAs (3 blocks), camp (4), cut-down day, then 15 regular-season weeks, each with 3 practice blocks, your game (you play your snaps, or the bot does), the rest of the league's games, and the coaches' evaluation. The season ends at the playoffs (Phase 5). New screens: the **career hub** (calendar, status, standings, news, the one thing to do now) and the career game flow through the existing game screen. "Continue career" on the main menu resumes the saved career.
+
+**What you can do each block** (`data/career/practice.json`): technique work (a cluster of your position's stats), film study (a bonus for this week's opponent), playbook install (scheme mastery), conditioning (slower fatigue), rest, scout team reps (most experience, tiring), study with a veteran. They feed an experience bank, scheme mastery, coach trust, and fatigue (game-day readiness 85 to 100). Low mastery costs your reps up to 4 rating points (none at 80+).
+
+**Code** (`scripts/career/`): `practice.gd`, `coach_eval.gd` (the section 9.3 formula; promotion and demotion with hysteresis and a 3-week minimum; moves you between practice squad, backup, role player and starter and changes the roster and depth chart), `scout_team.gd` (a practice squad as a team, with generated players for missing positions, for the half-length games), `career_season.gd` (schedule, standings, weekly flow, the user's game builder, a bot that plays your snaps). UI: `scripts/ui/career_hub.gd`; `main.gd` gained `start_career_game` and a ticker speed (the snaps that play themselves run at 0.7, 0.3 or 0.06 seconds).
+
+**Engine changes (Quick Game unchanged, re-checked):** a career player is followed between slots (`PlayerRole.sync_slot`), the human marker only applies while he is on the field, `GameState.user_bonus` moves his own reps, career teams bring substitutes in the coaches' depth order (`Team.depth_ordered`), a snap counts only when his slot is in the personnel or package on the field (`strict_snaps`, career only), conditioning slows drain.
+
+**Also fixed this session (your report): a pass defensed was credited to the covering defender on any incomplete throw, even when the receiver beat him and the QB missed.** Now only a defender who won his rep (or the second man who did) gets the breakup; otherwise the text says the pass was off target. Over 60 games: 959 incomplete throws to a target, 481 credited, 478 QB misses, none credited to a defender who lost the rep (`tools/pbu_check.gd`). Breakups are worth 1.5 grade points for CB, S and LB, so their grades come out a little lower; the baselines have not been re-measured.
+
+**Acceptance (`tools/season_check.gd`, `career_hub_check.gd`):**
+
+- **Snap share of your unit by squad tier** (6 games each, 8 positions): starters OL 100%, CB 98, S 99, LB 91, TE 76, DL 75, WR 74, RB 61. Role players: CB 65%, RB 33, DL 29, TE 27, LB 14, WR 14, S 3, OL 2 (OL and S have no package slots in this engine). Backups: 0 to 4% (a few snaps, as the table says). Practice squad: 72 to 100% of the half-length game.
+- **Four full seasons** (WR potential A, CB B, OL C, LB F; the whole league simulated): every team plays 14 games, standings valid, saves load identically, the season ends at the playoffs. Promotions happened plausibly: the A-potential WR went role player to starter in week 15; the B CB started as a first-round starter on paper, was set to backup at cut-down and earned a role in week 5; the C OL stayed a backup; the undrafted F LB was signed from the practice squad at cut-down.
+- The hub was driven through the real UI (OTAs, camp, cut-down, a game played through the game screen, a simmed week, save and resume).
+- Earlier checks all still pass (61 career, 6,116 roster, 25 standings, 968 draft, 18 create, UI smoke) and Quick Game's league numbers are unchanged (4.31 ypc, 64.9% completion).
+
+**Honest limits and what to decide:**
+
+- **Backups and role players barely play.** The engine only rotates by fatigue, so a backup gets 0 to 4% of snaps and an OL or safety role player almost nothing. The undrafted LB in the test played no snap all season. That is faithful to the tier table but a thin game. Options: more garbage-time and low-leverage snaps for backups (the table already lists them), or let tiers promote you faster. This is the main thing to decide.
+- Mastery climbs quickly with install blocks (about 98 by week 15 in the test); the curve is untuned.
+- First-year only: progression, retirements and the next season's loop come with Phase 5 and the full cycle. Scheme "busted assignments" are not built (mastery acts as a rating penalty only). The league's games run on the main thread with a short "simulating" pause (about 3 seconds a week), not a background thread.
+
+---
+
+## 15f. Phase 4 follow-up (2026-11-24): miss reasons, bench snaps, simulated careers
+
+- **Pass defensed credit (adjusted after seven 8-season careers):** safeties were collecting 17 to 29 passes defensed a season because a deep-help defender who merely won his rep was credited on every QB miss. The second man (help or hook defender) now gets the breakup only when he clearly won his own rep; the covering defender is unchanged.
+- **Miss reasons:** an incomplete pass nobody broke up now carries a reason: hurried (pressure), dropped, overthrown, underthrown or wide. Text, box score (QB inaccurate throws, receiver drops), the ledger and the CB, LB and S recaps use it (60 games: wide 119, overthrown 125, underthrown 91, hurried 96, dropped 53).
+- **Bench snaps (career teams only; Quick Game unchanged):** a team that is ahead by two scores or more (and a team three scores down in the second half) rests starters; never in the first quarter, in a close game (a score or less), in overtime, or in the last two minutes of a half that is not decided, and new substitutes only enter on 2nd to 4th down (they stay in through a 1st down until the game tightens). Role players are the first man off the bench, backups the second (third on the line).
+- **Measured over a 14-game season, share of his unit's snaps:** role players OL 9%, WR 17, S 20, LB 25, TE 25, RB 34, DL 37, CB 64; backups OL 8%, WR 7, RB 5, LB 5, CB 10, S 10, TE 1 to 26 and DL 24 to 33 depending on the team. Misses: OL role players stay under 15% (a lineman only comes in during blowouts); TE and DL backups vary a lot between teams and seeds.
+- **Season-to-season cycle** (`career_offseason.gd`): progression with the player's own banked experience and trained stats, retirement, rookie refill, contract expiry and auto free agency; a player the team cuts signs with the team that needs him. `tools/career_sim.gd` runs a whole career up to each season's playoffs and prints the player's stats; five 8-season careers were run (B RB, A+ WR, D DL, F CB, C LB).
+
+---
+
+## 15g. Phase 5 status: BUILT (2026-11-24)
+
+A career now runs season after season: regular season, **playoffs**, **awards**, offseason (progression, retirements, rookies, free agency), the next season. The player's accolades and a career summary with a **Hall of Fame** verdict are kept. The career hub shows each step; "League leaders" and "Career summary" buttons are always available.
+
+**Playoffs** (`career_playoffs.gd`): the top two teams of each conference by the standings; a conference championship in each (the higher seed hosts), then the Super Bowl; sudden-death overtime; one calendar step per round. You play your game when your team is in it and you are on the active roster (practice squad players do not play in the playoffs); the rest of the round is simulated. Playoff stats go into a separate playoff ledger.
+
+**Awards** (`career_awards.gd`, `data/career/awards.json`), all from the season ledger: every eligible player (enough of his team's snaps) gets a position composite of weighted metrics (z-scores among his position's eligible players, capped at 3, plus a small team-success term). **All-Pro** first and second team (QB1, RB1, TE1, WR3, OL5, DL4, LB3, CB3, S2), **Pro Bowl** per conference, **OPOY**, **DPOY**, **OROY**, **DROY** (a position's composite is standardized for the size of its group before the position weight, so a big position does not win just by being big). Every award keeps its top five candidates with vote shares. Winners get an accolade on their record; the champions' players get "Super Bowl champion"; every player gets a compact season line on his record.
+
+**Hall of Fame** (`hall_of_fame.gd`): points for OPOY and DPOY (12), All-Pro first (6) and second (3) team, Pro Bowl (2), championships (3), rookie awards (2), seasons beyond 7, and peak overall above 85; the line is 55. Retired players are voted on five seasons after they retire. Your own player gets the score and the verdict (Hall of Famer, on the bubble, not a Hall of Famer) at once.
+
+**Acceptance:** `tools/awards_check.gd` (3 seasons, 340 checks): seeds follow the standings, the higher seed hosts, the Super Bowl is between the two conference champions, every playoff game has a winner, all-pro and Pro Bowl lists have the right sizes and positions with nobody on both all-pro teams, the OPOY and DPOY are among the top 3 producers at their position, vote shares add up, accolades are on the records, the champions carry the title, history and a save round trip are identical. `tools/postseason_ui_check.gd`: the hub is driven through playoffs, awards, season review, the league draft and free agency into season 2. `tools/league_history.gd`: 14 seasons of the whole league. The first run showed three problems that were fixed: too many Hall of Famers at a line of 28 (10 inducted in 3 years, 54 players above the line), a DPOY that was always a lineman, and a rookie award almost never given. After the changes, over 10 seasons: OPOY went to 7 different players (QB, RB and WR), DPOY to 8 (CB, S, DL), and about 6 players cleared the Hall of Fame line.
+
+**Limits and open points:** rookie awards are given in only about one season in three (too few rookies play a meaningful share in an 8-team league; 32 teams will fix that); the Hall of Fame line and award weights are tuned on one league history; only one conference bracket exists (the 14-team playoff comes with the full league); the user's own Hall of Fame vote is a projection, not a vote five seasons later; an age-25 retirement of an 82-overall back appeared once in the RB archetype test (the chance is 0.2% on paper) and has not been investigated.
+
+---
+
+## 15h. Player stats table (2026-11-24)
+
+The career hub has a **Player stats** button (any time outside a game). It opens a table in the style of the usual league stats pages: rank (ties share a rank), name and team, position, games, and the stat columns grouped under headings. Five categories: **Defense** (tackles, sacks, tackles for loss, passes defensed, interceptions, fumbles, coverage targets and yards, pressures), **Passing**, **Rushing**, **Receiving**, **Blocking** (pass-protection and run-block reps and win rates, pressures allowed). Click any column to sort by it (again to reverse); filter by position, team, conference, minimum games and a name search; pick the current season (live, updated after every game) or an earlier season (from the season lines on the records, so some advanced columns show dashes). Your player is in gold. Code: `scripts/career/stats_board.gd` (data, columns, filters, ranking) and `scripts/ui/stats_table.gd` (the screen); `tools/stats_table_check.gd` (45 checks: sorting, tie ranks, totals against the ledger, every filter, seasons, and the real screen).
+
+**Player page:** click any row to open that player's page (`scripts/ui/player_page.gd`): name, number, position, team, age, size and college, his status and depth-chart slot, overall and ratings with bars (your own player shows his maximum potential; a young AI player shows the scouting report, which can be wrong), accolades by year with counts, a season-by-season table with the live current season and a career row, the Hall of Fame score or induction, draft, contract, combine results and his history log. "Back to the table" keeps your filters.
+
+---
+
+## 15i. Pass-coverage calibration: graded wins (2026-11-24)
+
+**Problem (found with `tools/cb_calibration.gd` and `tools/cb_diag.gd`):** 95% of the throws at a corner went to a receiver who had won his rep (caught 76% for 10.6 yards a target), and a throw into tight coverage was rare, so a corner's completion rate allowed was about 75% at every rating and his breakups were 1 to 3 a season (NFL: 8 to 15).
+
+**Change (pass resolver, data in `data/playbook.json` rules):** a receiver's rep win is graded. A dominant win is wide open (catch chance +0.08); an ordinary win is a contested throw (-0.13), and when it falls incomplete the covering defender gets the breakup half the time (`breakup_p`). Wide receivers' catch chance is shifted down 0.04 (`comp_pos_shift`). Quarterbacks throw it away 65% less often when nobody is open (`throw_away_scale` 0.35), so more throws go into coverage; interceptions are made likelier on contested incompletions and scaled down overall (`int_scale`, `int_dominant_mult`, `int_contested_mult`); the league completion shift moved from -0.05 to +0.02 to hold the league numbers.
+
+**Closing the completion gap (same day, second pass):** a diagnostic by receiver position (`tools/target_diag.gd`) showed wide receivers catching 71% (NFL about 63%), running backs only 51% (about 78%). Added per-position catch shifts (`comp_pos_shift`: WR -0.11, TE -0.03, RB +0.26, FB +0.20; backs also on screens), a back-catch yardage factor (`pass_yards_pos_scale` RB 1.3), and re-tuned the league shift (+0.04), yards scale (0.945) and interception scale (0.56). **Result over 300 games:** completion 66.0%, 7.49 yards per attempt, 2.06% interceptions, 4.29 yards per carry, 2.14 points per drive. By receiver position: WR 67% caught at 9.1 yards a target, TE 75% at 7.2, RB 67% at 4.35 (was 51% at 2.9); throws covered by a corner 67.7% caught. A corner rated 99 now allows 61% completions at 8.0 yards per target with 11 breakups and 3 interceptions per 14 games (NFL: 58 to 62%, 7, 8 to 15, 2 to 4); mid-rated corners sit at league average, about 67 to 71%.
+
+**Result (Quick Game, 300 games):** completion 64.5% (target 65), yards per attempt 7.39 (7.4), interception rate 2.16% (2.2), 4.32 yards per carry, points per drive 2.10 (2.1). **A corner at rating 90 (per 14 games):** 91 targets (was 91), 65.7% completions allowed (was 74%), 9.3 yards a target (10.5), 16 breakups (1.9), 2.8 interceptions, 6 touchdowns. At 99: 58 targets, 66%, 9 breakups, 2.8 touchdowns. Remaining gaps: completions allowed are still a few points above the NFL's 58 to 62%, yards per target about 9 against 7, and breakups are at the top of the range. The grade baselines have not been re-measured (they depend on these rates).
+
+---
+
+## 15j. Rookie starting ratings by potential letter (2026-11-24)
+
+**Change:** rookies used to start in the 51 to 62 range whatever their letter (an A+ prospect started at 62). A rookie's starting overall now comes from his letter (`data/career/progression.json`, `prospects.start_by_letter`): **A+ 76-82, A 73-79, B+ 70-76, B 67-73, C+ 64-70, C 61-67, D+ 58-64, D 55-61, F 50-58** (typical 79, 76, 73, 70, 67, 64, 61, 58, 54), a 22-year-old prospect +1.5, never above his ceiling minus 3. The AI draft classes use it. **Your created player** starts at the middle of his letter's range, nudged by his archetype template (about +-2) and the free points he spends (about +2), so a higher potential now also means a better rookie (the creation screen says so).
+
+**What was retuned to keep the league steady:** the yearly growth shares were slowed to 70% (24% of the gap to the ceiling at age 21 became 17%; a smaller gap would otherwise reach the ceiling at 23 to 24), the share of A+, A, B+ and B prospects in a class was thinned (A+ 0.8%, A 2.4%, B+ 5%, B 9%, C+ 14%, C 20%, D+ 21%, D 17%, F 11%), and the rookie status thresholds were raised (starter +3, role -4, backup -14 on gap plus draft capital) because rookies are now close to the veterans they compete with.
+
+**Results:** a created player of each letter starts at A+ 80.8, A 77.8, B+ 74.8, B 71.8, C+ 68.8, C 65.8, D+ 62.8, D 59.8, F 55.8 and peaks at 94.7, 91.4, ..., 60.3 (slightly under the old peaks because growth is slower: the A+ band is 97-99); peak age is still about 28. The league's starter average over 24 seasons (two seeds) is 79.6 at the start, 79.5 and 80.2 later (stable); the rookie class averages about 64. Draft check (72 careers): round 1 picks are 91% starters, round 2 46%, round 3 24%, round 4 11%, round 5 2%; round 7 is 61% practice squad; average draft slot by letter A+ 3, A 6, B+ 12, B 29, C+ 33, C 50, D+ 65, D and F undrafted (26 of 72 users went undrafted, all low letters). Test careers (2 seasons): A+ WR starts at 80, was Offensive Rookie of the Year with 519 yards and starter by week 4 (88 the next year); B LB starts at 72 as a role player and starts in year 2; C CB starts at 67 as the nickel corner; D RB starts at 59 on the practice squad.
+
+## 15k. The 16-team league (2026-11-24)
+
+New careers now use the preset `league16`: AFC North + AFC West and NFC East + NFC South (the 8 original teams plus DEN, KC, LV, LAC, ATL, CAR, NO, TB). The 8-team `mini` preset is kept for fast tests (`PRESET=mini|league16` environment variable, read by `DataLoader.preset_env()` in the tools; default mini).
+
+- **Rosters.** `tools/build_rosters.py` now reads two depth-chart files (`depth_charts_2026-11-24_b.txt` holds the new teams, fetched from ESPN with the same caveat that the row labels were assigned by row order). Names, positions and depth order are real; ratings, ages and numbers are estimates (about 130 hand notes added for notable players, the rest generated from the position shapes). KC players already in the game keep their existing stat blocks. **Coordinator names for the 8 new teams are from memory of the 2026 offseason and unverified**; their play-calling ratings are estimates.
+- **Schedule** (`league_schedule.gd`, type `round_robin_skip`): a single round robin (everyone plays everyone once) in which each team skips one opponent from another division; that skipped round is its bye. 14 games, 15 weeks, one bye each. Division rivals always meet once, so the division race is smaller than in the real league (no home-and-home).
+- **Playoffs** (`career_playoffs.gd`): 4 seeds per conference (division winners first), then Wild Card (1v4, 2v3), Conference Championship (the two winners, better seed hosts), Super Bowl. The bracket is now generic: any number of rounds, pairing best seed with worst seed among the teams alive.
+- **Draft class** scales with the league (15 prospects per team, 240 in all), still 7 rounds.
+- **Hub** shows the user's conference standings once the league has more than 8 teams.
+- **Fixed on the way:** when the user is on the practice squad his team's real game was never simulated, so its record was missing from the standings; it is now played like any league game.
+- **Runtime:** about 100 s per simulated season of the whole league on this machine (a week is roughly twice the 8-team cost).
+
+## 15l. The full 32-team league (2026-11-24)
+
+New careers now use the preset `full`: all 32 teams in the NFL's four divisions per conference. `mini` (8 teams) and `league16` (16 teams) stay as fast test presets (`PRESET=mini|league16|full`).
+
+- **Rosters.** The 16 remaining teams (AFC East BUF MIA NE NYJ, AFC South HOU IND JAX TEN, NFC North CHI DET GB MIN, NFC West ARI LAR SF SEA) were built from the ESPN depth charts of 2026-11-24 (`depth_charts_2026-11-24_c.txt`), with the same estimate model as before (about 270 hand notes for notable players). The caveats are the same: row labels in the source were assigned by row order, ratings, ages and numbers are estimates, and the depth chart is a snapshot, so a star listed injured or third string starts the game that way (for example New England's quarterback order follows the chart). Staff names come from the same fetch; their play-calling ratings are estimates.
+- **Schedule** (`league_schedule.gd`, type `division_rotation`): 14 games. Each division rival twice (6), one whole division of your own conference once (4), one whole division of the other conference once (4). Both rotating divisions are drawn from the season seed. The 14 rounds are laid out so that every team plays in every round, and one round is split over two weeks, which gives each team one bye in 15 weeks. The real NFL's same-place-finish games and the 17th game are not modelled.
+- **Playoffs:** 7 seeds a conference (4 division winners, then 3 wild cards). Wild Card (2v7, 3v6, 4v5, the top seed has a bye), Divisional (reseeded, best against worst), Conference Championship, Super Bowl. `career_playoffs.gd` reads `bye_seeds` from the data.
+- **Hub:** the standings box shows your division in the full league (your conference in the 16-team league).
+
+---
+
 ## 16. Risks and how they are handled
 
 | Risk | Mitigation |

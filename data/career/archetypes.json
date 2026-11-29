@@ -1,0 +1,534 @@
+{
+ "_note": "Starting archetypes of the playable positions. A block is base + shape (engine stat names). Starting overall is about 55-70; a pool of points can be added (pool_points, at most max_per_stat to any one stat).",
+ "pool_points": 8,
+ "max_per_stat": 5,
+ "positions": {
+  "OL": {
+   "label": "Offensive line",
+   "details": {
+    "T": "Tackle",
+    "G": "Guard",
+    "C": "Center"
+   },
+   "slots": {
+    "LT": "T",
+    "RT": "T",
+    "LG": "G",
+    "RG": "G",
+    "C": "C"
+   },
+   "base": 60,
+   "archetypes": [
+    {
+     "id": "pass_protector",
+     "label": "Pass protector (anchor)",
+     "blurb": "Sets deep, mirrors rushers and holds the pocket.",
+     "shape": {
+      "pass_block": 10,
+      "run_block": -4,
+      "zone_block": -2,
+      "gap_block": -4,
+      "strength": 4,
+      "speed": -2,
+      "awareness": 4
+     }
+    },
+    {
+     "id": "run_mauler",
+     "label": "Run mauler (gap)",
+     "blurb": "Drives defenders off the ball on power and gap runs.",
+     "shape": {
+      "pass_block": -6,
+      "run_block": 10,
+      "zone_block": -2,
+      "gap_block": 10,
+      "strength": 8,
+      "speed": -6,
+      "awareness": 0
+     }
+    },
+    {
+     "id": "zone_blocker",
+     "label": "Athletic zone blocker",
+     "blurb": "Quick feet for zone runs and screens.",
+     "shape": {
+      "pass_block": 0,
+      "run_block": 0,
+      "zone_block": 10,
+      "gap_block": -4,
+      "strength": -4,
+      "speed": 8,
+      "awareness": 4
+     }
+    },
+    {
+     "id": "balanced",
+     "label": "Balanced",
+     "blurb": "No glaring weakness.",
+     "shape": {
+      "pass_block": 2,
+      "run_block": 2,
+      "zone_block": 2,
+      "gap_block": 2,
+      "strength": 2,
+      "speed": 2,
+      "awareness": 2
+     }
+    }
+   ]
+  },
+  "TE": {
+   "label": "Tight end",
+   "details": {
+    "TE": "Tight end"
+   },
+   "slots": {
+    "TE": "TE",
+    "TE2": "TE",
+    "TE3": "TE"
+   },
+   "base": 60,
+   "archetypes": [
+    {
+     "id": "receiving",
+     "label": "Receiving tight end",
+     "blurb": "A big receiver who wins routes.",
+     "shape": {
+      "route_man": 8,
+      "route_zone": 8,
+      "hands": 8,
+      "speed": 6,
+      "elusiveness": 6,
+      "run_block": -10,
+      "pass_block": -8
+     }
+    },
+    {
+     "id": "inline_blocker",
+     "label": "Inline blocker",
+     "blurb": "A sixth lineman who also catches the occasional pass.",
+     "shape": {
+      "route_man": -10,
+      "route_zone": -8,
+      "hands": -2,
+      "speed": -8,
+      "elusiveness": -8,
+      "run_block": 12,
+      "pass_block": 10
+     }
+    },
+    {
+     "id": "balanced",
+     "label": "Balanced",
+     "blurb": "Does a bit of everything.",
+     "shape": {
+      "route_man": 1,
+      "route_zone": 1,
+      "hands": 2,
+      "speed": 0,
+      "elusiveness": 0,
+      "run_block": 2,
+      "pass_block": 2
+     }
+    }
+   ]
+  },
+  "WR": {
+   "label": "Wide receiver",
+   "details": {
+    "WR": "Wide receiver"
+   },
+   "slots": {
+    "WR1": "WR",
+    "WR2": "WR",
+    "WR3": "WR"
+   },
+   "base": 60,
+   "archetypes": [
+    {
+     "id": "deep_threat",
+     "label": "Deep threat (speed)",
+     "blurb": "Runs by cornerbacks and stretches the field.",
+     "shape": {
+      "route_man": 0,
+      "route_zone": -4,
+      "hands": -2,
+      "speed": 14,
+      "elusiveness": 4,
+      "blocking": -8
+     }
+    },
+    {
+     "id": "route_technician",
+     "label": "Route technician",
+     "blurb": "Wins with footwork and timing.",
+     "shape": {
+      "route_man": 10,
+      "route_zone": 10,
+      "hands": 2,
+      "speed": -2,
+      "elusiveness": 4,
+      "blocking": -4
+     }
+    },
+    {
+     "id": "possession",
+     "label": "Possession (hands)",
+     "blurb": "Reliable hands and a big catch radius.",
+     "shape": {
+      "route_man": 0,
+      "route_zone": 6,
+      "hands": 12,
+      "speed": -8,
+      "elusiveness": -4,
+      "blocking": 0
+     }
+    },
+    {
+     "id": "physical_slot",
+     "label": "Physical blocker / slot",
+     "blurb": "Tough over the middle and a willing blocker.",
+     "shape": {
+      "route_man": -2,
+      "route_zone": 2,
+      "hands": 4,
+      "speed": -4,
+      "elusiveness": 0,
+      "blocking": 12
+     }
+    }
+   ]
+  },
+  "RB": {
+   "label": "Running back",
+   "details": {
+    "RB": "Running back"
+   },
+   "slots": {
+    "RB": "RB"
+   },
+   "base": 60,
+   "archetypes": [
+    {
+     "id": "power_back",
+     "label": "Power back",
+     "blurb": "Runs through contact.",
+     "shape": {
+      "vision": 2,
+      "elusiveness": -6,
+      "power": 12,
+      "speed": -2,
+      "hands": -4,
+      "pass_block": 4
+     }
+    },
+    {
+     "id": "elusive_back",
+     "label": "Elusive back",
+     "blurb": "Makes defenders miss in space.",
+     "shape": {
+      "vision": 4,
+      "elusiveness": 12,
+      "power": -10,
+      "speed": 6,
+      "hands": 0,
+      "pass_block": -4
+     }
+    },
+    {
+     "id": "receiving_back",
+     "label": "Receiving back",
+     "blurb": "A mismatch out of the backfield.",
+     "shape": {
+      "vision": 0,
+      "elusiveness": 4,
+      "power": -8,
+      "speed": 2,
+      "hands": 12,
+      "pass_block": 2
+     }
+    },
+    {
+     "id": "all_purpose",
+     "label": "All-purpose",
+     "blurb": "Balanced runner, receiver and blocker.",
+     "shape": {
+      "vision": 2,
+      "elusiveness": 2,
+      "power": 2,
+      "speed": 2,
+      "hands": 2,
+      "pass_block": 2
+     }
+    }
+   ]
+  },
+  "DL": {
+   "label": "Defensive line",
+   "details": {
+    "DE": "Defensive end",
+    "DT": "Defensive tackle"
+   },
+   "slots": {
+    "DE_L": "DE",
+    "DE_R": "DE",
+    "DT_L": "DT",
+    "DT_R": "DT"
+   },
+   "base": 60,
+   "archetypes": [
+    {
+     "id": "speed_rusher",
+     "label": "Speed rusher (edge)",
+     "blurb": "Bends the edge with first-step quickness.",
+     "shape": {
+      "pass_rush": 12,
+      "run_defense": -6,
+      "block_shed": 0,
+      "strength": -4,
+      "speed": 10,
+      "tackling": -2,
+      "awareness": 0
+     },
+     "default_detail": "DE"
+    },
+    {
+     "id": "power_rusher",
+     "label": "Power rusher",
+     "blurb": "Bull-rushes tackles into the quarterback.",
+     "shape": {
+      "pass_rush": 8,
+      "run_defense": 0,
+      "block_shed": 4,
+      "strength": 10,
+      "speed": -6,
+      "tackling": 0,
+      "awareness": -2
+     },
+     "default_detail": "DE"
+    },
+    {
+     "id": "run_stuffer",
+     "label": "Run stuffer",
+     "blurb": "Holds the point and eats double teams.",
+     "shape": {
+      "pass_rush": -8,
+      "run_defense": 12,
+      "block_shed": 8,
+      "strength": 8,
+      "speed": -8,
+      "tackling": 2,
+      "awareness": 0
+     },
+     "default_detail": "DT"
+    },
+    {
+     "id": "interior_disruptor",
+     "label": "Interior disruptor",
+     "blurb": "A quick tackle who collapses the pocket.",
+     "shape": {
+      "pass_rush": 8,
+      "run_defense": 0,
+      "block_shed": 6,
+      "strength": 2,
+      "speed": 2,
+      "tackling": -2,
+      "awareness": -2
+     },
+     "default_detail": "DT"
+    }
+   ]
+  },
+  "LB": {
+   "label": "Linebacker",
+   "details": {
+    "MLB": "Middle linebacker",
+    "OLB": "Outside linebacker"
+   },
+   "slots": {
+    "LB_M": "MLB",
+    "LB_L": "OLB",
+    "LB_R": "OLB"
+   },
+   "base": 60,
+   "archetypes": [
+    {
+     "id": "run_stuffer",
+     "label": "Run stuffer",
+     "blurb": "Fills gaps and tackles.",
+     "shape": {
+      "pass_rush": -4,
+      "run_defense": 10,
+      "block_shed": 6,
+      "tackling": 8,
+      "zone_coverage": -6,
+      "man_coverage": -8,
+      "speed": -4,
+      "awareness": 2,
+      "strength": 6
+     }
+    },
+    {
+     "id": "coverage",
+     "label": "Coverage backer",
+     "blurb": "Runs with backs and tight ends.",
+     "shape": {
+      "pass_rush": -6,
+      "run_defense": -4,
+      "block_shed": -6,
+      "tackling": 0,
+      "zone_coverage": 10,
+      "man_coverage": 10,
+      "speed": 8,
+      "awareness": 4,
+      "strength": -6
+     }
+    },
+    {
+     "id": "blitzer",
+     "label": "Blitzer",
+     "blurb": "Pressures the quarterback.",
+     "shape": {
+      "pass_rush": 12,
+      "run_defense": 2,
+      "block_shed": 6,
+      "tackling": 2,
+      "zone_coverage": -8,
+      "man_coverage": -6,
+      "speed": 4,
+      "awareness": -2,
+      "strength": 4
+     }
+    },
+    {
+     "id": "balanced",
+     "label": "Balanced",
+     "blurb": "A three-down linebacker.",
+     "shape": {
+      "pass_rush": 0,
+      "run_defense": 2,
+      "block_shed": 2,
+      "tackling": 2,
+      "zone_coverage": 2,
+      "man_coverage": 2,
+      "speed": 2,
+      "awareness": 2,
+      "strength": 0
+     }
+    }
+   ]
+  },
+  "CB": {
+   "label": "Cornerback",
+   "details": {
+    "CB": "Cornerback"
+   },
+   "slots": {
+    "CB_L": "CB",
+    "CB_R": "CB",
+    "CB3": "CB",
+    "CB4": "CB"
+   },
+   "base": 60,
+   "archetypes": [
+    {
+     "id": "man_shutdown",
+     "label": "Man shutdown",
+     "blurb": "Mirrors receivers in man coverage.",
+     "shape": {
+      "man_coverage": 12,
+      "zone_coverage": -2,
+      "tackling": -8,
+      "speed": 8,
+      "ball_skills": -2,
+      "awareness": 0,
+      "run_defense": -6
+     }
+    },
+    {
+     "id": "zone_ball_hawk",
+     "label": "Zone / ball hawk",
+     "blurb": "Reads the quarterback and takes the ball away.",
+     "shape": {
+      "man_coverage": -2,
+      "zone_coverage": 10,
+      "tackling": -4,
+      "speed": 0,
+      "ball_skills": 12,
+      "awareness": 6,
+      "run_defense": -4
+     }
+    },
+    {
+     "id": "press_physical",
+     "label": "Press physical",
+     "blurb": "Jams receivers and tackles well.",
+     "shape": {
+      "man_coverage": 6,
+      "zone_coverage": 0,
+      "tackling": 8,
+      "speed": -6,
+      "ball_skills": -4,
+      "awareness": 0,
+      "run_defense": 8
+     }
+    }
+   ]
+  },
+  "S": {
+   "label": "Safety",
+   "details": {
+    "S": "Safety"
+   },
+   "slots": {
+    "S_F": "S",
+    "S_S": "S"
+   },
+   "base": 60,
+   "archetypes": [
+    {
+     "id": "free_safety",
+     "label": "Free safety (range)",
+     "blurb": "Patrols the deep middle.",
+     "shape": {
+      "man_coverage": -4,
+      "zone_coverage": 10,
+      "tackling": -4,
+      "speed": 6,
+      "ball_skills": 8,
+      "awareness": 6,
+      "run_defense": -8
+     }
+    },
+    {
+     "id": "box_safety",
+     "label": "Box safety (run support)",
+     "blurb": "Plays like a linebacker.",
+     "shape": {
+      "man_coverage": -8,
+      "zone_coverage": -2,
+      "tackling": 10,
+      "speed": -4,
+      "ball_skills": -4,
+      "awareness": 2,
+      "run_defense": 12
+     }
+    },
+    {
+     "id": "hybrid",
+     "label": "Hybrid",
+     "blurb": "Covers and supports the run.",
+     "shape": {
+      "man_coverage": 4,
+      "zone_coverage": 2,
+      "tackling": 4,
+      "speed": 0,
+      "ball_skills": 0,
+      "awareness": 2,
+      "run_defense": 0
+     }
+    }
+   ]
+  }
+ }
+}

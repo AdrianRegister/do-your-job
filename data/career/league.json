@@ -1,365 +1,479 @@
 {
-  "_note": "League structures for career mode. 'teams' lists every franchise (id, city, nickname); a preset picks the teams, how they are grouped, the roster limits, the schedule rule and the playoff bracket. Presets are copied into each save, so changing this file does not change an existing career. A team needs a roster in data/teams.json (or the career roster data) before it can play: League.missing_rosters() lists the ones that do not have one yet.",
-  "teams": {
-    "BUF": {
-      "city": "Buffalo",
-      "nickname": "Bills"
-    },
-    "MIA": {
-      "city": "Miami",
-      "nickname": "Dolphins"
-    },
-    "NE": {
-      "city": "New England",
-      "nickname": "Patriots"
-    },
-    "NYJ": {
-      "city": "New York",
-      "nickname": "Jets"
-    },
-    "BAL": {
-      "city": "Baltimore",
-      "nickname": "Ravens"
-    },
-    "CIN": {
-      "city": "Cincinnati",
-      "nickname": "Bengals"
-    },
-    "CLE": {
-      "city": "Cleveland",
-      "nickname": "Browns"
-    },
-    "PIT": {
-      "city": "Pittsburgh",
-      "nickname": "Steelers"
-    },
-    "HOU": {
-      "city": "Houston",
-      "nickname": "Texans"
-    },
-    "IND": {
-      "city": "Indianapolis",
-      "nickname": "Colts"
-    },
-    "JAX": {
-      "city": "Jacksonville",
-      "nickname": "Jaguars"
-    },
-    "TEN": {
-      "city": "Tennessee",
-      "nickname": "Titans"
-    },
-    "DEN": {
-      "city": "Denver",
-      "nickname": "Broncos"
-    },
-    "KC": {
-      "city": "Kansas City",
-      "nickname": "Chiefs"
-    },
-    "LV": {
-      "city": "Las Vegas",
-      "nickname": "Raiders"
-    },
-    "LAC": {
-      "city": "Los Angeles",
-      "nickname": "Chargers"
-    },
-    "DAL": {
-      "city": "Dallas",
-      "nickname": "Cowboys"
-    },
-    "NYG": {
-      "city": "New York",
-      "nickname": "Giants"
-    },
-    "PHI": {
-      "city": "Philadelphia",
-      "nickname": "Eagles"
-    },
-    "WAS": {
-      "city": "Washington",
-      "nickname": "Commanders"
-    },
-    "CHI": {
-      "city": "Chicago",
-      "nickname": "Bears"
-    },
-    "DET": {
-      "city": "Detroit",
-      "nickname": "Lions"
-    },
-    "GB": {
-      "city": "Green Bay",
-      "nickname": "Packers"
-    },
-    "MIN": {
-      "city": "Minnesota",
-      "nickname": "Vikings"
-    },
-    "ATL": {
-      "city": "Atlanta",
-      "nickname": "Falcons"
-    },
-    "CAR": {
-      "city": "Carolina",
-      "nickname": "Panthers"
-    },
-    "NO": {
-      "city": "New Orleans",
-      "nickname": "Saints"
-    },
-    "TB": {
-      "city": "Tampa Bay",
-      "nickname": "Buccaneers"
-    },
-    "ARI": {
-      "city": "Arizona",
-      "nickname": "Cardinals"
-    },
-    "LAR": {
-      "city": "Los Angeles",
-      "nickname": "Rams"
-    },
-    "SF": {
-      "city": "San Francisco",
-      "nickname": "49ers"
-    },
-    "SEA": {
-      "city": "Seattle",
-      "nickname": "Seahawks"
-    }
+ "_note": "League structures for career mode. 'teams' lists every franchise (id, city, nickname); a preset picks the teams, how they are grouped, the roster limits, the schedule rule and the playoff bracket. Presets are copied into each save, so changing this file does not change an existing career. A team needs a roster in data/teams.json (or the career roster data) before it can play: League.missing_rosters() lists the ones that do not have one yet.",
+ "teams": {
+  "BUF": {
+   "city": "Buffalo",
+   "nickname": "Bills"
   },
-  "presets": {
-    "mini": {
-      "label": "8-team mini-league (AFC North + NFC East)",
-      "conferences": [
-        {
-          "id": "AFC",
-          "label": "AFC",
-          "divisions": [
-            {
-              "id": "AFC North",
-              "teams": [
-                "BAL",
-                "CIN",
-                "PIT",
-                "CLE"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "NFC",
-          "label": "NFC",
-          "divisions": [
-            {
-              "id": "NFC East",
-              "teams": [
-                "PHI",
-                "DAL",
-                "NYG",
-                "WAS"
-              ]
-            }
-          ]
-        }
-      ],
-      "roster": {
-        "active": 53,
-        "practice_squad": 16
-      },
-      "schedule": {
-        "type": "double_round_robin",
-        "games": 14,
-        "bye_weeks": 1,
-        "weeks": 15,
-        "note": "every team plays every other team twice, home and away, plus one bye"
-      },
-      "playoffs": {
-        "per_conference": 2,
-        "overtime": true,
-        "rounds": [
-          {
-            "id": "conference_championship",
-            "label": "Conference Championship",
-            "host": "higher_seed",
-            "matchups": [
-              {
-                "conference": "AFC",
-                "home_seed": 1,
-                "away_seed": 2
-              },
-              {
-                "conference": "NFC",
-                "home_seed": 1,
-                "away_seed": 2
-              }
-            ]
-          },
-          {
-            "id": "super_bowl",
-            "label": "Super Bowl",
-            "host": "neutral",
-            "matchups": [
-              {
-                "home": "AFC champion",
-                "away": "NFC champion"
-              }
-            ]
-          }
-        ]
-      },
-      "draft": {
-        "rounds": 7
-      }
-    },
-    "full": {
-      "label": "32-team league",
-      "conferences": [
-        {
-          "id": "AFC",
-          "label": "AFC",
-          "divisions": [
-            {
-              "id": "AFC East",
-              "teams": [
-                "BUF",
-                "MIA",
-                "NE",
-                "NYJ"
-              ]
-            },
-            {
-              "id": "AFC North",
-              "teams": [
-                "BAL",
-                "CIN",
-                "CLE",
-                "PIT"
-              ]
-            },
-            {
-              "id": "AFC South",
-              "teams": [
-                "HOU",
-                "IND",
-                "JAX",
-                "TEN"
-              ]
-            },
-            {
-              "id": "AFC West",
-              "teams": [
-                "DEN",
-                "KC",
-                "LV",
-                "LAC"
-              ]
-            }
-          ]
-        },
-        {
-          "id": "NFC",
-          "label": "NFC",
-          "divisions": [
-            {
-              "id": "NFC East",
-              "teams": [
-                "DAL",
-                "NYG",
-                "PHI",
-                "WAS"
-              ]
-            },
-            {
-              "id": "NFC North",
-              "teams": [
-                "CHI",
-                "DET",
-                "GB",
-                "MIN"
-              ]
-            },
-            {
-              "id": "NFC South",
-              "teams": [
-                "ATL",
-                "CAR",
-                "NO",
-                "TB"
-              ]
-            },
-            {
-              "id": "NFC West",
-              "teams": [
-                "ARI",
-                "LAR",
-                "SF",
-                "SEA"
-              ]
-            }
-          ]
-        }
-      ],
-      "roster": {
-        "active": 53,
-        "practice_squad": 16
-      },
-      "schedule": {
-        "type": "nfl_formula",
-        "games": 17,
-        "bye_weeks": 1,
-        "weeks": 18,
-        "note": "division opponents twice, a rotating division of each conference, and the same-place finish games"
-      },
-      "playoffs": {
-        "per_conference": 7,
-        "overtime": true,
-        "rounds": [
-          {
-            "id": "wild_card",
-            "label": "Wild Card",
-            "host": "higher_seed",
-            "matchups": [
-              {
-                "home_seed": 2,
-                "away_seed": 7
-              },
-              {
-                "home_seed": 3,
-                "away_seed": 6
-              },
-              {
-                "home_seed": 4,
-                "away_seed": 5
-              }
-            ],
-            "bye_seeds": [
-              1
-            ]
-          },
-          {
-            "id": "divisional",
-            "label": "Divisional Round",
-            "host": "higher_seed",
-            "reseed": true
-          },
-          {
-            "id": "conference_championship",
-            "label": "Conference Championship",
-            "host": "higher_seed"
-          },
-          {
-            "id": "super_bowl",
-            "label": "Super Bowl",
-            "host": "neutral"
-          }
-        ]
-      },
-      "draft": {
-        "rounds": 7
-      }
-    }
+  "MIA": {
+   "city": "Miami",
+   "nickname": "Dolphins"
+  },
+  "NE": {
+   "city": "New England",
+   "nickname": "Patriots"
+  },
+  "NYJ": {
+   "city": "New York",
+   "nickname": "Jets"
+  },
+  "BAL": {
+   "city": "Baltimore",
+   "nickname": "Ravens"
+  },
+  "CIN": {
+   "city": "Cincinnati",
+   "nickname": "Bengals"
+  },
+  "CLE": {
+   "city": "Cleveland",
+   "nickname": "Browns"
+  },
+  "PIT": {
+   "city": "Pittsburgh",
+   "nickname": "Steelers"
+  },
+  "HOU": {
+   "city": "Houston",
+   "nickname": "Texans"
+  },
+  "IND": {
+   "city": "Indianapolis",
+   "nickname": "Colts"
+  },
+  "JAX": {
+   "city": "Jacksonville",
+   "nickname": "Jaguars"
+  },
+  "TEN": {
+   "city": "Tennessee",
+   "nickname": "Titans"
+  },
+  "DEN": {
+   "city": "Denver",
+   "nickname": "Broncos"
+  },
+  "KC": {
+   "city": "Kansas City",
+   "nickname": "Chiefs"
+  },
+  "LV": {
+   "city": "Las Vegas",
+   "nickname": "Raiders"
+  },
+  "LAC": {
+   "city": "Los Angeles",
+   "nickname": "Chargers"
+  },
+  "DAL": {
+   "city": "Dallas",
+   "nickname": "Cowboys"
+  },
+  "NYG": {
+   "city": "New York",
+   "nickname": "Giants"
+  },
+  "PHI": {
+   "city": "Philadelphia",
+   "nickname": "Eagles"
+  },
+  "WAS": {
+   "city": "Washington",
+   "nickname": "Commanders"
+  },
+  "CHI": {
+   "city": "Chicago",
+   "nickname": "Bears"
+  },
+  "DET": {
+   "city": "Detroit",
+   "nickname": "Lions"
+  },
+  "GB": {
+   "city": "Green Bay",
+   "nickname": "Packers"
+  },
+  "MIN": {
+   "city": "Minnesota",
+   "nickname": "Vikings"
+  },
+  "ATL": {
+   "city": "Atlanta",
+   "nickname": "Falcons"
+  },
+  "CAR": {
+   "city": "Carolina",
+   "nickname": "Panthers"
+  },
+  "NO": {
+   "city": "New Orleans",
+   "nickname": "Saints"
+  },
+  "TB": {
+   "city": "Tampa Bay",
+   "nickname": "Buccaneers"
+  },
+  "ARI": {
+   "city": "Arizona",
+   "nickname": "Cardinals"
+  },
+  "LAR": {
+   "city": "Los Angeles",
+   "nickname": "Rams"
+  },
+  "SF": {
+   "city": "San Francisco",
+   "nickname": "49ers"
+  },
+  "SEA": {
+   "city": "Seattle",
+   "nickname": "Seahawks"
   }
+ },
+ "presets": {
+  "mini": {
+   "label": "8-team mini-league (AFC North + NFC East)",
+   "conferences": [
+    {
+     "id": "AFC",
+     "label": "AFC",
+     "divisions": [
+      {
+       "id": "AFC North",
+       "teams": [
+        "BAL",
+        "CIN",
+        "PIT",
+        "CLE"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "NFC",
+     "label": "NFC",
+     "divisions": [
+      {
+       "id": "NFC East",
+       "teams": [
+        "PHI",
+        "DAL",
+        "NYG",
+        "WAS"
+       ]
+      }
+     ]
+    }
+   ],
+   "roster": {
+    "active": 53,
+    "practice_squad": 16
+   },
+   "schedule": {
+    "type": "double_round_robin",
+    "games": 14,
+    "bye_weeks": 1,
+    "weeks": 15,
+    "note": "every team plays every other team twice, home and away, plus one bye"
+   },
+   "playoffs": {
+    "per_conference": 2,
+    "overtime": true,
+    "rounds": [
+     {
+      "id": "conference_championship",
+      "label": "Conference Championship",
+      "host": "higher_seed",
+      "matchups": [
+       {
+        "conference": "AFC",
+        "home_seed": 1,
+        "away_seed": 2
+       },
+       {
+        "conference": "NFC",
+        "home_seed": 1,
+        "away_seed": 2
+       }
+      ]
+     },
+     {
+      "id": "super_bowl",
+      "label": "Super Bowl",
+      "host": "neutral",
+      "matchups": [
+       {
+        "home": "AFC champion",
+        "away": "NFC champion"
+       }
+      ]
+     }
+    ]
+   },
+   "draft": {
+    "rounds": 7
+   }
+  },
+  "full": {
+   "label": "32-team league",
+   "conferences": [
+    {
+     "id": "AFC",
+     "label": "AFC",
+     "divisions": [
+      {
+       "id": "AFC East",
+       "teams": [
+        "BUF",
+        "MIA",
+        "NE",
+        "NYJ"
+       ]
+      },
+      {
+       "id": "AFC North",
+       "teams": [
+        "BAL",
+        "CIN",
+        "CLE",
+        "PIT"
+       ]
+      },
+      {
+       "id": "AFC South",
+       "teams": [
+        "HOU",
+        "IND",
+        "JAX",
+        "TEN"
+       ]
+      },
+      {
+       "id": "AFC West",
+       "teams": [
+        "DEN",
+        "KC",
+        "LV",
+        "LAC"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "NFC",
+     "label": "NFC",
+     "divisions": [
+      {
+       "id": "NFC East",
+       "teams": [
+        "DAL",
+        "NYG",
+        "PHI",
+        "WAS"
+       ]
+      },
+      {
+       "id": "NFC North",
+       "teams": [
+        "CHI",
+        "DET",
+        "GB",
+        "MIN"
+       ]
+      },
+      {
+       "id": "NFC South",
+       "teams": [
+        "ATL",
+        "CAR",
+        "NO",
+        "TB"
+       ]
+      },
+      {
+       "id": "NFC West",
+       "teams": [
+        "ARI",
+        "LAR",
+        "SF",
+        "SEA"
+       ]
+      }
+     ]
+    }
+   ],
+   "roster": {
+    "active": 53,
+    "practice_squad": 16
+   },
+   "schedule": {
+    "type": "division_rotation",
+    "games": 17,
+    "bye_weeks": 1,
+    "weeks": 18,
+    "note": "17 games like the NFL: each division rival twice (6), every team of one other division in your conference once (4), every team of one division of the other conference once (4), one team of each of the two other divisions in your conference at the same place in the standings (2) and one team of another division of the other conference at the same place (1). The rotating divisions change from season to season. 17 rounds where every team plays, one of them split over two weeks, which gives every team one bye in 18 weeks."
+   },
+   "playoffs": {
+    "per_conference": 7,
+    "overtime": true,
+    "rounds": [
+     {
+      "id": "wild_card",
+      "label": "Wild Card",
+      "host": "higher_seed",
+      "bye_seeds": [
+       1
+      ]
+     },
+     {
+      "id": "divisional",
+      "label": "Divisional Round",
+      "host": "higher_seed",
+      "reseed": true
+     },
+     {
+      "id": "conference_championship",
+      "label": "Conference Championship",
+      "host": "higher_seed"
+     },
+     {
+      "id": "super_bowl",
+      "label": "Super Bowl",
+      "host": "neutral"
+     }
+    ]
+   },
+   "draft": {
+    "rounds": 7
+   }
+  },
+  "league16": {
+   "label": "16-team league (AFC North + AFC West, NFC East + NFC South)",
+   "conferences": [
+    {
+     "id": "AFC",
+     "label": "AFC",
+     "divisions": [
+      {
+       "id": "AFC North",
+       "teams": [
+        "BAL",
+        "CIN",
+        "PIT",
+        "CLE"
+       ]
+      },
+      {
+       "id": "AFC West",
+       "teams": [
+        "DEN",
+        "KC",
+        "LV",
+        "LAC"
+       ]
+      }
+     ]
+    },
+    {
+     "id": "NFC",
+     "label": "NFC",
+     "divisions": [
+      {
+       "id": "NFC East",
+       "teams": [
+        "PHI",
+        "DAL",
+        "NYG",
+        "WAS"
+       ]
+      },
+      {
+       "id": "NFC South",
+       "teams": [
+        "ATL",
+        "CAR",
+        "NO",
+        "TB"
+       ]
+      }
+     ]
+    }
+   ],
+   "roster": {
+    "active": 53,
+    "practice_squad": 16
+   },
+   "schedule": {
+    "type": "round_robin_skip",
+    "games": 14,
+    "bye_weeks": 1,
+    "weeks": 15,
+    "note": "every team plays every other team once, except one opponent from another division that it skips; that round is its bye"
+   },
+   "playoffs": {
+    "per_conference": 4,
+    "overtime": true,
+    "rounds": [
+     {
+      "id": "wild_card",
+      "label": "Wild Card",
+      "host": "higher_seed",
+      "matchups": [
+       {
+        "conference": "AFC",
+        "home_seed": 1,
+        "away_seed": 4
+       },
+       {
+        "conference": "AFC",
+        "home_seed": 2,
+        "away_seed": 3
+       },
+       {
+        "conference": "NFC",
+        "home_seed": 1,
+        "away_seed": 4
+       },
+       {
+        "conference": "NFC",
+        "home_seed": 2,
+        "away_seed": 3
+       }
+      ]
+     },
+     {
+      "id": "conference_championship",
+      "label": "Conference Championship",
+      "host": "higher_seed",
+      "matchups": [
+       {
+        "conference": "AFC",
+        "home": "higher",
+        "away": "lower"
+       },
+       {
+        "conference": "NFC",
+        "home": "higher",
+        "away": "lower"
+       }
+      ]
+     },
+     {
+      "id": "super_bowl",
+      "label": "Super Bowl",
+      "host": "neutral",
+      "matchups": [
+       {
+        "home": "AFC champion",
+        "away": "NFC champion"
+       }
+      ]
+     }
+    ]
+   },
+   "draft": {
+    "rounds": 7
+   }
+  }
+ }
 }
