@@ -189,6 +189,13 @@ static func prepare_user_game(st: CareerState, week: int, info_override: Diction
 	for p in user_team.all_players():
 		if (p as Player).uid == rec.id:
 			me = p
+	if me == null:
+		# a kicker or punter is not a field player: he is the team's specialist when he holds the job, else he is the backup who dresses no one
+		for sp in [user_team.kicker, user_team.punter, user_team.long_snapper]:
+			if sp != null and (sp as Player).uid == rec.id:
+				me = sp
+		if me == null:
+			me = rec.to_engine_player()
 	var slot: String = rec.slot if rec.slot != "" else CoachEval._home_slot(rec)
 	if kind == "practice_squad":
 		slot = CoachEval._home_slot(rec)
@@ -212,6 +219,12 @@ static func prepare_user_game(st: CareerState, week: int, info_override: Diction
 		snow = Weather.snow_game(String(info["home"]), 0, st.league.regular_season_weeks(), String(rounds[ridx]["id"]) if (ridx >= 0 and ridx < rounds.size()) else "", int(st.season["seed"]))
 	else:
 		snow = Weather.snow_game(String(info["home"]), week, st.league.regular_season_weeks(), "", int(st.season["seed"]))
+	var neutral: bool = false
+	if playoff:
+		var rounds2: Array = st.league.playoff_rounds()
+		var ridx2: int = week - 100
+		neutral = ridx2 >= 0 and ridx2 < rounds2.size() and String(rounds2[ridx2]["id"]) == "super_bowl"
+	gs.set_stadium("" if neutral else String(info["home"]), snow)
 	return {"snow": snow, "gs": gs, "role": role, "ledger": ledger, "kind": kind, "week": week, "info": info, "user_team": user_team, "opp_team": opp_team,
 			"readiness": readiness, "bonus": bonus}
 
@@ -248,6 +261,14 @@ static func finish_user_game(st: CareerState, setup: Dictionary) -> Dictionary:
 	var snaps: int = int(role.tally.get("snaps", 0))
 	var grade: float = role.grade() if snaps > 0 else 0.0
 	var graded: bool = grade > 0.0       # a role grade is -1 when he had no rep that counted
+	if not graded and not role.has_method("kicks"):
+		# a role player or backup whose only work is on the special teams (a returner, a gunner): graded on that
+		var duty: Dictionary = gs.st_lines.get(rec.id, {})
+		var dg: float = SpecialTeams.duty_grade(duty)
+		if dg > 0.0:
+			grade = dg
+			graded = true
+			snaps = roundi(float(duty.get("kr", 0.0)) + float(duty.get("pr", 0.0)) + float(duty.get("pr_fc", 0.0)) + float(duty.get("gun_reps", 0.0)))
 	if not graded:
 		grade = 0.0
 	var us: int = int(gs.score[gs.user_team.id])

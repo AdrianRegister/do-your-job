@@ -44,6 +44,8 @@ static func comply(st: CareerState) -> Array:
 
 
 static func _is_base_starter(r: TeamRoster, id: String) -> bool:
+	if r.specials.values().has(id) and DepthRules.SPECIALISTS.has(String(r.specials.find_key(id))):
+		return true         # the kicker, punter and long snapper are starters too (they are not in the depth chart's 22)
 	for slot in r.depth:
 		if r.depth[slot] == id and DepthRules.BASE_SLOTS.has(slot):
 			return true
@@ -166,6 +168,11 @@ static func sign_with(st: CareerState, rec: PlayerRecord, tid: String, offer: Di
 static func _keeps(st: CareerState, rec: PlayerRecord, r: TeamRoster, market: Dictionary, rng: RandomNumberGenerator) -> bool:
 	var p: float = Contracts.percentile(market, rec.position, Contracts.market_rating(rec))
 	var starter: bool = _is_base_starter(r, rec.id)
+	if DepthRules.SPECIALISTS.has(DepthRules.detail_of(rec)):
+		# a kicker, punter or snapper is kept far more often than his market price says (the league changes about one in five a year),
+		# and he does not age out at 32 like a back
+		var want_s: float = 0.6 + 0.3 * p + (0.15 if starter else 0.0) - (0.2 if rec.age >= 38 else 0.0)
+		return rng.randf() < clampf(want_s, 0.1, 0.96)
 	var want: float = 0.25 + 0.7 * p + (0.2 if starter else 0.0) - (0.15 if rec.age >= 32 else 0.0)
 	return rng.randf() < clampf(want, 0.05, 0.97)
 
@@ -181,7 +188,7 @@ static func age_contracts(st: CareerState) -> Dictionary:
 		var r: TeamRoster = st.rosters[tid]
 		for id in r.active_ids + r.practice_ids + r.ir_ids:
 			var rec: PlayerRecord = st.players[id]
-			if not Contracts.has_deal(rec):
+			if not Contracts.has_deal(rec) or expiring.has(id):
 				continue
 			rec.contract["years"] = int(rec.contract.get("years", 1)) - 1
 			if int(rec.contract["years"]) <= 0 and id != st.user_player_id:
@@ -211,12 +218,14 @@ static func offseason(st: CareerState) -> Array:
 	for id in ag["expiring"]:
 		var rec: PlayerRecord = st.players[id]
 		var tid: String = rec.team_id
+		if not st.rosters.has(tid):
+			continue          # (a record that says he is not on a team: nothing to re-sign)
 		var r: TeamRoster = st.rosters[tid]
 		var was_rookie: bool = String(rec.contract.get("level", "")) == "rookie"
 		if _keeps(st, rec, r, market, rng):
 			var deal: Dictionary = Contracts.market_deal(st, market, rec, tid, rng)
-			if Contracts.payroll_k(st, tid) - Contracts.cap_hit_k(rec) + int(deal["salary_k"]) <= cap:
-				rec.contract = deal
+			if Contracts.payroll_k(st, tid) - Contracts.cap_hit_k(rec) + int(deal["salary_k"]) <= cap or DepthRules.SPECIALISTS.has(DepthRules.detail_of(rec)):
+				rec.contract = deal          # (a kicker, punter or snapper costs so little that no team lets him walk over the cap; comply() trims elsewhere)
 				resigned += 1
 				continue
 		to_market.append(id)
@@ -236,6 +245,8 @@ static func offseason(st: CareerState) -> Array:
 	for id3 in to_market:
 		var fr: PlayerRecord = st.players[id3]
 		var from: String = fr.team_id
+		if not st.rosters.has(from):
+			continue          # (already on the market: a record that appears twice)
 		var r3: TeamRoster = st.rosters[from]
 		r3.active_ids.erase(id3)
 		r3.practice_ids.erase(id3)

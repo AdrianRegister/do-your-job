@@ -19,7 +19,12 @@
    "play_calling": 74,
    "adaptability": 72
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Tracy Smith",
+   "play_calling": 66,
+   "adaptability": 62
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -96,7 +101,7 @@
    ],
    "confidence": "existing",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "CAR-003",
    "ovr": 66
   },
@@ -200,7 +205,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "CAR-007",
    "ovr": 65
   },
@@ -590,7 +595,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "CAR-022",
    "ovr": 67
   },
@@ -1734,81 +1739,70 @@
    "ovr": 66
   },
   {
-   "name": "Feleipe Franks",
-   "number": 82,
-   "group": "TE",
-   "position": "TE",
+   "name": "Brady Barber",
+   "number": 2,
+   "group": "K",
+   "position": "K",
    "positions": [
-    "TE"
+    "K"
    ],
-   "age": 23,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    57,
-    62,
-    62,
-    50,
-    48,
-    55,
-    51
-   ],
-   "confidence": "estimated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "CAR-067",
-   "ovr": 55
-  },
-  {
-   "name": "Reggie Odom",
-   "number": 89,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 23,
+   "age": 26,
    "age_source": "generated",
-   "depth": 5,
+   "depth": 1,
    "stats": [
-    52,
-    55,
-    65,
-    44,
-    44,
-    55,
-    50
+    67,
+    70,
+    67
    ],
    "confidence": "generated",
    "injury_note": "",
-   "status": "practice_squad",
-   "id": "CAR-068",
-   "ovr": 52
+   "status": "active",
+   "id": "CAR-070",
+   "ovr": 68
   },
   {
-   "name": "Damon Tate",
-   "number": 88,
-   "group": "WR",
-   "position": "WR",
+   "name": "Mitchell Vance",
+   "number": 8,
+   "group": "P",
+   "position": "P",
    "positions": [
-    "WR"
+    "P"
    ],
-   "age": 22,
+   "age": 34,
    "age_source": "generated",
-   "depth": 5,
+   "depth": 1,
    "stats": [
-    59,
-    60,
-    57,
-    69,
-    58,
-    42
+    79,
+    72,
+    67
    ],
    "confidence": "generated",
    "injury_note": "",
-   "status": "practice_squad",
-   "id": "CAR-069",
-   "ovr": 58
+   "status": "active",
+   "id": "CAR-071",
+   "ovr": 73
+  },
+  {
+   "name": "Kevin Keller",
+   "number": 55,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 28,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    85,
+    85,
+    73
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CAR-072",
+   "ovr": 83
   }
  ]
 }

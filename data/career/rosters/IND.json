@@ -19,7 +19,12 @@
    "play_calling": 78,
    "adaptability": 76
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Brian Mason",
+   "play_calling": 66,
+   "adaptability": 64
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -122,7 +127,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "IND-004",
    "ovr": 68
   },
@@ -148,7 +153,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "IND-005",
    "ovr": 68
   },
@@ -590,7 +595,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "IND-022",
    "ovr": 67
   },
@@ -1449,32 +1454,6 @@
    "ovr": 61
   },
   {
-   "name": "Elijah Tate",
-   "number": 39,
-   "group": "DB",
-   "position": "S",
-   "positions": [
-    "S"
-   ],
-   "age": 23,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    51,
-    67,
-    60,
-    56,
-    56,
-    63,
-    52
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "IND-056",
-   "ovr": 58
-  },
-  {
    "name": "Caden Curry",
    "number": 95,
    "group": "DL",
@@ -1709,58 +1688,6 @@
    "ovr": 62
   },
   {
-   "name": "Pharaoh Brown",
-   "number": 83,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 24,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    54,
-    65,
-    63,
-    50,
-    51,
-    49,
-    53
-   ],
-   "confidence": "estimated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "IND-066",
-   "ovr": 55
-  },
-  {
-   "name": "Brandon Reeves",
-   "number": 87,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 22,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    48,
-    50,
-    61,
-    44,
-    42,
-    52,
-    40
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "IND-067",
-   "ovr": 48
-  },
-  {
    "name": "D.J. Montgomery",
    "number": 16,
    "group": "WR",
@@ -1809,6 +1736,72 @@
    "status": "practice_squad",
    "id": "IND-069",
    "ovr": 62
+  },
+  {
+   "name": "Brady Stewart",
+   "number": 5,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 26,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    81,
+    76,
+    72
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "IND-070",
+   "ovr": 78
+  },
+  {
+   "name": "Jonah Woods",
+   "number": 7,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 28,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    66,
+    60,
+    63
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "IND-071",
+   "ovr": 63
+  },
+  {
+   "name": "Anthony Black",
+   "number": 54,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 36,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    69,
+    65,
+    60
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "IND-072",
+   "ovr": 66
   }
  ]
 }

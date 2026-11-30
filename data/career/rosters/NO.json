@@ -19,7 +19,12 @@
    "play_calling": 68,
    "adaptability": 66
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Phil Galiano",
+   "play_calling": 62,
+   "adaptability": 60
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -175,7 +180,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "NO-006",
    "ovr": 65
   },
@@ -201,7 +206,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "NO-007",
    "ovr": 65
   },
@@ -618,7 +623,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "NO-023",
    "ovr": 67
   },
@@ -1708,83 +1713,6 @@
    "ovr": 64
   },
   {
-   "name": "Derek Vance",
-   "number": 39,
-   "group": "RB",
-   "position": "RB",
-   "positions": [
-    "RB"
-   ],
-   "age": 25,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    61,
-    58,
-    57,
-    67,
-    46,
-    47
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "NO-066",
-   "ovr": 56
-  },
-  {
-   "name": "Moliki Matavao",
-   "number": 87,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 23,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    56,
-    58,
-    65,
-    53,
-    46,
-    56,
-    52
-   ],
-   "confidence": "estimated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "NO-067",
-   "ovr": 55
-  },
-  {
-   "name": "Colin Tate",
-   "number": 85,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 22,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    46,
-    54,
-    53,
-    43,
-    48,
-    45,
-    49
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "NO-068",
-   "ovr": 48
-  },
-  {
    "name": "Jamal Lowe",
    "number": 83,
    "group": "WR",
@@ -1808,6 +1736,72 @@
    "status": "practice_squad",
    "id": "NO-069",
    "ovr": 57
+  },
+  {
+   "name": "Darius Campbell",
+   "number": 11,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 24,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    72,
+    75,
+    74
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "NO-070",
+   "ovr": 74
+  },
+  {
+   "name": "Tim Murphy",
+   "number": 19,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 31,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    65,
+    68,
+    69
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "NO-071",
+   "ovr": 67
+  },
+  {
+   "name": "Travis Hines",
+   "number": 41,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 27,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    74,
+    70,
+    67
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "NO-072",
+   "ovr": 71
   }
  ]
 }

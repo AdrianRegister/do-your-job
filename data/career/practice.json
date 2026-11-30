@@ -323,6 +323,57 @@
      "run_defense"
     ]
    }
+  ],
+  "K": [
+   {
+    "id": "leg_strength",
+    "label": "Leg strength and kickoffs",
+    "stats": [
+     "kick_power",
+     "kickoff"
+    ]
+   },
+   {
+    "id": "accuracy_reps",
+    "label": "Accuracy reps",
+    "stats": [
+     "kick_accuracy"
+    ]
+   }
+  ],
+  "P": [
+   {
+    "id": "leg_and_hang",
+    "label": "Leg and hang time",
+    "stats": [
+     "punt_power",
+     "hang_time"
+    ]
+   },
+   {
+    "id": "placement",
+    "label": "Placement",
+    "stats": [
+     "punt_accuracy"
+    ]
+   }
+  ],
+  "LS": [
+   {
+    "id": "snap_work",
+    "label": "Snap reps",
+    "stats": [
+     "snap_accuracy",
+     "snap_speed"
+    ]
+   },
+   {
+    "id": "blocking",
+    "label": "Blocking",
+    "stats": [
+     "blocking"
+    ]
+   }
   ]
  },
  "blocks_per_week": 3,

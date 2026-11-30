@@ -218,7 +218,9 @@ static func _recover(st: CareerState, rec: PlayerRecord) -> void:
 	rec.injury = {}
 	if was_ir:
 		var roster: TeamRoster = st.rosters.get(rec.team_id)
-		if roster != null:
+		# (only a man who is still on his team's injured reserve comes back off it: one whose deal ran out while he was hurt, and who another
+		# team signed, is already on that team's squad and must not be put on it a second time)
+		if roster != null and roster.ir_ids.has(rec.id):
 			roster.ir_ids.erase(rec.id)
 			if origin == "practice_squad":
 				rec.status = "practice_squad"
@@ -353,10 +355,13 @@ static func trim_roster(st: CareerState, r: TeamRoster) -> void:
 		while ids.size() > int(pass_ids[1]):
 			var worst: PlayerRecord = null
 			var worst_v: float = 1e9
+			var counts: Dictionary = healthy_counts(st.players, r) if String(pass_ids[2]) == "active" else {}
 			for id in ids:
 				if id == st.user_player_id:
 					continue
 				var rec: PlayerRecord = st.players[id]
+				if not counts.is_empty() and available(rec) and int(counts.get(cut_group_of(rec), 0)) <= int(DepthRules.MIN_ACTIVE.get(cut_group_of(rec), 0)):
+					continue          # the only kicker, punter or snapper (or the last man a position needs) is never the one cut
 				var v: float = TeamRoster.keep_value(rec) + (0.0 if available(rec) else -30.0)
 				if v < worst_v:
 					worst_v = v
@@ -383,7 +388,7 @@ static func _thinnest_group(st: CareerState, r: TeamRoster) -> String:
 		var rec: PlayerRecord = st.players[id]
 		var g: String = cut_group_of(rec)
 		counts[g] = int(counts.get(g, 0)) + 1
-	var want: Dictionary = {"QB": 4, "RB": 5, "FB": 1, "WR": 8, "TE": 5, "OL": 12, "DL": 12, "LB": 8, "CB": 8, "S": 6}
+	var want: Dictionary = {"QB": 4, "RB": 5, "FB": 1, "WR": 8, "TE": 5, "OL": 12, "DL": 12, "LB": 8, "CB": 8, "S": 6, "K": 1, "P": 1, "LS": 1}
 	var best: String = "WR"
 	var best_gap: int = -99
 	for g in want:
@@ -439,7 +444,7 @@ static func _sign_free_agent(st: CareerState, r: TeamRoster, group: String) -> P
 ## A replacement-level player created when the free-agent pool has nobody at the position.
 static func _street_free_agent(st: CareerState, group: String) -> PlayerRecord:
 	var pos_detail: Dictionary = {"QB": ["QB", "QB"], "RB": ["RB", "RB"], "FB": ["FB", "FB"], "WR": ["WR", "WR"], "TE": ["TE", "TE"], "OL": ["OL", "G"], "DL": ["DL", "DE"],
-			"LB": ["LB", "OLB"], "CB": ["CB", "CB"], "S": ["S", "S"]}
+			"LB": ["LB", "OLB"], "CB": ["CB", "CB"], "S": ["S", "S"], "K": ["K", "K"], "P": ["P", "P"], "LS": ["LS", "LS"]}
 	var pd: Array = pos_detail.get(group, ["WR", "WR"])
 	var rng: RandomNumberGenerator = st.rng()
 	var used: Dictionary = {}

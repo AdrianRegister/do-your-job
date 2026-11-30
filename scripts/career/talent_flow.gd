@@ -5,9 +5,11 @@ extends RefCounted
 ## replaces it with the real draft but keeps the same class generator, so the league's average level stays steady.
 
 ## Roster targets by finer position (69 = 53 active + 16 practice squad).
-const TARGETS: Dictionary = {"QB": 4, "RB": 5, "FB": 1, "WR": 8, "TE": 5, "T": 4, "G": 5, "C": 3, "DE": 5, "DT": 7, "MLB": 4, "OLB": 4, "CB": 8, "S": 6}
+const TARGETS: Dictionary = {"QB": 4, "RB": 5, "FB": 1, "WR": 7, "TE": 5, "T": 4, "G": 5, "C": 3, "DE": 5, "DT": 6, "MLB": 4, "OLB": 4, "CB": 7, "S": 6, "K": 1, "P": 1, "LS": 1}
 const POSITION_OF: Dictionary = {"QB": "QB", "RB": "RB", "FB": "FB", "WR": "WR", "TE": "TE", "T": "OL", "G": "OL", "C": "OL", "DE": "DL", "DT": "DL",
-		"MLB": "LB", "OLB": "LB", "CB": "CB", "S": "S"}
+		"MLB": "LB", "OLB": "LB", "CB": "CB", "S": "S", "K": "K", "P": "P", "LS": "LS"}
+## How much less a team wants a specialist with an early pick (added to the AI's pick score of a prospect at that position).
+const DRAFT_ADJUST: Dictionary = {"K": -24.0, "P": -26.0, "LS": -38.0}
 
 
 ## Makes sure every real player of the starting rosters has potential (they have none in the data files).
@@ -44,7 +46,7 @@ static func ref_overalls(book: Dictionary, rosters: Dictionary) -> Dictionary:
 ## One full offseason for the whole league. Returns a report {retired, released, rookies, avg_age, class}.
 ## `id_seq` is a one-element array used as a shared counter for new player ids.
 static func offseason(book: Dictionary, rosters: Dictionary, year: int, rng: RandomNumberGenerator, id_seq: Array,
-		protected_ids: Array = [], user_id: String = "", draft_slots: Array = [], scout_noise: Dictionary = {}) -> Dictionary:
+		protected_ids: Array = [], user_id: String = "", draft_slots: Array = [], scout_noise: Dictionary = {}, prospect_id: String = "") -> Dictionary:
 	var refs: Dictionary = ref_overalls(book, rosters)
 	var retired: int = 0
 	var released: int = 0
@@ -110,7 +112,18 @@ static func offseason(book: Dictionary, rosters: Dictionary, year: int, rng: Ran
 			book[rec2.id] = rec2
 			pool[d2].append(rec2)
 			class_size += 1
-		(pool[d2] as Array).sort_custom(func(a, b): return _value(a) > _value(b))
+	# the user's new player (a prospect of this draft) is one of the class: his combine moves his stock like any other prospect's
+	var bonus: Dictionary = {}
+	if prospect_id != "" and book.has(prospect_id):
+		var pr: PlayerRecord = book[prospect_id]
+		var pd: String = DepthRules.detail_of(pr)
+		if not pool.has(pd):
+			pool[pd] = []
+		(pool[pd] as Array).append(pr)
+		class_size += 1
+		bonus[prospect_id] = float(Combine.data()["stock"]["combine"]) * (float(pr.combine.get("grade", 50.0)) - 50.0) * 0.5
+	for d5 in pool:
+		(pool[d5] as Array).sort_custom(func(a, b): return _value(a) + float(bonus.get(a.id, 0.0)) > _value(b) + float(bonus.get(b.id, 0.0)))
 	var rookies: int = 0
 	# the draft: every pick (224) is made by whoever owns it, in order; a team takes the best prospect, leaning toward its needs
 	for slot in draft_slots:
@@ -123,7 +136,7 @@ static func offseason(book: Dictionary, rosters: Dictionary, year: int, rng: Ran
 			if (pool[dpos] as Array).is_empty():
 				continue
 			var cand: PlayerRecord = (pool[dpos] as Array)[0]
-			var sc: float = _value(cand) + (5.0 if nd0.has(dpos) else 0.0) + 1.0 * float(nd0.get(dpos, 0)) + rng.randfn(0.0, noise_sd)
+			var sc: float = _value(cand) + float(bonus.get(cand.id, 0.0)) + (5.0 if nd0.has(dpos) else 0.0) + 1.0 * float(nd0.get(dpos, 0)) + rng.randfn(0.0, noise_sd) + float(DRAFT_ADJUST.get(dpos, 0.0))
 			if sc > best_sc:
 				best_sc = sc
 				best_pos = String(dpos)
@@ -219,7 +232,8 @@ static func _sign(book: Dictionary, r: TeamRoster, rec: PlayerRecord, rng: Rando
 	var used: Dictionary = {}
 	for id in r.active_ids + r.practice_ids:
 		used[(book[id] as PlayerRecord).number] = true
-	rec.number = PlayerFactory.free_number(rec.position, used, rng)
+	if rec.number <= 0 or used.has(rec.number):
+		rec.number = PlayerFactory.free_number(rec.position, used, rng)      # (the user's new player keeps the number he chose when it is free)
 	rec.team_id = r.team_id
 	rec.status = "practice_squad"
 	rec.squad_tier = "backup"

@@ -419,6 +419,108 @@
     4.2,
     0.13
    ]
+  },
+  "K": {
+   "height": [
+    71,
+    1.5
+   ],
+   "weight": [
+    196,
+    10
+   ],
+   "forty": [
+    4.85,
+    0.15
+   ],
+   "bench": [
+    14,
+    4
+   ],
+   "vertical": [
+    31,
+    3.0
+   ],
+   "broad": [
+    112,
+    6
+   ],
+   "cone": [
+    7.1,
+    0.2
+   ],
+   "shuttle": [
+    4.3,
+    0.13
+   ]
+  },
+  "P": {
+   "height": [
+    74,
+    1.5
+   ],
+   "weight": [
+    205,
+    10
+   ],
+   "forty": [
+    4.9,
+    0.15
+   ],
+   "bench": [
+    16,
+    4
+   ],
+   "vertical": [
+    30,
+    3.0
+   ],
+   "broad": [
+    110,
+    6
+   ],
+   "cone": [
+    7.2,
+    0.2
+   ],
+   "shuttle": [
+    4.4,
+    0.13
+   ]
+  },
+  "LS": {
+   "height": [
+    74,
+    1.5
+   ],
+   "weight": [
+    245,
+    10
+   ],
+   "forty": [
+    5.0,
+    0.15
+   ],
+   "bench": [
+    22,
+    4
+   ],
+   "vertical": [
+    28,
+    3.0
+   ],
+   "broad": [
+    102,
+    6
+   ],
+   "cone": [
+    7.4,
+    0.2
+   ],
+   "shuttle": [
+    4.5,
+    0.13
+   ]
   }
  },
  "table_of": {
@@ -437,7 +539,10 @@
   "OLB": "LB",
   "LB": "LB",
   "CB": "CB",
-  "S": "S"
+  "S": "S",
+  "K": "K",
+  "P": "P",
+  "LS": "LS"
  },
  "traits": {
   "OL": {
@@ -635,6 +740,66 @@
     "zone_coverage",
     "ball_skills"
    ]
+  },
+  "K": {
+   "speed": [
+    "kickoff"
+   ],
+   "strength": [
+    "kick_power"
+   ],
+   "explosive": [
+    "kick_power",
+    "kickoff"
+   ],
+   "agility": [
+    "kick_accuracy"
+   ],
+   "technique": [
+    "kick_accuracy",
+    "kick_power",
+    "kickoff"
+   ]
+  },
+  "P": {
+   "speed": [
+    "hang_time"
+   ],
+   "strength": [
+    "punt_power"
+   ],
+   "explosive": [
+    "punt_power",
+    "hang_time"
+   ],
+   "agility": [
+    "punt_accuracy"
+   ],
+   "technique": [
+    "punt_accuracy",
+    "punt_power",
+    "hang_time"
+   ]
+  },
+  "LS": {
+   "speed": [
+    "snap_speed"
+   ],
+   "strength": [
+    "blocking"
+   ],
+   "explosive": [
+    "snap_speed",
+    "blocking"
+   ],
+   "agility": [
+    "snap_accuracy"
+   ],
+   "technique": [
+    "snap_accuracy",
+    "snap_speed",
+    "blocking"
+   ]
   }
  },
  "position_drill_names": {
@@ -646,7 +811,10 @@
   "FB": "Lead-block drill",
   "DL": "Bag drill and mirror",
   "LB": "Bag drill and coverage",
-  "DB": "Backpedal and W-drill"
+  "DB": "Backpedal and W-drill",
+  "K": "Kicking session",
+  "P": "Punting session",
+  "LS": "Snapping session"
  },
  "skip_penalty": 4.0,
  "pro_day_keep_best": true,
@@ -664,7 +832,10 @@
   "S": -1,
   "LB": -1,
   "RB": -2,
-  "FB": -4
+  "FB": -4,
+  "K": -9,
+  "P": -9,
+  "LS": -12
  },
  "stock": {
   "overall": 0.55,

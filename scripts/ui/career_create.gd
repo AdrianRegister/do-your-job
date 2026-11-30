@@ -47,6 +47,7 @@ var _slots: Array = []
 var _archs: Array = []
 var created_state: CareerState
 var created_save: Dictionary = {}
+var extend_state: CareerState         # set: a NEW player for a career that ended (same world, same save); else a whole new career
 
 
 func _ready() -> void:
@@ -340,6 +341,9 @@ func _on_random_college() -> void:
 
 
 func _on_create() -> void:
+	if extend_state != null:
+		_on_create_next()
+		return
 	var req: Dictionary = request()
 	var seed: int = int(Time.get_ticks_usec()) % 2000000000 + 1
 	var st: CareerState = CareerState.new_career("full", seed, "%s's career" % String(req["name"]).strip_edges())
@@ -357,6 +361,17 @@ func _on_create() -> void:
 	_show_done(rec)
 
 
+## The next player of a career that ended: he joins the world as a prospect of the next draft.
+func _on_create_next() -> void:
+	var made: Dictionary = CareerNext.add_player(extend_state, request())
+	if not bool(made["ok"]):
+		error_label.text = String(made["error"])
+		return
+	created_state = extend_state
+	created_save = CareerSave.save(extend_state, CareerSave.main_slot())
+	_show_done(made["record"])
+
+
 func _show_done(rec: PlayerRecord) -> void:
 	form_root.visible = false
 	var center := CenterContainer.new()
@@ -371,9 +386,9 @@ func _show_done(rec: PlayerRecord) -> void:
 	box.add_child(_label("Overall %d    Maximum potential %s" % [roundi(CareerProgression.overall(rec)), String(rec.potential["letter"])], 20, GOLD))
 	var saved: bool = bool(created_save.get("ok", false))
 	box.add_child(_label("Career saved." if saved else "Could not save: %s" % String(created_save.get("error", "")), 14, Color(0.43, 0.87, 0.48) if saved else Color(1.0, 0.42, 0.42)))
-	box.add_child(_label("Next: the combine, then the draft.", 13, MUTED))
+	box.add_child(_label(("Next: the league plays on. You enter the %d draft at the start of the next season." % int(rec.draft.get("season", 0))) if extend_state != null else "Next: the combine, then the draft.", 13, MUTED))
 	var go_btn := Button.new()
-	go_btn.text = "Go to the combine"
+	go_btn.text = "Go to the league" if extend_state != null else "Go to the combine"
 	go_btn.custom_minimum_size = Vector2(0, 44)
 	go_btn.pressed.connect(func() -> void: created.emit(created_state))
 	box.add_child(go_btn)

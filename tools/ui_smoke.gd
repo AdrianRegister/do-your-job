@@ -48,6 +48,12 @@ func _process(_delta: float) -> bool:
 				forced_end = true
 				main.game.quarter = 4
 				main.game.clock = 1
+			if main.phase == "presnap" and main.cur_m == null and main.ctx.kind != "scrimmage" and main.role.involved(main.ctx) and main.decision_box.visible:
+				# a human kicker or punter: pick at random from the kick menu
+				for kgrp in main.role.choice_groups(main.ctx, null):
+					var kopts: Array = kgrp["options"]
+					main.call("_on_kick_choice", String(kgrp["id"]), String(kopts[randi() % kopts.size()]["key"]))
+				decisions += 1
 			if main.phase == "presnap" and main.cur_m != null and main.decision_box.visible:
 				# exercise the new choices: a random technique and (for a center) a random protection call
 				for grp in main.role.choice_groups(main.ctx, main.cur_m):

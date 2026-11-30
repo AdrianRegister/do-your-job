@@ -19,7 +19,12 @@
    "play_calling": 66,
    "adaptability": 64
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Heath Farwell",
+   "play_calling": 68,
+   "adaptability": 66
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -280,7 +285,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "JAX-010",
    "ovr": 65
   },
@@ -462,7 +467,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "JAX-017",
    "ovr": 66
   },
@@ -644,7 +649,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "JAX-024",
    "ovr": 66
   },
@@ -1533,34 +1538,6 @@
    "ovr": 64
   },
   {
-   "name": "Trevor Lowe",
-   "number": 46,
-   "group": "LB",
-   "position": "MLB",
-   "positions": [
-    "MLB"
-   ],
-   "age": 23,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    40,
-    57,
-    46,
-    60,
-    59,
-    58,
-    61,
-    62,
-    47
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "JAX-059",
-   "ovr": 54
-  },
-  {
    "name": "Jared Bartlett",
    "number": 50,
    "group": "LB",
@@ -1743,58 +1720,6 @@
    "ovr": 61
   },
   {
-   "name": "Tanner Koziol",
-   "number": 89,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 28,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    52,
-    51,
-    66,
-    50,
-    55,
-    57,
-    54
-   ],
-   "confidence": "estimated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "JAX-067",
-   "ovr": 55
-  },
-  {
-   "name": "Xavier Dawson",
-   "number": 82,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 22,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    55,
-    56,
-    65,
-    42,
-    40,
-    43,
-    48
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "JAX-068",
-   "ovr": 50
-  },
-  {
    "name": "Colin Quarles",
    "number": 85,
    "group": "WR",
@@ -1818,6 +1743,72 @@
    "status": "practice_squad",
    "id": "JAX-069",
    "ovr": 57
+  },
+  {
+   "name": "Dalton Barnes",
+   "number": 7,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    92,
+    82,
+    94
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "JAX-070",
+   "ovr": 68
+  },
+  {
+   "name": "Cameron Peters",
+   "number": 6,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 32,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    81,
+    83,
+    76
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "JAX-071",
+   "ovr": 80
+  },
+  {
+   "name": "Brett Ingram",
+   "number": 59,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 29,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    63,
+    66,
+    66
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "JAX-072",
+   "ovr": 64
   }
  ]
 }

@@ -142,7 +142,7 @@ static func build(ctx: PlayContext, res: PlayResult, role: PlayerRole = null) ->
 		a["ball"] = [[0.0, Vector2(0.0, 0.0)], [0.12, Vector2(-13.0, 0.0)], [0.3, Vector2(-13.0, 0.0)],
 				[0.9, Vector2(kick_x, 0.0)]]
 		_say(a, 0.15, "Snap to the punter", C_NEUTRAL)
-		_say(a, 0.85, "Punt: %d yards" % res.yards, C_NEUTRAL)
+		_say(a, 0.85, ("FAKE: %s" % ("first down!" if res.outcome.ends_with("good") else "stopped short")) if res.outcome.begins_with("fake") else "Punt: %d yards" % res.yards, C_NEUTRAL)
 		return a
 	if ctx.kind == "kneel" or ctx.kind == "spike":
 		a["duration"] = 2.0
@@ -204,7 +204,22 @@ static func build(ctx: PlayContext, res: PlayResult, role: PlayerRole = null) ->
 		var good: bool = res.outcome == "field_goal_good"
 		a["ball"] = [[0.0, Vector2(-6.0, 0.0)], [0.3, Vector2(-6.0, 0.0)], [0.9, Vector2(goal_x, 0.0 if good else 3.5)]]
 		_say(a, 0.15, "Snap and hold", C_NEUTRAL)
-		_say(a, 0.85, "The kick is GOOD!" if good else "The kick is NO GOOD", C_GOOD if good else C_BAD)
+		_say(a, 0.85, ("FAKE: %s" % ("first down!" if res.outcome.ends_with("good") else "stopped short")) if res.outcome.begins_with("fake") else ("The kick is GOOD!" if good else "The kick is NO GOOD"), C_GOOD if good else C_BAD)
+		return a
+	if ctx.kind == "xp":
+		a["duration"] = 2.2
+		var xgood: bool = res.outcome == "xp_good"
+		a["ball"] = [[0.0, Vector2(-6.0, 0.0)], [0.3, Vector2(-6.0, 0.0)], [0.9, Vector2(float(100 - ctx.ball_on) + 10.0, 0.0 if xgood else 3.5)]]
+		_say(a, 0.15, "Snap and hold", C_NEUTRAL)
+		_say(a, 0.85, "The extra point is good" if xgood else "The extra point is NO GOOD", C_GOOD if xgood else C_BAD)
+		return a
+	if ctx.kind == "kickoff":
+		a["duration"] = 2.4
+		var flight: float = float(res.special.get("flight", 60))
+		a["ball"] = [[0.0, Vector2(0.0, 0.0)], [0.3, Vector2(0.0, 0.0)], [0.95, Vector2(flight, 0.0)]]
+		_say(a, 0.15, "The kickoff", C_NEUTRAL)
+		_say(a, 0.9, {"touchback": "Touchback", "out": "Out of bounds", "short": "Short of the landing zone", "td": "Returned for a touchdown",
+				"onside_won": "Onside kick: recovered!", "onside_lost": "Onside kick: lost"}.get(String(res.special.get("kind", "")), "Returned"), C_NEUTRAL)
 		return a
 	_init_tracks(a)
 	if res.outcome == "penalty":

@@ -19,7 +19,12 @@
    "play_calling": 74,
    "adaptability": 72
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Brant Boyer",
+   "play_calling": 70,
+   "adaptability": 66
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -383,7 +388,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "Q",
-   "status": "active",
+   "status": "practice_squad",
    "id": "SF-014",
    "ovr": 67
   },
@@ -409,7 +414,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "SF-015",
    "ovr": 67
   },
@@ -539,7 +544,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "SF-020",
    "ovr": 67
   },
@@ -1605,34 +1610,6 @@
    "ovr": 65
   },
   {
-   "name": "Devin Grant",
-   "number": 55,
-   "group": "LB",
-   "position": "MLB",
-   "positions": [
-    "MLB"
-   ],
-   "age": 24,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    45,
-    59,
-    62,
-    59,
-    61,
-    56,
-    59,
-    68,
-    47
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "SF-062",
-   "ovr": 57
-  },
-  {
    "name": "Nick Zakelj",
    "number": 66,
    "group": "OL",
@@ -1657,32 +1634,6 @@
    "status": "practice_squad",
    "id": "SF-063",
    "ovr": 64
-  },
-  {
-   "name": "Brandon Nash",
-   "number": 67,
-   "group": "OL",
-   "position": "G",
-   "positions": [
-    "G"
-   ],
-   "age": 24,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    61,
-    64,
-    59,
-    66,
-    70,
-    36,
-    60
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "SF-064",
-   "ovr": 59
   },
   {
    "name": "Colton McKivitz",
@@ -1762,32 +1713,6 @@
    "ovr": 64
   },
   {
-   "name": "Jake Tonges",
-   "number": 85,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 26,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    60,
-    60,
-    66,
-    46,
-    45,
-    57,
-    50
-   ],
-   "confidence": "estimated",
-   "injury_note": "IR",
-   "status": "practice_squad",
-   "id": "SF-068",
-   "ovr": 55
-  },
-  {
    "name": "Christian Kirk",
    "number": 18,
    "group": "WR",
@@ -1811,6 +1736,72 @@
    "status": "practice_squad",
    "id": "SF-069",
    "ovr": 66
+  },
+  {
+   "name": "Brent Brown",
+   "number": 4,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 27,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    63,
+    66,
+    66
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SF-070",
+   "ovr": 65
+  },
+  {
+   "name": "Leo Hall",
+   "number": 6,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    69,
+    75,
+    74
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SF-071",
+   "ovr": 72
+  },
+  {
+   "name": "Abdul Wiggins",
+   "number": 57,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 27,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    71,
+    73,
+    70
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SF-072",
+   "ovr": 71
   }
  ]
 }

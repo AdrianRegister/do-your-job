@@ -4,7 +4,7 @@ extends RefCounted
 ## prospects of the AI draft classes. Both start from an archetype's stat template (data/career/archetypes.json).
 
 const NUMBER_RANGES: Dictionary = {"QB": [1, 19], "RB": [20, 39], "FB": [40, 49], "WR": [80, 89], "TE": [80, 89], "OL": [60, 79],
-		"DL": [90, 99], "LB": [40, 59], "CB": [20, 39], "S": [20, 39]}
+		"DL": [90, 99], "LB": [40, 59], "CB": [20, 39], "S": [20, 39], "K": [1, 19], "P": [1, 19], "LS": [40, 59]}
 
 static var _arch: Dictionary = {}
 static var _names: Dictionary = {}
@@ -113,7 +113,7 @@ static func shift_to_overall(stats: Dictionary, detail: String, target: float) -
 static func validate_creation(req: Dictionary) -> String:
 	var position: String = String(req.get("position", ""))
 	if not PlayerRecord.PLAYABLE.has(position):
-		return "Choose one of the eight playable positions."
+		return "Choose one of the playable positions."
 	if detail_for_slot(position, String(req.get("slot", ""))) == "":
 		return "That slot does not exist for this position."
 	if archetype(position, String(req.get("archetype", ""))).is_empty():

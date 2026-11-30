@@ -4,6 +4,9 @@ extends RefCounted
 ## builder that turns the depth chart into an engine `Team`. The records themselves live in CareerState.players; a roster holds
 ## their ids so a player's record is the one source of truth.
 
+## The league's usual special teams depth (st_unit raw) and its spread: measured over the 32 rosters (tools/st_unit_measure.gd).
+const ST_DEPTH_MEAN: float = 70.4
+const ST_DEPTH_SD: float = 1.6
 const DATA_DIR: String = "res://data/career/rosters"
 
 var team_id: String = ""
@@ -20,6 +23,7 @@ var depth: Dictionary = {}            # engine slot -> player id (the 27 starter
 var benched: Array = []               # ids the coaches keep out of the starting slots (a backup or role player, even if he rates higher)
 var rank_hint: Dictionary = {}        # id -> where the coaches put him in the bench order of his position (0 = first man off the bench)
 var pinned: Dictionary = {}           # slot -> player id the coaches have decided to start (honoured by auto_depth)
+var specials: Dictionary = {}         # special teams job (K, P, LS, KR, PR) -> player id: the specialists and the two returners (see auto_specials)
 
 
 # --------------------------------------------------------------------- loading
@@ -75,7 +79,7 @@ static func _record_from_row(row: Dictionary, tid: String, schema: Dictionary) -
 
 func to_dict() -> Dictionary:
 	return {"team_id": team_id, "city": city, "nickname": nickname, "color": color_hex, "alt": alt_hex, "coordinators": coordinators.duplicate(true),
-			"style": style, "active": active_ids.duplicate(), "practice": practice_ids.duplicate(), "ir": ir_ids.duplicate(), "depth": depth.duplicate(), "pinned": pinned.duplicate(), "benched": benched.duplicate(), "rank_hint": rank_hint.duplicate()}
+			"style": style, "active": active_ids.duplicate(), "practice": practice_ids.duplicate(), "ir": ir_ids.duplicate(), "depth": depth.duplicate(), "pinned": pinned.duplicate(), "benched": benched.duplicate(), "rank_hint": rank_hint.duplicate(), "specials": specials.duplicate()}
 
 
 static func from_dict(d: Dictionary) -> TeamRoster:
@@ -86,6 +90,11 @@ static func from_dict(d: Dictionary) -> TeamRoster:
 	r.color_hex = String(d.get("color", "#FFFFFF"))
 	r.alt_hex = String(d.get("alt", "#F2F2F2"))
 	r.coordinators = CareerJson.ints(d.get("coordinators", {}))
+	if not (r.coordinators.get("st", {}) as Dictionary).has("name"):
+		# a save from before the special teams coordinators: he comes with the team (from the shipped data)
+		var shipped: Dictionary = DataLoader.load_json("%s/%s.json" % [DATA_DIR, r.team_id]).get("coordinators", {})
+		if shipped.has("st"):
+			r.coordinators["st"] = (shipped["st"] as Dictionary).duplicate(true)
 	r.style = String(d.get("style", ""))
 	for id in d.get("active", []):
 		r.active_ids.append(String(id))
@@ -101,6 +110,8 @@ static func from_dict(d: Dictionary) -> TeamRoster:
 		r.benched.append(String(b))
 	for h in d.get("rank_hint", {}):
 		r.rank_hint[String(h)] = int(d["rank_hint"][h])
+	for sp in d.get("specials", {}):
+		r.specials[String(sp)] = String(d["specials"][sp])
 	return r
 
 
@@ -195,7 +206,7 @@ func auto_depth(book: Dictionary) -> void:
 		if fb_best == null:
 			# nobody of a close position: any healthy-first non-quarterback (a roster this thin should not happen; the weekly top-up prevents it)
 			for rec4 in last_resort:
-				if taken.has(rec4.id) or rec4.engine_group() == "QB":
+				if taken.has(rec4.id) or rec4.engine_group() == "QB" or DepthRules.SPECIALISTS.has(rec4.engine_group()):
 					continue
 				var v4: float = DepthRules.overall_at(rec4.stats, kind3) - 25.0
 				if v4 > fb_v:
@@ -214,6 +225,122 @@ func auto_depth(book: Dictionary) -> void:
 	for id in practice_ids:
 		(book[id] as PlayerRecord).slot = ""
 		(book[id] as PlayerRecord).squad_tier = "practice_squad"
+	auto_specials(book)
+
+
+## The special teams: the best healthy kicker, punter and long snapper of the active roster, and the two returners (the best returner among
+## the backs, receivers and defensive backs; a starter never, unless nobody else is healthy).
+func auto_specials(book: Dictionary) -> void:
+	specials = {}
+	for job in DepthRules.SPECIALISTS:
+		var best: PlayerRecord = null
+		var best_v: float = -1e9
+		for rec in records(book, "active"):
+			if DepthRules.detail_of(rec) != job or not InjuryCare.available(rec):
+				continue
+			var v: float = CareerProgression.overall(rec)
+			if v > best_v:
+				best_v = v
+				best = rec
+		if best != null:
+			specials[job] = best.id
+			best.slot = job
+			best.squad_tier = "starter"
+	# the returners come from the role players and backups: a starter returns kicks only when nobody else can (a wave of injuries)
+	var cands: Array = []
+	for rec2 in records(book, "active"):
+		if DepthRules.RETURN_GROUPS.has(rec2.engine_group()) and InjuryCare.available(rec2) and not is_starter(rec2):
+			cands.append(rec2)
+	if cands.is_empty():
+		for rec3 in records(book, "active"):
+			if DepthRules.RETURN_GROUPS.has(rec3.engine_group()) and InjuryCare.available(rec3):
+				cands.append(rec3)
+	for job2 in ["KR", "PR"]:
+		var rbest: PlayerRecord = null
+		var rbest_v: float = -1e9
+		for rec4 in cands:
+			var rv: float = DepthRules.return_rating(rec4.stats)
+			if rv > rbest_v:
+				rbest_v = rv
+				rbest = rec4
+		if rbest != null:
+			specials[job2] = rbest.id
+	# the gunners: the two best role players or backups at receiver and defensive back (a starter only when there are no others)
+	var gcands: Array = []
+	for rec5 in records(book, "active"):
+		if (rec5.engine_group() == "WR" or rec5.engine_group() == "DB") and InjuryCare.available(rec5) and not is_starter(rec5):
+			gcands.append(rec5)
+	if gcands.size() < 2:
+		for rec6 in records(book, "active"):
+			if (rec6.engine_group() == "WR" or rec6.engine_group() == "DB") and InjuryCare.available(rec6) and not gcands.has(rec6):
+				gcands.append(rec6)
+	gcands.sort_custom(func(a, b): return gunner_rating(a) > gunner_rating(b))
+	for gi in mini(2, gcands.size()):
+		specials["G%d" % (gi + 1)] = (gcands[gi] as PlayerRecord).id
+
+
+## A key starter: he holds one of the 22 spots of the depth chart (the kickers and the snapper are specialists, not these).
+func is_starter(rec: PlayerRecord) -> bool:
+	return depth.values().has(rec.id)
+
+
+## How good a coverage man a receiver or defensive back is: speed first, then the ability to get off a jam and tackle.
+static func gunner_rating(rec: PlayerRecord) -> float:
+	var second: float = float(rec.stats.get("blocking", 55.0)) if rec.engine_group() == "WR" else (0.5 * float(rec.stats.get("man_coverage", 55.0)) + 0.5 * float(rec.stats.get("tackling", 55.0)))
+	return 0.6 * float(rec.stats.get("speed", 55.0)) + 0.4 * second
+
+
+## What a role player or backup is worth on a special teams unit (coverage, return blocking, protection): speed, contact and strength.
+static func st_aptitude(rec: PlayerRecord) -> float:
+	var st: Dictionary = rec.stats
+	var contact: float
+	match rec.engine_group():
+		"LB", "DL", "DB":
+			contact = float(st.get("tackling", 55.0))
+		"OL":
+			contact = float(st.get("run_block", 55.0))
+		"WR":
+			contact = float(st.get("blocking", 55.0))
+		"TE", "FB":
+			contact = float(st.get("run_block", 55.0))
+		_:
+			contact = float(st.get("pass_block", 55.0))
+	return 0.4 * float(st.get("speed", 55.0)) + 0.4 * contact + 0.2 * float(st.get("strength", st.get("power", 55.0)))
+
+
+## The coverage, return and protection unit (about ten men besides the specialists and the gunners): the best role players and backups
+## by position, mostly linemen and linebackers; a starter only fills a spot nobody else can (and counts for less).
+## Returns {ids: [...], raw: mean aptitude}.
+const ST_QUOTA: Dictionary = {"OL": 2, "DL": 2, "LB": 3, "TE": 1, "DB": 2, "RB": 1}
+
+
+func st_unit(book: Dictionary) -> Dictionary:
+	var ids: Array = []
+	var total: float = 0.0
+	var taken: Dictionary = {}
+	for sid in specials.values():
+		taken[String(sid)] = true
+	for g in ST_QUOTA:
+		var pool: Array = []
+		for rec in records(book, "active"):
+			if rec.engine_group() == g and InjuryCare.available(rec) and not taken.has(rec.id):
+				var v: float = st_aptitude(rec)
+				pool.append([v - (1000.0 if is_starter(rec) else 0.0), rec.id, v])      # (a starter only when no role player or backup is left for the spot)
+		pool.sort_custom(func(a, b): return float(a[0]) > float(b[0]))
+		for i in mini(int(ST_QUOTA[g]), pool.size()):
+			ids.append(String(pool[i][1]))
+			taken[String(pool[i][1])] = true
+			total += float(pool[i][2])
+	for gk in ["G1", "G2"]:
+		if specials.has(gk) and book.has(String(specials[gk])):
+			total += gunner_rating(book[String(specials[gk])])
+			ids.append(String(specials[gk]))
+	return {"ids": ids, "raw": total / float(maxi(ids.size(), 1))}
+
+
+## How much better (+1) or worse (-1) than the league's usual special teams depth this roster is.
+func st_depth_edge(book: Dictionary) -> float:
+	return clampf((float(st_unit(book)["raw"]) - ST_DEPTH_MEAN) / ST_DEPTH_SD, -1.0, 1.0)
 
 
 ## Problems with the depth chart (empty list = fine).
@@ -269,6 +396,10 @@ func build_engine_team(book: Dictionary) -> Team:
 	t.dc_name = String(dc.get("name", "Defensive Coordinator"))
 	t.dc_calling = float(dc.get("play_calling", 70))
 	t.dc_adapt = float(dc.get("adaptability", 70))
+	var stc: Dictionary = coordinators.get("st", {})
+	t.st_name = String(stc.get("name", "Special Teams Coordinator"))
+	t.st_calling = float(stc.get("play_calling", 70))
+	t.st_adapt = float(stc.get("adaptability", 70))
 	var used: Dictionary = {}
 	for chk in DepthRules.FILL_ORDER:
 		if not depth.has(chk):
@@ -286,6 +417,33 @@ func build_engine_team(book: Dictionary) -> Team:
 				t.off_slots.append(p.slot)
 			else:
 				t.def_slots.append(p.slot)
+	var stale: bool = specials.is_empty() or not specials.has("G1")      # (a save from before the gunners)
+	for sj in specials:
+		if not active_ids.has(String(specials[sj])) or not InjuryCare.available(book[String(specials[sj])]):
+			stale = true      # a specialist was released, traded or hurt since the chart was made
+	if stale:
+		auto_specials(book)
+	for job in specials:
+		var sid: String = String(specials[job])
+		var sp: Player = (book[sid] as PlayerRecord).to_engine_player()
+		sp.slot = ""
+		match String(job):
+			"K":
+				t.kicker = sp
+				used[sid] = true
+			"P":
+				t.punter = sp
+				used[sid] = true
+			"LS":
+				t.long_snapper = sp
+				used[sid] = true
+			"KR":
+				t.kick_returner = sp
+			"PR":
+				t.punt_returner = sp
+			"G1", "G2":
+				t.gunners.append(sp)
+	t.st_depth = st_depth_edge(book)
 	for id in active_ids:
 		if not used.has(id) and InjuryCare.available(book[id]):
 			var bp: Player = (book[id] as PlayerRecord).to_engine_player()

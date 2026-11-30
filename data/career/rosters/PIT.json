@@ -19,7 +19,12 @@
    "play_calling": 76,
    "adaptability": 74
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Danny Crossman",
+   "play_calling": 74,
+   "adaptability": 72
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -174,7 +179,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "O",
-   "status": "active",
+   "status": "practice_squad",
    "id": "PIT-006",
    "ovr": 65
   },
@@ -564,7 +569,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "PIT-021",
    "ovr": 67
   },
@@ -1384,7 +1389,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "PIT-053",
    "ovr": 66
   },
@@ -1545,34 +1550,6 @@
    "ovr": 60
   },
   {
-   "name": "Isaiah Ellis",
-   "number": 44,
-   "group": "LB",
-   "position": "MLB",
-   "positions": [
-    "MLB"
-   ],
-   "age": 23,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    44,
-    59,
-    51,
-    60,
-    59,
-    57,
-    55,
-    64,
-    42
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "PIT-060",
-   "ovr": 55
-  },
-  {
    "name": "Spencer Anderson",
    "number": 67,
    "group": "OL",
@@ -1652,32 +1629,6 @@
    "ovr": 61
   },
   {
-   "name": "Quincy Vance",
-   "number": 77,
-   "group": "OL",
-   "position": "G",
-   "positions": [
-    "G"
-   ],
-   "age": 23,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    58,
-    62,
-    55,
-    62,
-    69,
-    35,
-    51
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "PIT-064",
-   "ovr": 56
-  },
-  {
    "name": "Devin Dawson",
    "number": 16,
    "group": "QB",
@@ -1751,32 +1702,6 @@
    "ovr": 61
   },
   {
-   "name": "Jamal Bishop",
-   "number": 89,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 24,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    49,
-    54,
-    56,
-    46,
-    43,
-    50,
-    46
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "PIT-068",
-   "ovr": 49
-  },
-  {
    "name": "Trevor Mercer",
    "number": 86,
    "group": "WR",
@@ -1800,6 +1725,72 @@
    "status": "practice_squad",
    "id": "PIT-069",
    "ovr": 60
+  },
+  {
+   "name": "Kelvin Holland",
+   "number": 3,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    66,
+    74,
+    69
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "PIT-070",
+   "ovr": 70
+  },
+  {
+   "name": "Hunter Blair",
+   "number": 14,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 32,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    81,
+    78,
+    75
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "PIT-071",
+   "ovr": 78
+  },
+  {
+   "name": "Landon Kane",
+   "number": 41,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 30,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    76,
+    77,
+    76
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "PIT-072",
+   "ovr": 76
   }
  ]
 }

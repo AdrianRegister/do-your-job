@@ -19,7 +19,12 @@
    "play_calling": 62,
    "adaptability": 60
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Joe DeCamillis",
+   "play_calling": 78,
+   "adaptability": 76
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -174,7 +179,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "LV-006",
    "ovr": 65
   },
@@ -200,7 +205,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "LV-007",
    "ovr": 65
   },
@@ -754,7 +759,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "LV-028",
    "ovr": 64
   },
@@ -1529,62 +1534,6 @@
    "ovr": 60
   },
   {
-   "name": "Tyrese Reeves",
-   "number": 58,
-   "group": "LB",
-   "position": "MLB",
-   "positions": [
-    "MLB"
-   ],
-   "age": 23,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    46,
-    65,
-    51,
-    61,
-    59,
-    51,
-    55,
-    66,
-    53
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "LV-059",
-   "ovr": 56
-  },
-  {
-   "name": "Corey Crane",
-   "number": 56,
-   "group": "LB",
-   "position": "MLB",
-   "positions": [
-    "MLB"
-   ],
-   "age": 22,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    39,
-    62,
-    48,
-    69,
-    55,
-    55,
-    59,
-    70,
-    49
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "LV-060",
-   "ovr": 56
-  },
-  {
    "name": "Brennan Jackson",
    "number": 46,
    "group": "LB",
@@ -1765,32 +1714,6 @@
    "ovr": 56
   },
   {
-   "name": "Shawn Odom",
-   "number": 89,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 25,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    51,
-    52,
-    56,
-    43,
-    47,
-    53,
-    49
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "LV-068",
-   "ovr": 50
-  },
-  {
    "name": "Jordan Sutton",
    "number": 86,
    "group": "WR",
@@ -1814,6 +1737,72 @@
    "status": "practice_squad",
    "id": "LV-069",
    "ovr": 62
+  },
+  {
+   "name": "Noah Caldwell",
+   "number": 7,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 35,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    71,
+    65,
+    61
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "LV-070",
+   "ovr": 67
+  },
+  {
+   "name": "Josh Hamilton",
+   "number": 10,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 27,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    71,
+    70,
+    69
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "LV-071",
+   "ovr": 70
+  },
+  {
+   "name": "Aaron Rowe",
+   "number": 53,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 31,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    62,
+    60,
+    60
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "LV-072",
+   "ovr": 61
   }
  ]
 }

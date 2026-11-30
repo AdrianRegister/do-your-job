@@ -19,6 +19,9 @@ static func capital(round_no: int, pick_in_round: int) -> float:
 
 ## The weakest starter at a finer position on a team's depth chart (60 when the team has none).
 static func weakest_starter(roster: TeamRoster, book: Dictionary, detail: String) -> float:
+	if DepthRules.SPECIALISTS.has(detail):        # a kicker, punter or long snapper: the man the team has now
+		var sid: String = String(roster.specials.get(detail, ""))
+		return CareerProgression.overall(book[sid]) if sid != "" and book.has(sid) else 60.0
 	var lowest: float = 999.0
 	for pass_base in [true, false]:
 		for slot in roster.depth:

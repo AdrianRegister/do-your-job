@@ -14,7 +14,11 @@ const GREEN := Color(0.43, 0.87, 0.48)
 const KEY_LABELS: Array = [["pass_att", "ATT"], ["pass_cmp", "CMP"], ["pass_yds", "PASS YDS"], ["pass_td", "PASS TD"], ["ints", "INT"],
 	["rush_att", "CAR"], ["rush_yds", "RUSH YDS"], ["rush_td", "RUSH TD"], ["tgt", "TGT"], ["rec", "REC"], ["rec_yds", "REC YDS"], ["rec_td", "REC TD"], ["drops", "DROP"],
 	["tackles", "TKL"], ["tfl", "TFL"], ["sacks", "SACK"], ["pd", "PD"], ["def_ints", "INT"], ["ff", "FF"], ["fr", "FR"], ["pressures", "PRESS"],
-	["cov_tgt", "COV TGT"], ["cov_rec", "COV REC"], ["cov_yds", "COV YDS"], ["pressures_allowed", "PRESS ALLOWED"]]
+	["cov_tgt", "COV TGT"], ["cov_rec", "COV REC"], ["cov_yds", "COV YDS"], ["pressures_allowed", "PRESS ALLOWED"],
+	["fgm", "FGM"], ["fga", "FGA"], ["fgm_50", "50+ M"], ["fga_50", "50+ A"], ["xpm", "XPM"], ["xpa", "XPA"], ["ko", "KO"], ["ko_tb", "KO TB"],
+	["punts", "PUNTS"], ["punt_yds", "PUNT YDS"], ["punt_net", "NET YDS"], ["punt_in20", "IN 20"], ["punt_tb", "PUNT TB"], ["punt_blocked", "BLK"],
+	["kr", "KR"], ["kr_yds", "KR YDS"], ["kr_td", "KR TD"], ["pr", "PR"], ["pr_yds", "PR YDS"], ["pr_fc", "FC"], ["fumbles", "FUM"],
+	["gun_reps", "GUN REPS"], ["gun_wins", "GUN WINS"], ["downs", "DOWNED"], ["st_tackles", "ST TKL"]]
 
 var state: CareerState
 var player_id: String = ""

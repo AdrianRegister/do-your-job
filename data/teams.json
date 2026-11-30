@@ -76,6 +76,21 @@
    "power",
    "hands",
    "speed"
+  ],
+  "K": [
+   "kick_power",
+   "kick_accuracy",
+   "kickoff"
+  ],
+  "P": [
+   "punt_power",
+   "punt_accuracy",
+   "hang_time"
+  ],
+  "LS": [
+   "snap_accuracy",
+   "snap_speed",
+   "blocking"
   ]
  },
  "teams": [

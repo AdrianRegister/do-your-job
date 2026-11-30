@@ -50,7 +50,7 @@ func _initialize() -> void:
 	ok(over.size() == ros.active_ids.size(), "the overview lists the whole roster (%d)" % over.size())
 	var ps: Array = StatsBoard.rows(st, "overview", {"ids": ros.practice_ids.duplicate()})
 	ok(ps.size() == ros.practice_ids.size() and ps.size() > 0, "the practice squad is listed (%d)" % ps.size())
-	var found: Array = StatsBoard.rows(st, "overview", {"ids": ros.active_ids.duplicate(), "search": st.user_player().name.substr(0, 4)})
+	var found: Array = StatsBoard.rows(st, "overview", {"ids": ros.active_ids + ros.practice_ids, "search": st.user_player().name.substr(0, 4)})
 	ok(found.size() >= 1, "the name search works on the roster")
 	var only_ol: Array = StatsBoard.rows(st, "overview", {"ids": ros.active_ids.duplicate(), "positions": ["OL"]})
 	ok(only_ol.size() > 4 and only_ol.size() < over.size(), "the position filter works (%d OL)" % only_ol.size())

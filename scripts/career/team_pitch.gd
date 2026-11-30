@@ -78,6 +78,7 @@ static func build(st: CareerState, tid: String, user: PlayerRecord, offer: Dicti
 		"gm": String(gm.get("name", "?")), "gm_since": int(gm.get("since", 0)), "mode": String(phil["label"]), "mode_text": String(phil["text"]), "trend": trend,
 		"hc": String(co.get("head_coach", "?")), "oc": String((co.get("oc", {}) as Dictionary).get("name", "?")), "oc_rating": int((co.get("oc", {}) as Dictionary).get("play_calling", 0)),
 		"dc": String((co.get("dc", {}) as Dictionary).get("name", "?")), "dc_rating": int((co.get("dc", {}) as Dictionary).get("play_calling", 0)),
+		"st": String((co.get("st", {}) as Dictionary).get("name", "?")), "st_rating": int((co.get("st", {}) as Dictionary).get("play_calling", 0)),
 		"style": String(r.style), "cap_space": Contracts.cap_k(year) - payroll_after, "avg_age": (age_sum / float(maxi(age_n, 1))),
 		"stars": stars, "position": det, "my_rank": rank, "peers_n": peers.size() + 1, "ahead": ahead,
 	}

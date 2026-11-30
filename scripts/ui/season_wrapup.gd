@@ -80,7 +80,7 @@ func _row_of(y: int) -> Dictionary:
 func _name(id: Variant, with_team: bool = true) -> String:
 	var p: PlayerRecord = state.players.get(String(id))
 	if p == null:
-		return "?"
+		return String(state.person(String(id))["name"])      # (long retired and wiped from memory: the history still names him)
 	var team: String = ""
 	if with_team:
 		var tid: String = p.team_id
@@ -145,7 +145,7 @@ func _overview(row: Dictionary) -> String:
 		if not winners.has(key):
 			t += "%s: [color=%s]not awarded this season (the award did not exist yet, or nobody qualified)[/color]\n" % [pair[1], MUTED]
 			continue
-		t += "[b]%s:[/b] %s, %s\n" % [pair[1], _name(winners[key]), state.players[String(winners[key])].position]
+		t += "[b]%s:[/b] %s, %s\n" % [pair[1], _name(winners[key]), String(state.person(String(winners[key]))["position"])]
 		var others: Array = []
 		var list: Array = cands.get(key, [])
 		for i in range(1, mini(list.size(), 4)):

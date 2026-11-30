@@ -19,7 +19,12 @@
    "play_calling": 88,
    "adaptability": 86
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Dave Toub",
+   "play_calling": 94,
+   "adaptability": 92
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -538,7 +543,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "Q",
-   "status": "active",
+   "status": "practice_squad",
    "id": "KC-020",
    "ovr": 67
   },
@@ -564,7 +569,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "KC-021",
    "ovr": 67
   },
@@ -1386,7 +1391,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "KC-053",
    "ovr": 66
   },
@@ -1726,81 +1731,70 @@
    "ovr": 61
   },
   {
-   "name": "Jared Wiley",
-   "number": 80,
-   "group": "TE",
-   "position": "TE",
+   "name": "Lorenzo Wilson",
+   "number": 5,
+   "group": "K",
+   "position": "K",
    "positions": [
-    "TE"
-   ],
-   "age": 27,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    51,
-    56,
-    59,
-    55,
-    46,
-    59,
-    58
-   ],
-   "confidence": "estimated",
-   "injury_note": "IR",
-   "status": "practice_squad",
-   "id": "KC-067",
-   "ovr": 55
-  },
-  {
-   "name": "Shawn Dawson",
-   "number": 86,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
+    "K"
    ],
    "age": 25,
    "age_source": "generated",
-   "depth": 5,
+   "depth": 1,
    "stats": [
-    45,
-    57,
-    57,
-    37,
-    40,
-    49,
-    52
+    82,
+    92,
+    84
    ],
    "confidence": "generated",
    "injury_note": "",
-   "status": "practice_squad",
-   "id": "KC-068",
-   "ovr": 48
+   "status": "active",
+   "id": "KC-070",
+   "ovr": 81
   },
   {
-   "name": "Corey Ellis",
-   "number": 82,
-   "group": "WR",
-   "position": "WR",
+   "name": "Brian Clayton",
+   "number": 4,
+   "group": "P",
+   "position": "P",
    "positions": [
-    "WR"
+    "P"
    ],
-   "age": 24,
+   "age": 29,
    "age_source": "generated",
-   "depth": 5,
+   "depth": 1,
    "stats": [
-    61,
-    53,
-    56,
-    65,
-    59,
-    40
+    72,
+    75,
+    75
    ],
    "confidence": "generated",
    "injury_note": "",
-   "status": "practice_squad",
-   "id": "KC-069",
-   "ovr": 56
+   "status": "active",
+   "id": "KC-071",
+   "ovr": 74
+  },
+  {
+   "name": "Dexter Mack",
+   "number": 43,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 34,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    74,
+    69,
+    67
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "KC-072",
+   "ovr": 71
   }
  ]
 }

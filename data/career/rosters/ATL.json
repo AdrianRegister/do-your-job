@@ -19,7 +19,12 @@
    "play_calling": 66,
    "adaptability": 64
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Craig Aukerman",
+   "play_calling": 62,
+   "adaptability": 58
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -200,7 +205,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "ATL-007",
    "ovr": 65
   },
@@ -226,7 +231,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "ATL-008",
    "ovr": 65
   },
@@ -884,7 +889,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "ATL-033",
    "ovr": 67
   },
@@ -1414,32 +1419,6 @@
    "ovr": 64
   },
   {
-   "name": "Isaiah Mercer",
-   "number": 28,
-   "group": "DB",
-   "position": "S",
-   "positions": [
-    "S"
-   ],
-   "age": 23,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    48,
-    56,
-    52,
-    58,
-    61,
-    56,
-    56
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "ATL-055",
-   "ovr": 55
-  },
-  {
    "name": "Shawn Ellis",
    "number": 93,
    "group": "DL",
@@ -1736,58 +1715,6 @@
    "ovr": 64
   },
   {
-   "name": "Nick Muse",
-   "number": 86,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 26,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    55,
-    60,
-    61,
-    53,
-    52,
-    53,
-    51
-   ],
-   "confidence": "estimated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "ATL-067",
-   "ovr": 55
-  },
-  {
-   "name": "Isaiah Vance",
-   "number": 87,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 24,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    52,
-    49,
-    57,
-    42,
-    43,
-    51,
-    42
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "ATL-068",
-   "ovr": 48
-  },
-  {
    "name": "Quincy Odom",
    "number": 83,
    "group": "WR",
@@ -1811,6 +1738,72 @@
    "status": "practice_squad",
    "id": "ATL-069",
    "ovr": 61
+  },
+  {
+   "name": "Jeremy Henderson",
+   "number": 19,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 34,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    65,
+    68,
+    64
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "ATL-070",
+   "ovr": 66
+  },
+  {
+   "name": "Calvin Marsh",
+   "number": 8,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 36,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    62,
+    63,
+    65
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "ATL-071",
+   "ovr": 63
+  },
+  {
+   "name": "Marcus Ramsey",
+   "number": 53,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 33,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    72,
+    71,
+    67
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "ATL-072",
+   "ovr": 71
   }
  ]
 }

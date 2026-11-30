@@ -19,7 +19,12 @@
    "play_calling": 64,
    "adaptability": 62
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Byron Storer",
+   "play_calling": 60,
+   "adaptability": 56
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -408,7 +413,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "CLE-015",
    "ovr": 67
   },
@@ -434,7 +439,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "CLE-016",
    "ovr": 67
   },
@@ -670,7 +675,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "CLE-025",
    "ovr": 67
   },
@@ -1631,32 +1636,6 @@
    "ovr": 64
   },
   {
-   "name": "Jamal Knox",
-   "number": 75,
-   "group": "OL",
-   "position": "G",
-   "positions": [
-    "G"
-   ],
-   "age": 23,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    61,
-    66,
-    59,
-    62,
-    57,
-    38,
-    52
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "CLE-063",
-   "ovr": 56
-  },
-  {
    "name": "Shawn Hayes",
    "number": 66,
    "group": "OL",
@@ -1731,57 +1710,6 @@
    "ovr": 64
   },
   {
-   "name": "Colin Brooks",
-   "number": 33,
-   "group": "RB",
-   "position": "RB",
-   "positions": [
-    "RB"
-   ],
-   "age": 25,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    61,
-    59,
-    67,
-    72,
-    44,
-    35
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "CLE-067",
-   "ovr": 56
-  },
-  {
-   "name": "Shawn Vance",
-   "number": 80,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 24,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    50,
-    54,
-    62,
-    48,
-    47,
-    54,
-    47
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "CLE-068",
-   "ovr": 52
-  },
-  {
    "name": "Darnell Carter",
    "number": 86,
    "group": "WR",
@@ -1805,6 +1733,72 @@
    "status": "practice_squad",
    "id": "CLE-069",
    "ovr": 58
+  },
+  {
+   "name": "Lorenzo Farmer",
+   "number": 4,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 36,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    76,
+    79,
+    78
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-070",
+   "ovr": 78
+  },
+  {
+   "name": "Trevor Vance",
+   "number": 8,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 32,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    65,
+    69,
+    64
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-071",
+   "ovr": 66
+  },
+  {
+   "name": "Rhett Collins",
+   "number": 50,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 24,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    66,
+    67,
+    65
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CLE-072",
+   "ovr": 66
   }
  ]
 }

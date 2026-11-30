@@ -232,6 +232,8 @@ func _refresh() -> void:
 				it.set_text_alignment(i2, HORIZONTAL_ALIGNMENT_RIGHT)
 			if i2 == sort_col:
 				it.set_custom_bg_color(i2, SORT_BG)
+		if state.all_user_ids().has(String(r.get("id", ""))):
+			it.set_text(1, it.get_text(1) + "  (yours)")      # one of the players the user made
 		if bool(r.get("elected", false)) or tab == "inducted":
 			it.set_custom_color(1, GOLD)
 		if bool(r.get("elected", false)):

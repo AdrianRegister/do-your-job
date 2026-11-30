@@ -19,7 +19,12 @@
    "play_calling": 68,
    "adaptability": 66
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Ryan Ficken",
+   "play_calling": 74,
+   "adaptability": 72
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -174,7 +179,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "LAC-006",
    "ovr": 65
   },
@@ -330,7 +335,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "LAC-012",
    "ovr": 65
   },
@@ -756,7 +761,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "LAC-028",
    "ovr": 64
   },
@@ -1657,32 +1662,6 @@
    "ovr": 62
   },
   {
-   "name": "Devin Grant",
-   "number": 72,
-   "group": "OL",
-   "position": "G",
-   "positions": [
-    "G"
-   ],
-   "age": 23,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    60,
-    57,
-    64,
-    55,
-    67,
-    37,
-    58
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "LAC-064",
-   "ovr": 57
-  },
-  {
    "name": "Isaiah World",
    "number": 63,
    "group": "OL",
@@ -1757,55 +1736,70 @@
    "ovr": 59
   },
   {
-   "name": "Cole Nash",
-   "number": 84,
-   "group": "TE",
-   "position": "TE",
+   "name": "Owen Clark",
+   "number": 3,
+   "group": "K",
+   "position": "K",
    "positions": [
-    "TE"
+    "K"
    ],
-   "age": 22,
+   "age": 24,
    "age_source": "generated",
-   "depth": 5,
+   "depth": 1,
    "stats": [
-    54,
-    54,
-    65,
-    51,
-    43,
-    57,
-    52
+    73,
+    72,
+    72
    ],
    "confidence": "generated",
    "injury_note": "",
-   "status": "practice_squad",
-   "id": "LAC-068",
-   "ovr": 54
+   "status": "active",
+   "id": "LAC-070",
+   "ovr": 72
   },
   {
-   "name": "Jordan Knox",
-   "number": 89,
-   "group": "WR",
-   "position": "WR",
+   "name": "Chase Lowe",
+   "number": 6,
+   "group": "P",
+   "position": "P",
    "positions": [
-    "WR"
+    "P"
    ],
    "age": 25,
    "age_source": "generated",
-   "depth": 5,
+   "depth": 1,
    "stats": [
-    57,
-    58,
-    66,
-    65,
-    60,
-    37
+    61,
+    72,
+    68
    ],
    "confidence": "generated",
    "injury_note": "",
-   "status": "practice_squad",
-   "id": "LAC-069",
-   "ovr": 57
+   "status": "active",
+   "id": "LAC-071",
+   "ovr": 66
+  },
+  {
+   "name": "Dexter Abbott",
+   "number": 56,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 29,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    73,
+    78,
+    79
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "LAC-072",
+   "ovr": 76
   }
  ]
 }

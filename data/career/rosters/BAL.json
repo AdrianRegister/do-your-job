@@ -19,7 +19,12 @@
    "play_calling": 70,
    "adaptability": 68
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Anthony Levine",
+   "play_calling": 70,
+   "adaptability": 68
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -174,7 +179,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "BAL-006",
    "ovr": 65
   },
@@ -200,7 +205,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "BAL-007",
    "ovr": 65
   },
@@ -356,7 +361,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "BAL-013",
    "ovr": 65
   },
@@ -1418,32 +1423,6 @@
    "ovr": 60
   },
   {
-   "name": "Elijah Sutton",
-   "number": 35,
-   "group": "DB",
-   "position": "S",
-   "positions": [
-    "S"
-   ],
-   "age": 23,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    54,
-    62,
-    64,
-    59,
-    53,
-    66,
-    50
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "BAL-055",
-   "ovr": 58
-  },
-  {
    "name": "Caleb Zimmer",
    "number": 95,
    "group": "DL",
@@ -1727,58 +1706,6 @@
    "ovr": 62
   },
   {
-   "name": "Durham Smythe",
-   "number": 85,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 27,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    55,
-    59,
-    61,
-    50,
-    51,
-    59,
-    50
-   ],
-   "confidence": "estimated",
-   "injury_note": "IR",
-   "status": "practice_squad",
-   "id": "BAL-067",
-   "ovr": 55
-  },
-  {
-   "name": "Malik Grant",
-   "number": 87,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 25,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    46,
-    54,
-    65,
-    42,
-    40,
-    50,
-    50
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "BAL-068",
-   "ovr": 50
-  },
-  {
    "name": "Nate Knox",
    "number": 84,
    "group": "WR",
@@ -1802,6 +1729,72 @@
    "status": "practice_squad",
    "id": "BAL-069",
    "ovr": 61
+  },
+  {
+   "name": "Quincy Gray",
+   "number": 5,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 26,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    68,
+    65,
+    64
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "BAL-070",
+   "ovr": 66
+  },
+  {
+   "name": "Omar Bryant",
+   "number": 6,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 27,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    70,
+    72,
+    70
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "BAL-071",
+   "ovr": 71
+  },
+  {
+   "name": "Liam Miles",
+   "number": 59,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 31,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    62,
+    66,
+    67
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "BAL-072",
+   "ovr": 64
   }
  ]
 }

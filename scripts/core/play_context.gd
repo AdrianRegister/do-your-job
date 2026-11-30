@@ -3,7 +3,8 @@ extends RefCounted
 ## Everything known about a snap BEFORE it is resolved: the two calls and the
 ## matchups they create. The UI shows this pre-snap; the resolver rolls it.
 
-var kind: String = "scrimmage"   # scrimmage | punt | field_goal
+var kind: String = "scrimmage"   # scrimmage | punt | field_goal | xp | kickoff (the last two only when a human kicks them)
+var kick: Dictionary = {}        # a kick in a game with a human kicker or punter: {kind, user (does a human kick it), wind, hint, dist, call, rcall}
 var off_team: Team
 var def_team: Team
 var off_call: Dictionary = {}

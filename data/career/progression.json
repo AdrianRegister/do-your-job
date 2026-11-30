@@ -31,6 +31,21 @@
    "decline_rate": 1.5,
    "retire_shift": -1
   },
+  "K": {
+   "decline_start": 37,
+   "decline_rate": 0.8,
+   "retire_shift": 4
+  },
+  "P": {
+   "decline_start": 36,
+   "decline_rate": 0.8,
+   "retire_shift": 4
+  },
+  "LS": {
+   "decline_start": 37,
+   "decline_rate": 0.8,
+   "retire_shift": 5
+  },
   "WR": {
    "decline_start": 29,
    "decline_rate": 1.5,

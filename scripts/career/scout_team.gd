@@ -56,6 +56,8 @@ static func build(roster: TeamRoster, book: Dictionary, rng: RandomNumberGenerat
 	t.oc_adapt -= COORD_PENALTY
 	t.dc_calling -= COORD_PENALTY
 	t.dc_adapt -= COORD_PENALTY
+	t.st_calling -= COORD_PENALTY
+	t.st_adapt -= COORD_PENALTY
 	return t
 
 

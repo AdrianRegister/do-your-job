@@ -174,6 +174,10 @@ func absorb_box(gs: GameState) -> void:
 		for key in box:
 			if typeof(box[key]) == TYPE_INT or typeof(box[key]) == TYPE_FLOAT:
 				add(uid, String(key), float(box[key]))
+	for uid_st in gs.st_lines:         # kickers, punters and returners: their counters join the ledger (they have no snaps and no role grade)
+		for key_st in gs.st_lines[uid_st]:
+			add(String(uid_st), String(key_st), float(gs.st_lines[uid_st][key_st]))
+		add(String(uid_st), "games")
 	for uid2 in lines:
 		if float((lines[uid2] as Dictionary).get("snaps", 0.0)) > 0.0:
 			add(String(uid2), "games")

@@ -8,7 +8,7 @@ extends RefCounted
 ## features later does not change the save format.
 
 ## The eight positions a user can play. The engine's stat groups are coarser (cornerbacks and safeties are both "DB").
-const PLAYABLE: Array = ["OL", "TE", "WR", "RB", "DL", "LB", "CB", "S"]
+const PLAYABLE: Array = ["OL", "TE", "WR", "RB", "DL", "LB", "CB", "S", "K", "P", "LS"]
 const ENGINE_GROUP: Dictionary = {"OL": "OL", "QB": "QB", "RB": "RB", "FB": "FB", "WR": "WR", "TE": "TE", "DL": "DL", "DE": "DL",
 		"DT": "DL", "LB": "LB", "CB": "DB", "S": "DB"}
 const STATUSES: Array = ["prospect", "active", "practice_squad", "ir", "free_agent", "retired"]

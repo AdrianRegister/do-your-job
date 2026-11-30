@@ -4,9 +4,9 @@ extends RefCounted
 ## blocking), with the columns, filters (position, team, conference, name search, minimum games), sorting and ranking. It reads the
 ## live season ledger for the current season and the compact season lines on the players' records for earlier seasons.
 
-const CATEGORIES: Array = ["defense", "passing", "rushing", "receiving", "blocking"]
+const CATEGORIES: Array = ["defense", "passing", "rushing", "receiving", "blocking", "kicking", "punting", "returns"]
 ## The "my team" page adds an overview first: everyone on the squad with his age, overall and snaps, stats or not.
-const ROSTER_CATEGORIES: Array = ["overview", "defense", "passing", "rushing", "receiving", "blocking"]
+const ROSTER_CATEGORIES: Array = ["overview", "defense", "passing", "rushing", "receiving", "blocking", "kicking", "punting", "returns"]
 
 ## Column specs per category: [label, group, formula id, decimals]. The formula ids are evaluated by value().
 const COLUMNS: Dictionary = {
@@ -22,20 +22,30 @@ const COLUMNS: Dictionary = {
 		["AVG", "RECEIVING", "ypr", 1], ["TD", "RECEIVING", "rec_td", 0], ["DROP", "RECEIVING", "drops", 0], ["ROUTES", "ROUTES", "o_route", 0], ["WIN%", "ROUTES", "route_win", 0], ["YAC WIN%", "AFTER CATCH", "yac_win", 0]],
 	"blocking": [["GP", "", "games", 0], ["RTG", "", "rating", 1], ["SNAPS", "SNAPS", "snaps_off", 0], ["REPS", "PASS PROTECTION", "o_rush", 0], ["WIN%", "PASS PROTECTION", "passpro_win", 0], ["PRESS ALLOWED", "PASS PROTECTION", "pressures_allowed", 0],
 		["REPS", "RUN BLOCKING", "o_block", 0], ["WIN%", "RUN BLOCKING", "block_win", 0]],
+	"kicking": [["GP", "", "games", 0], ["RTG", "", "rating", 1], ["FGM", "FIELD GOALS", "fgm", 0], ["FGA", "FIELD GOALS", "fga", 0], ["PCT", "FIELD GOALS", "fg_pct", 1],
+		["50+ M", "FIELD GOALS", "fgm_50", 0], ["50+ A", "FIELD GOALS", "fga_50", 0], ["XPM", "EXTRA POINTS", "xpm", 0], ["XPA", "EXTRA POINTS", "xpa", 0], ["PCT", "EXTRA POINTS", "xp_pct", 1],
+		["KO", "KICKOFFS", "ko", 0], ["TB%", "KICKOFFS", "tb_pct", 0], ["AVG START", "KICKOFFS", "ko_start_avg", 1]],
+	"punting": [["GP", "", "games", 0], ["RTG", "", "rating", 1], ["PUNTS", "PUNTING", "punts", 0], ["GROSS", "PUNTING", "punt_avg", 1], ["NET", "PUNTING", "punt_net_avg", 1],
+		["IN 20", "PUNTING", "punt_in20", 0], ["TB", "PUNTING", "punt_tb", 0], ["BLK", "PUNTING", "punt_blocked", 0]],
+	"returns": [["GP", "", "games", 0], ["RTG", "", "rating", 1], ["KR", "KICKOFFS", "kr", 0], ["YDS", "KICKOFFS", "kr_yds", 0], ["AVG", "KICKOFFS", "kr_avg", 1], ["TD", "KICKOFFS", "kr_td", 0],
+		["PR", "PUNTS", "pr", 0], ["YDS", "PUNTS", "pr_yds", 0], ["AVG", "PUNTS", "pr_avg", 1], ["TD", "PUNTS", "pr_td", 0], ["FC", "PUNTS", "pr_fc", 0], ["FUM", "", "fumbles", 0],
+		["REPS", "GUNNER", "gun_reps", 0], ["WINS", "GUNNER", "gun_wins", 0], ["DOWNED", "GUNNER", "downs", 0], ["TKL", "COVERAGE", "st_tackles", 0]],
 }
 
 ## Positions that show in a category by default (the "All" filter still limits itself to players who have a stat in it).
 const POSITIONS: Dictionary = {
-	"overview": ["QB", "RB", "FB", "WR", "TE", "OL", "DL", "LB", "CB", "S"],
+	"overview": ["QB", "RB", "FB", "WR", "TE", "OL", "DL", "LB", "CB", "S", "K", "P", "LS"],
 	"defense": ["DL", "LB", "CB", "S"], "passing": ["QB"], "rushing": ["RB", "FB", "QB", "WR", "TE"], "receiving": ["WR", "TE", "RB", "FB"], "blocking": ["OL", "TE", "RB", "FB"],
+	"kicking": ["K"], "punting": ["P"], "returns": ["RB", "WR", "CB", "S", "TE", "LB", "FB"],
 }
 
-const DEFAULT_SORT: Dictionary = {"overview": "ovr", "defense": "sacks", "passing": "pass_yds", "rushing": "rush_yds", "receiving": "rec_yds", "blocking": "passpro_win"}
+const DEFAULT_SORT: Dictionary = {"overview": "ovr", "defense": "sacks", "passing": "pass_yds", "rushing": "rush_yds", "receiving": "rec_yds", "blocking": "passpro_win", "kicking": "fgm", "punting": "punt_net_avg", "returns": "kr_yds"}
 
 ## A player needs at least one of these to appear in the category at all.
 const PRESENCE: Dictionary = {
 	"overview": [],
 	"defense": ["solo", "ast", "sacks", "pd", "def_ints", "cov_tgt", "pressures"], "passing": ["pass_att"], "rushing": ["rush_att"], "receiving": ["tgt"], "blocking": ["o_rush", "o_block"],
+		"kicking": ["fga", "xpa", "ko"], "punting": ["punts"], "returns": ["kr", "pr", "pr_fc", "gun_reps"],
 }
 
 
@@ -80,6 +90,22 @@ static func value(line: Dictionary, formula: String) -> float:
 			return _div(_v(line, "o_rush_w"), _v(line, "o_rush"), true)
 		"block_win":
 			return _div(_v(line, "o_block_w"), _v(line, "o_block"), true)
+		"fg_pct":
+			return _div(_v(line, "fgm"), _v(line, "fga"), true)
+		"xp_pct":
+			return _div(_v(line, "xpm"), _v(line, "xpa"), true)
+		"tb_pct":
+			return _div(_v(line, "ko_tb"), _v(line, "ko"), true)
+		"ko_start_avg":
+			return _div(_v(line, "ko_start"), _v(line, "ko") - _v(line, "onside"))
+		"kr_avg":
+			return _div(_v(line, "kr_yds"), _v(line, "kr"))
+		"pr_avg":
+			return _div(_v(line, "pr_yds"), _v(line, "pr"))
+		"punt_avg":
+			return _div(_v(line, "punt_yds"), _v(line, "punts") - _v(line, "punt_blocked"))
+		"punt_net_avg":
+			return _div(_v(line, "punt_net"), _v(line, "punts") - _v(line, "punt_blocked"))
 	return _v(line, formula)
 
 

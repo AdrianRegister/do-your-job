@@ -19,7 +19,12 @@
    "play_calling": 94,
    "adaptability": 92
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Michael Clay",
+   "play_calling": 70,
+   "adaptability": 66
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -254,7 +259,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "PHI-009",
    "ovr": 65
   },
@@ -835,7 +840,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "PHI-031",
    "ovr": 64
   },
@@ -1131,7 +1136,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "PHI-043",
    "ovr": 64
   },
@@ -1441,32 +1446,6 @@
    "ovr": 60
   },
   {
-   "name": "Jamal Reeves",
-   "number": 34,
-   "group": "DB",
-   "position": "CB",
-   "positions": [
-    "CB"
-   ],
-   "age": 25,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    58,
-    59,
-    52,
-    64,
-    57,
-    56,
-    44
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "PHI-056",
-   "ovr": 56
-  },
-  {
    "name": "Andre' Sam",
    "number": 39,
    "group": "DB",
@@ -1727,58 +1706,6 @@
    "ovr": 64
   },
   {
-   "name": "Eli Stowers",
-   "number": 85,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 22,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    55,
-    61,
-    62,
-    43,
-    55,
-    57,
-    51
-   ],
-   "confidence": "estimated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "PHI-067",
-   "ovr": 55
-  },
-  {
-   "name": "Aaron Jennings",
-   "number": 81,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 25,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    51,
-    56,
-    67,
-    47,
-    48,
-    53,
-    51
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "PHI-068",
-   "ovr": 53
-  },
-  {
    "name": "Jaylen Underwood",
    "number": 89,
    "group": "WR",
@@ -1802,6 +1729,72 @@
    "status": "practice_squad",
    "id": "PHI-069",
    "ovr": 62
+  },
+  {
+   "name": "Tariq Hawkins",
+   "number": 3,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 24,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    66,
+    63,
+    73
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "PHI-070",
+   "ovr": 65
+  },
+  {
+   "name": "Khalil Bolton",
+   "number": 14,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    71,
+    71,
+    68
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "PHI-071",
+   "ovr": 70
+  },
+  {
+   "name": "Brian Wise",
+   "number": 45,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 36,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    72,
+    70,
+    73
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "PHI-072",
+   "ovr": 72
   }
  ]
 }

@@ -19,7 +19,12 @@
    "play_calling": 70,
    "adaptability": 68
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "John Fassel",
+   "play_calling": 80,
+   "adaptability": 76
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -278,7 +283,7 @@
    ],
    "confidence": "existing",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "TEN-010",
    "ovr": 66
   },
@@ -304,7 +309,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "TEN-011",
    "ovr": 65
   },
@@ -486,7 +491,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "TEN-018",
    "ovr": 65
   },
@@ -1400,32 +1405,6 @@
    "ovr": 70
   },
   {
-   "name": "Caleb Quarles",
-   "number": 36,
-   "group": "DB",
-   "position": "CB",
-   "positions": [
-    "CB"
-   ],
-   "age": 24,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    63,
-    63,
-    50,
-    65,
-    52,
-    55,
-    44
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "TEN-054",
-   "ovr": 56
-  },
-  {
    "name": "Aaron Nash",
    "number": 35,
    "group": "DB",
@@ -1735,58 +1714,6 @@
    "ovr": 62
   },
   {
-   "name": "Kylen Granson",
-   "number": 88,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 27,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    57,
-    57,
-    60,
-    54,
-    50,
-    60,
-    47
-   ],
-   "confidence": "estimated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "TEN-067",
-   "ovr": 55
-  },
-  {
-   "name": "Darnell Jennings",
-   "number": 89,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 23,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    49,
-    58,
-    58,
-    48,
-    44,
-    57,
-    49
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "TEN-068",
-   "ovr": 52
-  },
-  {
    "name": "Corey Quarles",
    "number": 83,
    "group": "WR",
@@ -1810,6 +1737,72 @@
    "status": "practice_squad",
    "id": "TEN-069",
    "ovr": 61
+  },
+  {
+   "name": "Chase Bradley",
+   "number": 8,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    64,
+    70,
+    76
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "TEN-070",
+   "ovr": 68
+  },
+  {
+   "name": "Andre House",
+   "number": 6,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 35,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    78,
+    72,
+    71
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "TEN-071",
+   "ovr": 74
+  },
+  {
+   "name": "Victor Abbott",
+   "number": 59,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 34,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    65,
+    73,
+    69
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "TEN-072",
+   "ovr": 68
   }
  ]
 }

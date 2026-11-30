@@ -4,10 +4,10 @@ extends RefCounted
 ## is listed in create(); planned positions show up in the menu as "coming soon" with their slots.
 ## See docs/position_plan.md for the order they are being built in.
 
-const ORDER: Array = ["OL", "TE", "WR", "RB", "DL", "LB", "CB", "S"]
+const ORDER: Array = ["OL", "TE", "WR", "RB", "DL", "LB", "CB", "S", "K", "P", "LS"]
 
 ## Positions with a role implementation.
-const AVAILABLE: Array = ["OL", "TE", "WR", "RB", "DL", "LB", "CB", "S"]
+const AVAILABLE: Array = ["OL", "TE", "WR", "RB", "DL", "LB", "CB", "S", "K", "P", "LS"]
 
 
 static func all_positions() -> Dictionary:
@@ -20,6 +20,9 @@ static func all_positions() -> Dictionary:
 		"LB": {"label": "Linebacker", "side": "defense", "slots": LinebackerRole.SLOTS},
 		"CB": {"label": "Cornerback", "side": "defense", "slots": CornerbackRole.SLOTS},
 		"S": {"label": "Safety", "side": "defense", "slots": SafetyRole.SLOTS},
+		"K": {"label": "Kicker", "side": "offense", "slots": KickerRole.SLOTS},
+		"P": {"label": "Punter", "side": "offense", "slots": PunterRole.SLOTS},
+		"LS": {"label": "Long Snapper", "side": "offense", "slots": LongSnapperRole.SLOTS},
 	}
 
 
@@ -55,5 +58,11 @@ static func create(group: String, team: Team, slot: String) -> PlayerRole:
 			return CornerbackRole.new(team, slot)
 		"S":
 			return SafetyRole.new(team, slot)
+		"K":
+			return KickerRole.new(team, "K")
+		"P":
+			return PunterRole.new(team, "P")
+		"LS":
+			return LongSnapperRole.new(team, "LS")
 	push_error("Unknown or unavailable role group: %s" % group)
 	return null

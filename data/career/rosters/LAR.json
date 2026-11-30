@@ -19,7 +19,12 @@
    "play_calling": 66,
    "adaptability": 64
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Ray Ventrone",
+   "play_calling": 52,
+   "adaptability": 48
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -123,7 +128,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "LAR-004",
    "ovr": 68
   },
@@ -253,7 +258,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "LAR-009",
    "ovr": 68
   },
@@ -861,7 +866,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "LAR-032",
    "ovr": 64
   },
@@ -1632,32 +1637,6 @@
    "ovr": 64
   },
   {
-   "name": "Elijah Nash",
-   "number": 72,
-   "group": "OL",
-   "position": "G",
-   "positions": [
-    "G"
-   ],
-   "age": 22,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    54,
-    61,
-    55,
-    57,
-    65,
-    39,
-    55
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "LAR-063",
-   "ovr": 55
-  },
-  {
    "name": "Malik Underwood",
    "number": 8,
    "group": "QB",
@@ -1731,58 +1710,6 @@
    "ovr": 62
   },
   {
-   "name": "Max Klare",
-   "number": 81,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 26,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    57,
-    56,
-    66,
-    49,
-    48,
-    57,
-    53
-   ],
-   "confidence": "estimated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "LAR-067",
-   "ovr": 55
-  },
-  {
-   "name": "Cole Reeves",
-   "number": 80,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 22,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    43,
-    56,
-    57,
-    49,
-    42,
-    44,
-    46
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "LAR-068",
-   "ovr": 48
-  },
-  {
    "name": "Marcus Ellis",
    "number": 88,
    "group": "WR",
@@ -1806,6 +1733,72 @@
    "status": "practice_squad",
    "id": "LAR-069",
    "ovr": 60
+  },
+  {
+   "name": "Hakeem Baker",
+   "number": 1,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 24,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    82,
+    79,
+    78
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "LAR-070",
+   "ovr": 80
+  },
+  {
+   "name": "Abdul Green",
+   "number": 13,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    71,
+    68,
+    74
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "LAR-071",
+   "ovr": 71
+  },
+  {
+   "name": "Victor Brooks",
+   "number": 54,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 26,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    89,
+    82,
+    78
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "LAR-072",
+   "ovr": 85
   }
  ]
 }

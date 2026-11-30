@@ -122,7 +122,8 @@ static func sim_round(st: CareerState, idx: int, skip_user: bool = false) -> int
 			continue
 		if skip_user and not ug.is_empty() and g2["home"] == ug["home"]:
 			continue
-		var res: Dictionary = GameRunner.play(st.players, st.rosters[g2["home"]], st.rosters[g2["away"]], CareerSeason.pb(), _seed(st, idx, String(g2["home"])), true)
+		var res: Dictionary = GameRunner.play(st.players, st.rosters[g2["home"]], st.rosters[g2["away"]], CareerSeason.pb(), _seed(st, idx, String(g2["home"])), true, 810, true, true,
+				"none" if String(st.league.playoff_rounds()[idx]["id"]) == "super_bowl" else "")
 		_record(st, idx, g2, int(res["home_score"]), int(res["away_score"]), bool(res["ot"]))
 		var pl: Dictionary = st.season.get("po_ledger", {})
 		GameLedger.merge_lines(pl, res["lines"])

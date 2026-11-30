@@ -19,7 +19,12 @@
    "play_calling": 70,
    "adaptability": 68
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Richard Hightower",
+   "play_calling": 76,
+   "adaptability": 70
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -200,7 +205,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "CHI-007",
    "ovr": 65
   },
@@ -434,7 +439,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "CHI-016",
    "ovr": 67
   },
@@ -616,7 +621,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "CHI-023",
    "ovr": 65
   },
@@ -1637,32 +1642,6 @@
    "ovr": 64
   },
   {
-   "name": "Brandon Crane",
-   "number": 78,
-   "group": "OL",
-   "position": "G",
-   "positions": [
-    "G"
-   ],
-   "age": 25,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    56,
-    60,
-    48,
-    64,
-    68,
-    37,
-    59
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "CHI-063",
-   "ovr": 56
-  },
-  {
    "name": "Braxton Jones",
    "number": 70,
    "group": "OL",
@@ -1739,58 +1718,6 @@
    "ovr": 65
   },
   {
-   "name": "Hayden Large",
-   "number": 89,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 25,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    56,
-    60,
-    62,
-    50,
-    46,
-    54,
-    57
-   ],
-   "confidence": "estimated",
-   "injury_note": "IR",
-   "status": "practice_squad",
-   "id": "CHI-067",
-   "ovr": 55
-  },
-  {
-   "name": "Elijah Quarles",
-   "number": 83,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 23,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    56,
-    55,
-    61,
-    47,
-    52,
-    47,
-    59
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "CHI-068",
-   "ovr": 54
-  },
-  {
    "name": "Aaron Dawson",
    "number": 85,
    "group": "WR",
@@ -1814,6 +1741,72 @@
    "status": "practice_squad",
    "id": "CHI-069",
    "ovr": 63
+  },
+  {
+   "name": "Tanner Bradley",
+   "number": 6,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 28,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    61,
+    64,
+    65
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CHI-070",
+   "ovr": 63
+  },
+  {
+   "name": "Harrison Monroe",
+   "number": 9,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 34,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    69,
+    66,
+    59
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CHI-071",
+   "ovr": 65
+  },
+  {
+   "name": "Anthony Tucker",
+   "number": 52,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 29,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    82,
+    83,
+    89
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "CHI-072",
+   "ovr": 84
   }
  ]
 }

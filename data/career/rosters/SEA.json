@@ -19,7 +19,12 @@
    "play_calling": 74,
    "adaptability": 72
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Jay Harbaugh",
+   "play_calling": 92,
+   "adaptability": 90
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -756,7 +761,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "SEA-028",
    "ovr": 64
   },
@@ -992,7 +997,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "SEA-037",
    "ovr": 64
   },
@@ -1018,7 +1023,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "SEA-038",
    "ovr": 64
   },
@@ -1629,32 +1634,6 @@
    "ovr": 59
   },
   {
-   "name": "Jaylen Ellis",
-   "number": 76,
-   "group": "OL",
-   "position": "G",
-   "positions": [
-    "G"
-   ],
-   "age": 25,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    63,
-    60,
-    53,
-    59,
-    66,
-    42,
-    55
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "SEA-063",
-   "ovr": 57
-  },
-  {
    "name": "Corey Odom",
    "number": 4,
    "group": "QB",
@@ -1728,58 +1707,6 @@
    "ovr": 58
   },
   {
-   "name": "Elijah Arroyo",
-   "number": 85,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 24,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    55,
-    57,
-    65,
-    51,
-    48,
-    52,
-    58
-   ],
-   "confidence": "estimated",
-   "injury_note": "IR",
-   "status": "practice_squad",
-   "id": "SEA-067",
-   "ovr": 55
-  },
-  {
-   "name": "Caleb Knox",
-   "number": 84,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 24,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    50,
-    51,
-    54,
-    44,
-    42,
-    48,
-    47
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "SEA-068",
-   "ovr": 48
-  },
-  {
    "name": "Reggie Dawson",
    "number": 89,
    "group": "WR",
@@ -1803,6 +1730,72 @@
    "status": "practice_squad",
    "id": "SEA-069",
    "ovr": 61
+  },
+  {
+   "name": "Jalen Hodge",
+   "number": 2,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 27,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    71,
+    74,
+    73
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-070",
+   "ovr": 73
+  },
+  {
+   "name": "Nolan Douglas",
+   "number": 7,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 28,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    70,
+    73,
+    75
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-071",
+   "ovr": 72
+  },
+  {
+   "name": "Jalen Hale",
+   "number": 52,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 26,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    67,
+    73,
+    72
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "SEA-072",
+   "ovr": 70
   }
  ]
 }

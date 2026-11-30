@@ -156,6 +156,8 @@ static func _recently_moved(st: CareerState, id: String, week: int) -> bool:
 
 
 static func _is_starter(roster: TeamRoster, id: String) -> bool:
+	if roster.specials.values().has(id):
+		return true          # a team does not pay with its kicker, punter or snapper (and does not trade for them either: see _attempt)
 	for slot in roster.depth:
 		if roster.depth[slot] == id and DepthRules.BASE_SLOTS.has(slot):
 			return true
@@ -182,8 +184,8 @@ static func _attempt(st: CareerState, bt: String, market: Dictionary, ranks: Dic
 			if not x.injury.is_empty() or _recently_moved(st, id, week):
 				continue
 			var det: String = DepthRules.detail_of(x)
-			if det == "FB":
-				continue      # nobody builds a trade around a fullback
+			if det == "FB" or DepthRules.SPECIALISTS.has(det):
+				continue      # nobody builds a trade around a fullback, a kicker, a punter or a long snapper
 			if not _star_for_sale(st, x, String(stid), ranks):
 				continue      # a star the front office will not move this year
 			if not weak.has(det):

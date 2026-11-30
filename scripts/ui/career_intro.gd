@@ -13,6 +13,7 @@ var SLOT: String = CareerSave.main_slot()
 const ATHLETIC: Array = ["forty", "bench", "vertical", "broad", "cone", "shuttle"]
 
 var state: CareerState
+var solo: bool = false             # only the combine, for a new player in a world that is already running (the draft is the league's)
 var engine: DraftEngine
 var stage: String = "combine"
 var root_box: Control
@@ -38,6 +39,9 @@ func _ready() -> void:
 	bg.color = Color(0.07, 0.09, 0.12)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
+	if solo:
+		_build_combine()
+		return
 	if state.rosters.is_empty():
 		CareerSetup.start_league(state)
 		engine = CareerSetup.prepare_draft(state)
@@ -89,8 +93,11 @@ func _build_combine() -> void:
 	left.add_child(_label("THE COMBINE", 30))
 	left.add_child(_label("%s, %s, %d in, %d lb. Overall %d, maximum potential %s." % [user.name, String(PlayerFactory.archetype(user.position, user.archetype).get("label", user.position)),
 			user.height_in, user.weight_lb, roundi(CareerProgression.overall(user)), String(user.potential["letter"])], 14, MUTED))
-	var proj: Dictionary = engine.projection(user.id)
-	left.add_child(_label("Scouts project you: %s (before the combine)." % String(proj["text"]), 14, GOLD))
+	if solo:
+		left.add_child(_label("The draft is at the start of the next season: the combine moves your stock before it.", 14, GOLD))
+	else:
+		var proj: Dictionary = engine.projection(user.id)
+		left.add_child(_label("Scouts project you: %s (before the combine)." % String(proj["text"]), 14, GOLD))
 	left.add_child(_label("Skipping a drill hides a weakness, but scouts treat it as a red flag (a penalty to your grade).", 13, MUTED))
 	attend = {}
 	for dr in Combine.drills():
@@ -123,10 +130,10 @@ func _build_combine() -> void:
 	right.add_child(results_box)
 	results_box.add_child(_label("Your results will appear here.", 14, MUTED))
 	next_btn = Button.new()
-	next_btn.text = "Continue to the draft"
+	next_btn.text = "Back to the league" if solo else "Continue to the draft"
 	next_btn.custom_minimum_size = Vector2(0, 44)
 	next_btn.disabled = true
-	next_btn.pressed.connect(_build_draft)
+	next_btn.pressed.connect(_back_to_league if solo else _build_draft)
 	right.add_child(next_btn)
 	_swap(center)
 
@@ -147,7 +154,8 @@ func _on_run_combine() -> void:
 	extra_opt.disabled = true
 	pro_opt.disabled = true
 	var res: Dictionary = CareerSetup.run_user_combine(state, choices())
-	engine = CareerSetup.engine(state)
+	if not solo:
+		engine = CareerSetup.engine(state)
 	for c in results_box.get_children():
 		c.queue_free()
 	results_box.add_child(_label("YOUR RESULTS", 22))
@@ -177,6 +185,11 @@ func _on_run_combine() -> void:
 			row.add_child(_label("%dth" % roundi(float(res["pct"][dr])), 13, MUTED, false))
 		results_box.add_child(row)
 	results_box.add_child(_label("Athletic score %.1f / 10    Combine grade %d" % [float(res["athletic"]), roundi(float(res["grade"]))], 18, GOLD))
+	if solo:
+		results_box.add_child(_label("Draft stock %.1f (it was %.1f before the combine). Where you go depends on the class you are in, and on what the teams need." % [float(user.combine.get("stock", 0.0)), float(user.combine.get("stock_before", 0.0))], 15, GREEN))
+		CareerSave.save(state, SLOT)
+		next_btn.disabled = false
+		return
 	var proj: Dictionary = engine.projection(user.id)
 	results_box.add_child(_label("Projection now: %s (stock rank %d of %d)" % [String(proj["text"]), int(proj["rank"]), engine.class_ids.size()], 16, GREEN))
 	var news: Dictionary = CareerSetup.combine_news(state, 3)
@@ -185,6 +198,10 @@ func _on_run_combine() -> void:
 	state.advance()   # on to the draft
 	CareerSave.save(state, SLOT)
 	next_btn.disabled = false
+
+
+func _back_to_league() -> void:
+	closed.emit()
 
 
 func _short(id: String) -> String:

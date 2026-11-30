@@ -81,6 +81,36 @@ func _int_is_his(res: PlayResult) -> bool:
 	return res.int_by == "" or res.int_by == slot
 
 
+## Is he part of this play (a snap with a rep for him, or a kick a human kicker or punter takes)?
+func involved(ctx: PlayContext) -> bool:
+	if ctx.kind != "scrimmage":
+		return bool(ctx.kick.get("user_ret", false)) or bool(ctx.kick.get("user_gun", false))      # the human returner or gunner (a role player or backup on the special teams)
+	return primary_matchup(ctx) != null
+
+
+## The card of a kick the human is in (a return; the kicker and punter write their own).
+func card_text(ctx: PlayContext) -> String:
+	if bool(ctx.kick.get("user_gun", false)):
+		return "[b]You are a gunner on the punt team.[/b] [b]%s[/b] calls a %s punt from your %d; %s's unit will jam you at the line.\n[b]The jammer:[/b] %s" % [
+				ctx.off_team.st_name, String(ctx.kick.get("call", "standard")), ctx.ball_on, ctx.def_team.nickname, String((ctx.kick.get("jam_hint", {}) as Dictionary).get("text", "no read"))]
+	var lane: String = String((ctx.kick.get("lane_hint", {}) as Dictionary).get("text", "no read"))
+	if ctx.kind == "kickoff":
+		return "[b]You are back to return the kick.[/b] [b]%s[/b] kicks (a %s kick); your coordinator %s has the return set up.\n[b]The look:[/b] %s" % [
+				ctx.off_team.nickname, String(ctx.kick.get("call", "deep")), ctx.def_team.st_name, lane]
+	var rcall: String = {"return": "a return", "safe": "a fair catch", "rush": "a rush (a block try)"}.get(String(ctx.kick.get("rcall", "return")), "a return")
+	return "[b]You are back to field the punt.[/b] [b]%s[/b] punts (a %s punt); your coordinator %s called %s.\n[b]The look:[/b] %s" % [
+			ctx.off_team.nickname, String(ctx.kick.get("call", "standard")), ctx.def_team.st_name, rcall, lane]
+
+
+func card_stat_keys() -> Array:
+	return ["speed", "elusiveness", "vision", "hands"]
+
+
+## The kicker's read of his kick (-1 = none).
+func quoted_chance(_ctx: PlayContext) -> float:
+	return -1.0
+
+
 func primary_matchup(ctx: PlayContext) -> Matchup:
 	if not is_on_field(ctx):
 		return null

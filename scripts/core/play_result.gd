@@ -29,5 +29,6 @@ var explosive: bool = false      # run of 10+ / pass of 20+ that came from a bre
 var explosive_kind: String = ""  # "breakaway" | "deep" | "yac"
 var air_yards: int = 0           # completions: where the ball was caught (yards past the line)
 var yac_yards: int = 0           # completions: yards gained after the catch
+var special: Dictionary = {}   # punts and field goals: what SpecialTeams decided (kind, spot, return yards, blocked, ...)
 var lines: Array = []        # narrative strings
 var matchups: Array = []     # every Matchup that was rolled

@@ -58,10 +58,19 @@ const WEIGHTS: Dictionary = {
 	"LB": {"run_defense": 0.2, "tackling": 0.2, "block_shed": 0.1, "zone_coverage": 0.15, "man_coverage": 0.1, "pass_rush": 0.05, "speed": 0.1, "awareness": 0.1},
 	"CB": {"man_coverage": 0.3, "zone_coverage": 0.25, "speed": 0.15, "ball_skills": 0.1, "awareness": 0.1, "tackling": 0.05, "run_defense": 0.05},
 	"S": {"zone_coverage": 0.25, "man_coverage": 0.15, "tackling": 0.15, "run_defense": 0.15, "ball_skills": 0.1, "speed": 0.1, "awareness": 0.1},
+	"K": {"kick_accuracy": 0.5, "kick_power": 0.4, "kickoff": 0.1},
+	"P": {"punt_power": 0.4, "punt_accuracy": 0.3, "hang_time": 0.3},
+	"LS": {"snap_accuracy": 0.5, "snap_speed": 0.3, "blocking": 0.2},
 }
 
+## The specialists: they are not on the engine's 27 slots; the roster keeps them apart (TeamRoster.specials) with the two returners.
+const SPECIALISTS: Array = ["K", "P", "LS"]
+## What makes a returner (any of these the player has counts, so a back, a receiver and a defensive back can all be rated).
+const RETURN_WEIGHTS: Dictionary = {"speed": 0.35, "elusiveness": 0.25, "vision": 0.15, "hands": 0.1, "ball_skills": 0.1, "power": 0.05}
+const RETURN_GROUPS: Array = ["RB", "WR", "DB"]
+
 ## The smallest number of ACTIVE players per position the cut-down must keep.
-const MIN_ACTIVE: Dictionary = {"QB": 2, "RB": 3, "FB": 1, "WR": 5, "TE": 3, "OL": 8, "DL": 8, "LB": 5, "CB": 5, "S": 3}
+const MIN_ACTIVE: Dictionary = {"QB": 2, "RB": 3, "FB": 1, "WR": 5, "TE": 3, "OL": 8, "DL": 8, "LB": 5, "CB": 5, "S": 3, "K": 1, "P": 1, "LS": 1}
 
 
 ## The finer position of a record (T, G, C, DE, DT, MLB, OLB, CB, S, QB, RB, FB, WR, TE).
@@ -91,6 +100,17 @@ static func overall_at(stats: Dictionary, kind: String) -> float:
 		total += float(stats.get(k, 50.0)) * float(w[k])
 		wsum += float(w[k])
 	return total / wsum
+
+
+## How good a man is as a returner, 0-100, from the stats he has (a defensive back has no elusiveness, so only what he has counts).
+static func return_rating(stats: Dictionary) -> float:
+	var total: float = 0.0
+	var wsum: float = 0.0
+	for k in RETURN_WEIGHTS:
+		if stats.has(k):
+			total += float(stats[k]) * float(RETURN_WEIGHTS[k])
+			wsum += float(RETURN_WEIGHTS[k])
+	return total / wsum if wsum > 0.0 else 50.0
 
 
 ## His overall at his own natural slot kind.

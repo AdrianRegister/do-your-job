@@ -17,6 +17,8 @@ var league: League
 var calendar: CareerCalendar
 var players: Dictionary = {}        # player id -> PlayerRecord
 var user_player_id: String = ""
+var user_history: Array = []        # the ids of the user's earlier players, oldest first (a retired career: the world goes on and he creates another)
+var fallen: Dictionary = {}         # id -> {name, position}: players wiped from memory long after they retired (the league history still names them)
 var id_seq: int = 0                 # counter for the ids of generated players (prospects)
 var rosters: Dictionary = {}        # team id -> TeamRoster (active and practice squad ids, depth chart)
 var season: Dictionary = {}         # the current season (see CareerSeason): schedule, user results, week
@@ -74,6 +76,28 @@ func user_player() -> PlayerRecord:
 	return players.get(user_player_id, null)
 
 
+## Is the user's current career over (he retired)? The world goes on; he creates a new player.
+func career_over() -> bool:
+	var u: PlayerRecord = user_player()
+	return u != null and u.status == "retired"
+
+
+## Every player the user ever made, oldest first (the current one last).
+func all_user_ids() -> Array:
+	var out: Array = user_history.duplicate()
+	if user_player_id != "" and not out.has(user_player_id):
+		out.append(user_player_id)
+	return out
+
+
+## A player's name and position, even one wiped from memory (the league history still names the award winners of long ago).
+func person(id: String) -> Dictionary:
+	var p: PlayerRecord = players.get(id, null)
+	if p != null:
+		return {"name": p.name, "position": p.position}
+	return fallen.get(id, {"name": "?", "position": ""})
+
+
 ## Who is in a given status, optionally on one team (cheap scans: the mini-league has about 550 players).
 func players_where(status: String, team: String = "") -> Array:
 	var out: Array = []
@@ -124,7 +148,7 @@ func to_dict() -> Dictionary:
 	return {
 		"id": id, "label": label, "created_at": created_at, "seed": CareerJson.big_to_text(seed_value),
 		"rng_state": CareerJson.big_to_text(rng().state),
-		"league": league.to_dict(), "calendar": calendar.to_dict(), "players": pd, "user_player_id": user_player_id, "id_seq": id_seq,
+		"league": league.to_dict(), "calendar": calendar.to_dict(), "players": pd, "user_player_id": user_player_id, "user_history": user_history.duplicate(), "fallen": fallen.duplicate(true), "id_seq": id_seq,
 		"rosters": _rosters_dict(), "picks": picks.duplicate(true), "gms": gms.duplicate(true), "transactions": transactions.duplicate(true), "draft": draft.duplicate(true), "history": history.duplicate(true), "hall": hall.duplicate(true), "season": season.duplicate(true), "ledger": ledger.duplicate(true), "standings": standings.duplicate(true), "settings": settings.duplicate(true), "log": log.duplicate(true),
 	}
 
@@ -147,6 +171,9 @@ static func from_dict(d: Dictionary) -> CareerState:
 	for pid in d.get("players", {}):
 		st.players[String(pid)] = PlayerRecord.from_dict(d["players"][pid])
 	st.user_player_id = String(d.get("user_player_id", ""))
+	for uh in d.get("user_history", []):
+		st.user_history.append(String(uh))
+	st.fallen = d.get("fallen", {}).duplicate(true)
 	st.id_seq = int(d.get("id_seq", 0))
 	for tid in d.get("rosters", {}):
 		st.rosters[String(tid)] = TeamRoster.from_dict(d["rosters"][tid])

@@ -44,6 +44,11 @@ var momentum_events: Array = []   # lines about momentum swings, shown after the
 var injuries_on: bool = false     # career games: players can get hurt (Quick Game: no injuries)
 var injury_events: Array = []     # every injury of this game: {uid, name, team_id, pos, injury, type, weeks, series, snap, user}
 
+var kick_queue: Array = []        # kicks a HUMAN kicker takes, in order ({kind: "xp" | "kickoff", team}); empty in every game without a human kicker
+var wind_base: float = -1.0       # the game's wind speed in mph (a stadium's typical wind, or a random one for a human kicker); -1 = not drawn yet
+var site: Dictionary = {}         # where the game is played (Stadiums.effects): the wind, the cold and the altitude; {} = a neutral, calm site
+var st_lines: Dictionary = {}     # special teams counters of this game: GameLedger.pid -> {fga, fgm, punts, ko, kr, ...} (absorbed into the ledger at the end)
+
 const MOMENTUM_CAP: float = 3.0   # rating points
 const MOMENTUM_DECAY: float = 0.85  # per snap
 
@@ -91,6 +96,10 @@ func start(user: Team, opp: Team, pb: Playbook, options: Dictionary = {}) -> voi
 	clock = quarter_seconds
 	game_over = false
 	plays_run = 0
+	st_lines = {}
+	kick_queue = []
+	wind_base = -1.0
+	site = {}
 
 
 ## Applies one of the human's pre-snap choices (a button press). Safe to call again to change it.
@@ -214,21 +223,21 @@ func _clock_special() -> String:
 		var limit: int = 40 * (4 - down) - 36 * int(timeouts[defense().id])
 		if clock <= limit:
 			return "kneel"
-	if quarter == 2 and diff >= 0 and down < 4 and clock <= 30 and fg_dist > 57:
+	if quarter == 2 and diff >= 0 and down < 4 and clock <= 30 and _fg_p(fg_dist) < FG_FAR:
 		return "kneel"
 	# setting up a game-winning (or tying) kick: tied or down by a field goal late in the fourth quarter and in range. Run the
 	# clock down with kneels so the opponent gets as little time as possible, then kick; short kicks (about 45 yards or less)
 	# are the dependable ones, 54 to 57 yards is a coin flip (see below)
-	if quarter == 4 and diff <= 0 and diff >= -3 and down < 4 and fg_dist <= 52:
+	if quarter == 4 and diff <= 0 and diff >= -3 and down < 4 and _fg_p(fg_dist) >= FG_DEPENDABLE:
 		var burn: int = 40 * (4 - down)       # a kneel always costs 40 seconds, whatever the defense's timeouts
 		if clock - burn >= 6 and clock - burn <= 25 and clock <= 150:
 			return "kneel"
-		if fg_dist <= 47 and clock <= 25 and clock - burn < 6:
+		if _fg_p(fg_dist) >= FG_SURE and clock <= 25 and clock - burn < 6:
 			return "field_goal"      # no time left to drain: take the sure points now
 	if clock <= 10:
-		if fg_dist <= 53 and (quarter == 2 or (diff <= 0 and diff >= -3)):
+		if _fg_p(fg_dist) >= FG_LAST and (quarter == 2 or (diff <= 0 and diff >= -3)):
 			return "field_goal"
-		if fg_dist <= 57 and (quarter == 2 or (diff <= 0 and diff >= -3)) and (quarter == 2 or _long_try()):
+		if _fg_p(fg_dist) >= FG_LONG and (quarter == 2 or (diff <= 0 and diff >= -3)) and (quarter == 2 or _long_try()):
 			return "field_goal"
 		if quarter == 4 and diff <= -4 and diff >= -8 and ball_on >= 35:
 			return "hail_mary"
@@ -255,13 +264,29 @@ var _long_try_q: int = -1
 var _long_try_yes: bool = false
 
 
+## How far a coach will send his kicker is a matter of what HIS kicker makes, in this stadium (the stadium's cold and altitude, not the
+## wind of the day, which nobody knows before the kick): the chance he makes a kick of `dist` yards.
+const FG_NORMAL: float = 0.57       # fourth down: he kicks when his kicker makes it this often (about 57 yards for an average kicker)
+const FG_LAST: float = 0.55         # the last seconds of a half, or to win or tie the game
+const FG_LONG: float = 0.38         # a very long try that would win or tie it: a coin flip (about 59 yards for an average kicker)
+const FG_DEPENDABLE: float = 0.72   # worth running the clock down for with kneels (about 51 yards)
+const FG_SURE: float = 0.80         # take the points now, no time to drain (about 47 yards)
+const FG_FAR: float = 0.45          # out of range at the end of the half: kneel it
+
+
+func _fg_p(dist: int) -> float:
+	if dist > 75:
+		return 0.0
+	return SpecialTeams.fg_chance(offense.special("K"), offense.special("LS"), float(dist) + float(site.get("dshift", 0.0)))
+
+
 func _fourth_down_choice() -> String:
 	var fg_dist: int = 100 - ball_on + 17
-	if quarter == 4 and clock <= 60 and score_diff() <= 0 and score_diff() >= -3 and fg_dist > 53 and fg_dist <= 57 and _long_try():
+	if quarter == 4 and clock <= 60 and score_diff() <= 0 and score_diff() >= -3 and _fg_p(fg_dist) >= FG_LONG and _fg_p(fg_dist) < FG_NORMAL and _long_try():
 		return "field_goal"
 	if quarter == 4 and clock <= 360 and score_diff() <= -4 and (ball_on >= 35 or clock <= 150):
 		return "go"
-	if fg_dist <= 53:
+	if _fg_p(fg_dist) >= FG_NORMAL:
 		return "field_goal"
 	if ball_on >= 50 and to_go <= 2:
 		return "go"
@@ -275,9 +300,139 @@ func situation() -> Dictionary:
 	return {"down": down, "to_go": to_go, "ball_on": ball_on, "quarter": mini(quarter, 4), "clock": clock, "diff": score_diff()}   # overtime reads as a late, close fourth quarter
 
 
+## Does the human kicker (job "K": field goals, extra points, kickoffs) or punter (job "P") take this team's kick?
+func _human_kicks(team: Team, job: String) -> bool:
+	return role != null and team == user_team and role.has_method("kicks") and bool(role.call("kicks", job))
+
+
+## Does the human take his team's returns (job "KR" or "PR")? A role player or backup at running back, receiver or defensive back
+## who is the team's returner (never a kicker or punter, and never in a quick game: the stand-in has no career id).
+func _human_returns(team: Team, job: String) -> bool:
+	if role == null or team != user_team or role.me == null or role.me.uid == "" or role.has_method("kicks"):
+		return false
+	var sp: Player = team.special(job)
+	return sp != null and sp.uid == role.me.uid
+
+
+## Does the human snap for his team (the long snapper)?
+func _human_snaps(team: Team) -> bool:
+	return role != null and team == user_team and role.has_method("kicks") and bool(role.call("kicks", "LS"))
+
+
+## Is the human one of his team's two gunners (a role player or backup, never a specialist)?
+func _human_gunner(team: Team) -> bool:
+	if role == null or team != user_team or role.me == null or role.me.uid == "" or role.has_method("kicks"):
+		return false
+	for g in team.gunners:
+		if (g as Player).uid == role.me.uid:
+			return true
+	return false
+
+
+## A game with a human kicker or punter has wind (the others have none, so the league's numbers stay as calibrated).
+func _wind_on() -> bool:
+	return (role != null and role.has_method("kicks")) or float(site.get("wind", 0.0)) > 0.0
+
+
+## Sets where the game is played (a team id: its home stadium; "" = a neutral, calm site such as the Super Bowl). Call it after start().
+func set_stadium(home_id: String, snow: bool = false) -> void:
+	site = Stadiums.effects(Stadiums.profile(home_id), snow)
+
+
+func _next_wind() -> Dictionary:
+	if not _wind_on():
+		return {}
+	if wind_base < 0.0:
+		wind_base = float(site["wind"]) * rng.randf_range(0.6, 1.4) if not site.is_empty() else pow(rng.randf(), 1.4) * 18.0
+	return KickChoices.make_wind(wind_base, rng)
+
+
+## What a kick's ctx carries: its wind, the human's read of it, and the coordinators' calls.
+func _kick_info(kind: String, kicking: Team, receiving: Team, human: bool) -> Dictionary:
+	var kick: Dictionary = {"kind": kind, "user": human, "wind": _next_wind(), "site": site}
+	var kp: Player = kicking.special("P" if kind == "punt" else "K")
+	var acc: float = kp.stat("punt_accuracy" if kind == "punt" else "kick_accuracy")
+	if human and not (kick["wind"] as Dictionary).is_empty():
+		kick["hint"] = KickChoices.read_wind(kick["wind"], acc, rng)
+	elif human:
+		kick["hint"] = {"text": "calm", "along": 0.0, "cross": 0.0}
+	if kind == "field_goal" or kind == "xp" or kind == "punt":
+		if _human_snaps(kicking):
+			kick["user_ls"] = true
+	if kind == "punt" and _human_gunner(kicking):
+		kick["user_gun"] = true
+		kick["jam"] = KickChoices.make_jam(rng)
+		kick["jam_hint"] = KickChoices.jam_hint(int(kick["jam"]), role.me.stat("awareness"), rng)
+	if (kind == "punt" and _human_returns(receiving, "PR")) or (kind == "kickoff" and _human_returns(receiving, "KR")):
+		kick["user_ret"] = true            # the human returns it: the lane is hidden from him, he reads the coverage
+		kick["lane"] = KickChoices.make_lane(rng)
+		kick["lane_hint"] = KickChoices.lane_hint(int(kick["lane"]), SpecialTeams.return_skill(role.me), rng)
+	match kind:
+		"field_goal":
+			kick["dist"] = 100 - ball_on + 17
+		"xp":
+			kick["dist"] = 33
+		"punt":
+			kick["call"] = StCoordinator.punt_call(kicking, receiving, ball_on, rng, to_go if down == 4 else 10)
+			var rsit: Dictionary = situation()
+			rsit["diff"] = -int(rsit["diff"])
+			kick["rcall"] = StCoordinator.return_call(receiving, kicking, rsit, rng)
+		"kickoff":
+			kick["call"] = StCoordinator.kickoff_call(kicking, receiving, _kick_sit(kicking, receiving), rng)
+	return kick
+
+
+func _kick_sit(kicking: Team, receiving: Team) -> Dictionary:
+	return {"quarter": mini(quarter, 4), "clock": clock, "diff": int(score[kicking.id]) - int(score[receiving.id])}
+
+
+## The effects of a kick's picks and wind (the human's picks, or the standard technique and an AI's aim). {} in a game without wind.
+func _kick_fx(kind: String, ctx: PlayContext, dist: int) -> Dictionary:
+	if not _wind_on():
+		return {}
+	var kick: Dictionary = ctx.kick if ctx != null else {}
+	var wind: Dictionary = kick.get("wind", {})
+	if wind.is_empty():
+		wind = _next_wind()
+	var picks: Dictionary = ctx.choices if (ctx != null and bool(kick.get("user", false))) else {"aim": KickChoices.ai_aim(wind, rng)}
+	var fx: Dictionary = KickChoices.effects(kind, picks, wind, dist)
+	fx["dshift"] = float(fx.get("dshift", 0.0)) + float(site.get("dshift", 0.0))        # the stadium's cold and altitude
+	fx["gshift"] = float(fx.get("gshift", 0.0)) + float(site.get("gshift", 0.0))
+	fx["fshift"] = float(fx.get("fshift", 0.0)) + float(site.get("fshift", 0.0))
+	return fx
+
+
+## The next kick the human kicker takes (an extra point or a kickoff), as a play context.
+func _queued_ctx() -> PlayContext:
+	var item: Dictionary = kick_queue[0]
+	var t: Team = item["team"]
+	var c := PlayContext.new()
+	c.kind = String(item["kind"])
+	if c.kind == "xp":
+		c.off_team = t
+		c.def_team = other(t)
+		c.ball_on = 85
+	else:
+		c.off_team = other(t)       # the kicking team
+		c.def_team = t
+		c.ball_on = 35
+	c.down = down
+	c.to_go = to_go
+	c.kick = _kick_info(c.kind, c.off_team, c.def_team, _human_kicks(c.off_team, "K"))
+	c.choices = KickChoices.return_defaults() if bool(c.kick.get("user_ret", false)) else (KickChoices.snap_defaults() if bool(c.kick.get("user_ls", false)) else KickChoices.default_picks(c.kind))
+	return c
+
+
+## The human's pick for a kick group (the UI calls this; the picks are read when the kick is resolved).
+func choose_kick(ctx: PlayContext, group_id: String, key: String) -> void:
+	ctx.choices[group_id] = key
+
+
 func prepare_play() -> PlayContext:
 	var def_team: Team = defense()
 	sub_log = []
+	if not kick_queue.is_empty():
+		return _queued_ctx()
 	for t in [user_team, opp_team]:
 		var lead: int = int(score[t.id]) - int(score[other(t).id])
 		t.garbage_time = quarter == 4 and clock <= 300 and lead > 17
@@ -380,6 +535,15 @@ func prepare_play() -> PlayContext:
 		ctx.kind = choice
 		ctx.off_team = offense
 		ctx.def_team = def_team
+		if _wind_on() and (choice == "punt" or choice == "field_goal"):
+			ctx.kick = _kick_info(choice, offense, def_team, _human_kicks(offense, "P" if choice == "punt" else "K"))
+			ctx.choices = KickChoices.snap_defaults() if bool(ctx.kick.get("user_ls", false)) else KickChoices.default_picks(choice)
+		elif choice == "punt" and _human_returns(def_team, "PR"):
+			ctx.kick = _kick_info(choice, offense, def_team, false)
+			ctx.choices = KickChoices.return_defaults()
+		elif choice == "punt" and _human_gunner(offense):
+			ctx.kick = _kick_info(choice, offense, def_team, false)
+			ctx.choices = KickChoices.gunner_defaults()
 	ctx.down = down
 	ctx.to_go = to_go
 	ctx.ball_on = ball_on
@@ -458,9 +622,13 @@ func execute(ctx: PlayContext) -> PlayResult:
 	elif ctx.kind == "hail_mary":
 		res = _do_hail_mary()
 	elif ctx.kind == "punt":
-		res = _do_punt()
+		res = _do_punt(ctx)
 	elif ctx.kind == "field_goal":
-		res = _do_field_goal()
+		res = _do_field_goal(ctx)
+	elif ctx.kind == "xp":
+		res = _do_extra_point(ctx)
+	elif ctx.kind == "kickoff":
+		res = _do_kickoff(ctx)
 	else:
 		res = resolver.resolve(ctx)
 		if res.outcome == "run" or res.outcome == "complete":
@@ -519,28 +687,126 @@ func _do_hail_mary() -> PlayResult:
 	return res
 
 
-func _do_punt() -> PlayResult:
+func _do_punt(ctx: PlayContext = null) -> PlayResult:
 	var res := PlayResult.new()
 	res.outcome = "punt"
-	res.yards = clampi(roundi(rng.randfn(44.0, 5.0)), 30, 60)
+	var rec: Team = defense()
+	# both special teams coordinators call it: the punting team's kick, the receiving team's answer
+	var pcall: String
+	var rcall: String
+	if ctx != null and ctx.kick.has("call"):
+		pcall = String(ctx.kick["call"])         # (called before the snap, so a human punter can see it)
+		rcall = String(ctx.kick["rcall"])
+	else:
+		pcall = StCoordinator.punt_call(offense, rec, ball_on, rng, to_go if down == 4 else 10)
+		var rsit: Dictionary = situation()
+		rsit["diff"] = -int(rsit["diff"])
+		rcall = StCoordinator.return_call(rec, offense, rsit, rng)
+	if pcall == "fake":
+		return _do_fake(false, rec, rcall)
+	var fx: Dictionary = _kick_fx("punt", ctx, 0)
+	var punter: Player = KickChoices.adjusted(offense.special("P"), fx.get("stats", {}))
+	if pcall == "directional" and ctx != null and bool(ctx.kick.get("user", false)) and String(ctx.choices.get("tech", "")) == "pin":
+		punter = KickChoices.adjusted(punter, {"punt_accuracy": 4.0})       # the technique fits the call
+	var lsx: Dictionary = _snap_fx(ctx, "punt")
+	var ls_p: Player = KickChoices.adjusted(offense.special("LS"), lsx.get("stats", {}))
+	var popts: Dictionary = {"call": pcall, "rcall": rcall, "cov": offense.unit_edge() + float(lsx.get("cov", 0.0)), "ret": rec.unit_edge(),
+			"gshift": float(fx.get("gshift", 0.0)), "block": float(lsx.get("block", 1.0))}
+	var gun_won: int = 0
+	if ctx != null and bool(ctx.kick.get("user_gun", false)):
+		var gp: float = KickChoices.gunner_win_chance(KickChoices.player_gunner_rating(role.me), rec.unit_edge(), ctx.choices, int(ctx.kick.get("jam", 0)))
+		gun_won = 1 if rng.randf() < gp else -1
+		popts["gun"] = gun_won
+	if ctx != null and bool(ctx.kick.get("user_ret", false)):
+		popts.merge(_return_opts(ctx))
+	res.special = SpecialTeams.punt(punter, ls_p, rec.special("PR"), ball_on, rng, popts)
+	if gun_won != 0:
+		res.special["gun_won"] = gun_won > 0
+	res.special["call"] = pcall
+	res.special["rcall"] = rcall
+	res.yards = int(res.special["gross"])
 	res.seconds = 12
-	res.lines.append("%s punt it away %d yards." % [offense.nickname, res.yards])
+	if rcall == "rush":
+		res.lines.append("%s send the rush." % rec.nickname)
+	if String(res.special["kind"]) == "blocked":
+		res.lines.append("%s punt: the kick is BLOCKED!" % offense.nickname)
+	else:
+		res.lines.append("%s punt it away %d yards." % [offense.nickname, res.yards])
 	return res
 
 
-func _do_field_goal() -> PlayResult:
+## A fake punt or fake field goal, called by the coordinator: a run or a pass for the first down.
+func _do_fake(field_goal: bool, rec: Team, rcall: String) -> PlayResult:
+	var res := PlayResult.new()
+	var good: bool = StCoordinator.fake_success(offense, rec, rcall, rng, field_goal)
+	var gain: int = to_go + rng.randi_range(0, 9) if good else rng.randi_range(0, maxi(to_go - 1, 0))
+	gain = mini(gain, 100 - ball_on)
+	res.outcome = ("fake_fg_" if field_goal else "fake_punt_") + ("good" if good else "fail")
+	res.yards = gain
+	res.seconds = 8 if field_goal else 10
+	res.special = {"kind": "fake", "good": good, "gain": gain, "fg": field_goal}
+	res.lines.append("%s line up for a %s... and it is a FAKE!" % [offense.nickname, "field goal" if field_goal else "punt"])
+	return res
+
+
+func _do_field_goal(ctx: PlayContext = null) -> PlayResult:
 	var res := PlayResult.new()
 	var dist: int = 100 - ball_on + 17
-	var p: float = 0.62
-	if dist <= 30:
-		p = 0.97
-	elif dist <= 40:
-		p = 0.92
-	elif dist <= 50:
-		p = 0.80
+	if down == 4 and StCoordinator.fg_fake(offense, dist, to_go, rng):
+		return _do_fake(true, defense(), "return")
+	var fx: Dictionary = _kick_fx("field_goal", ctx, dist)
+	var kicker: Player = KickChoices.adjusted(offense.special("K"), fx.get("stats", {}))
+	var lsx: Dictionary = _snap_fx(ctx, "field_goal")
+	var ls_p: Player = KickChoices.adjusted(offense.special("LS"), lsx.get("stats", {}))
+	res.special = SpecialTeams.field_goal(kicker, ls_p, dist, rng,
+			{"cov": offense.unit_edge(), "ret": defense().unit_edge(), "dshift": float(fx.get("dshift", 0.0)), "block": float(fx.get("block", 1.0)) * float(lsx.get("block", 1.0))})
+	res.special["dist"] = dist
 	res.seconds = 8
 	res.lines.append("%s attempt a %d-yard field goal." % [offense.nickname, dist])
-	res.outcome = "field_goal_good" if rng.randf() < p else "field_goal_miss"
+	res.outcome = "field_goal_good" if bool(res.special["good"]) else "field_goal_miss"
+	return res
+
+
+## A human snapper's snap and block (see KickChoices.snap_effects); {} when none snaps.
+func _snap_fx(ctx: PlayContext, kind: String) -> Dictionary:
+	if ctx == null or not bool(ctx.kick.get("user_ls", false)):
+		return {}
+	return KickChoices.snap_effects(ctx.choices, kind)
+
+
+## What a human returner's picks do to the return (see KickChoices.return_effects).
+func _return_opts(ctx: PlayContext) -> Dictionary:
+	var fx: Dictionary = KickChoices.return_effects(ctx.choices, int(ctx.kick.get("lane", 1)))
+	fx.erase("lane_hit")
+	return fx
+
+
+## A human kicker's extra point (the AI's is rolled inside _touchdown).
+func _do_extra_point(ctx: PlayContext) -> PlayResult:
+	var res := PlayResult.new()
+	var fx: Dictionary = _kick_fx("xp", ctx, 33)
+	var k: Player = KickChoices.adjusted(ctx.off_team.special("K"), fx.get("stats", {}))
+	var p: float = SpecialTeams.xp_chance(k, float(fx.get("dshift", 0.0)))
+	var lsx: Dictionary = _snap_fx(ctx, "xp")
+	if not lsx.is_empty():
+		var ls0: Player = ctx.off_team.special("LS")
+		p = clampf(p + (SpecialTeams.snap_skill(KickChoices.adjusted(ls0, lsx.get("stats", {}))) - SpecialTeams.snap_skill(ls0)) * 0.0006, 0.5, 0.999)
+	var good: bool = rng.randf() < p
+	res.special = {"good": good, "chance": p, "dist": 33}
+	res.outcome = "xp_good" if good else "xp_miss"
+	res.seconds = 0
+	res.lines.append("%s line up for the extra point." % ctx.off_team.nickname)
+	return res
+
+
+## A human kicker's kickoff: the coordinator's call (made before the snap) executed with his picks.
+func _do_kickoff(ctx: PlayContext) -> PlayResult:
+	var res := PlayResult.new()
+	res.outcome = "kickoff"
+	res.seconds = 0
+	res.special = _roll_kickoff(ctx.def_team, String(ctx.kick.get("call", "deep")), ctx)
+	res.special["call"] = String(ctx.kick.get("call", "deep"))
+	res.lines.append("%s kick off." % ctx.off_team.nickname)
 	return res
 
 
@@ -574,21 +840,52 @@ func apply_result(ctx: PlayContext, res: PlayResult) -> Array:
 	var def_team: Team = defense()
 
 	match res.outcome:
-		"punt":
-			var land: int = ball_on + res.yards
-			if land >= 100:
-				ev.append("Touchback.")
-				_change_possession(20)
+		"fake_punt_good", "fake_fg_good", "fake_punt_fail", "fake_fg_fail":
+			_st_add(off_team.special("K" if bool(res.special["fg"]) else "P"), "fakes")
+			if bool(res.special["good"]):
+				_st_add(off_team.special("K" if bool(res.special["fg"]) else "P"), "fakes_good")
+				ev.append("The fake works: %d yards and a first down!" % int(res.special["gain"]))
+				if ball_on + int(res.special["gain"]) >= 100:
+					_touchdown(off_team, ev)
+				else:
+					ball_on += int(res.special["gain"])
+					down = 1
+					to_go = mini(10, 100 - ball_on)
+					tracker.bump(off_team.id, "first_downs")
 			else:
-				_change_possession(100 - land)
+				ev.append("The fake is stopped short! %s take over." % def_team.nickname)
+				_change_possession(100 - (ball_on + int(res.special["gain"])))
+		"xp_good", "xp_miss":
+			kick_queue.pop_front()
+			var kt: Team = ctx.off_team
+			var xk: Player = kt.special("K")
+			_st_add(xk, "xpa")
+			if res.outcome == "xp_good":
+				_add_score(kt, 1)
+				_st_add(xk, "xpm")
+				ev.append("The extra point is good. %s +1. (+7)" % kt.nickname)
+			else:
+				ev.append("The extra point is missed. (+6)")
+			_kickoff_to(other(kt), ev)
+		"kickoff":
+			kick_queue.pop_front()
+			var ktm: Team = ctx.def_team       # the receiving team
+			_apply_kickoff(ktm, res.special, String(res.special.get("call", "deep")), ev)
+		"punt":
+			_apply_punt(res, ev, off_team, def_team)
 		"field_goal_good":
 			_add_score(off_team, 3)
-			ev.append("The kick is GOOD! %s +3." % off_team.nickname)
+			_note_field_goal(res, off_team, true)
+			ev.append("The %d-yard kick is GOOD! %s +3." % [int(res.special.get("dist", 0)), off_team.nickname])
 			if game_over:
 				ev.append("--- FINAL (overtime) ---")
-			_kickoff_to(def_team)
+			_kickoff_to(def_team, ev)
 		"field_goal_miss":
-			ev.append("No good! %s take over." % def_team.nickname)
+			_note_field_goal(res, off_team, false)
+			if bool(res.special.get("blocked", false)):
+				ev.append("BLOCKED! %s take over." % def_team.nickname)
+			else:
+				ev.append("No good! %s take over." % def_team.nickname)
 			_change_possession(maxi(20, 107 - ball_on))
 		"penalty":
 			var new_ball: int = mini(ball_on + res.yards, 99)
@@ -625,8 +922,8 @@ func apply_result(ctx: PlayContext, res: PlayResult) -> Array:
 			ev.append_array(_injure(inj))
 	res.seconds = _clock_seconds(pre_off, pre_diff, pre_clock, ctx, res, ev)
 	clock -= res.seconds
-	if clock <= 0 and not game_over:
-		_end_quarter(ev)
+	if clock <= 0 and not game_over and kick_queue.is_empty():
+		_end_quarter(ev)       # (a human kicker's extra point and kickoff come first)
 	return ev
 
 
@@ -692,12 +989,18 @@ func _touchdown(team: Team, ev: Array) -> void:
 		ev.append("TOUCHDOWN %s! They win it in overtime." % team.nickname)
 		ev.append("--- FINAL (overtime) ---")
 		return
-	if rng.randf() < 0.94:
+	if (_human_kicks(team, "K") or _human_snaps(team)) and clock > 0:
+		kick_queue.append({"kind": "xp", "team": team})      # the human kicks it: the extra point is the next play
+		return
+	var kick: Player = team.special("K")
+	_st_add(kick, "xpa")
+	if rng.randf() < SpecialTeams.xp_chance(kick):
 		_add_score(team, 1)
+		_st_add(kick, "xpm")
 		ev.append("TOUCHDOWN %s! Extra point is good. (+7)" % team.nickname)
 	else:
 		ev.append("TOUCHDOWN %s! The extra point is missed. (+6)" % team.nickname)
-	_kickoff_to(other(team))
+	_kickoff_to(other(team), ev)
 
 
 func _add_score(team: Team, pts: int) -> void:
@@ -707,12 +1010,192 @@ func _add_score(team: Team, pts: int) -> void:
 		ended_in_ot = true
 
 
-func _kickoff_to(team: Team) -> void:
+## A kickoff: the other team kicks deep to `team` (SpecialTeams.kickoff decides where the drive starts). Lines go to `ev`.
+func _kickoff_to(team: Team, ev: Array = []) -> void:
+	var kicking: Team = other(team)
+	if (_human_kicks(kicking, "K") or _human_returns(team, "KR")) and clock > 0 and not game_over:
+		kick_queue.append({"kind": "kickoff", "team": team})      # the human kicks or returns it: the kickoff is the next play
+		return
+	var kcall: String = StCoordinator.kickoff_call(kicking, team, _kick_sit(kicking, team), rng)
+	_apply_kickoff(team, _roll_kickoff(team, kcall, null), kcall, ev)
+
+
+## Rolls a kickoff to `team` (with a human kicker's picks and the wind when there are any).
+func _roll_kickoff(team: Team, kcall: String, ctx: PlayContext) -> Dictionary:
+	var kicking: Team = other(team)
+	var fx: Dictionary = _kick_fx("kickoff", ctx, 0)
+	var k: Player = KickChoices.adjusted(kicking.special("K"), fx.get("stats", {}))
+	var kopts: Dictionary = {"call": kcall, "cov": kicking.unit_edge() + float(fx.get("cov", 0.0)), "ret": team.unit_edge(), "fshift": float(fx.get("fshift", 0.0))}
+	if ctx != null and bool(ctx.kick.get("user_ret", false)):
+		kopts.merge(_return_opts(ctx))
+	return SpecialTeams.kickoff(k, team.special("KR"), rng, kopts)
+
+
+## Puts a kickoff's result into the game: the counters, the log and the receiving team's drive.
+func _apply_kickoff(team: Team, ko: Dictionary, kcall: String, ev: Array) -> void:
+	var kicking: Team = other(team)
+	var k: Player = kicking.special("K")
+	var rt: Player = team.special("KR")
+	var kind: String = String(ko["kind"])
+	_st_add(k, "ko")
+	if kind != "onside_won" and kind != "onside_lost":
+		_st_add(k, "ko_yds", float(ko["flight"]))
+		_st_add(k, "ko_start", float(ko["start"]))
+	if kind == "onside_won" or kind == "onside_lost":
+		_st_add(k, "onside")
+		if kind == "onside_won":
+			_st_add(k, "onside_won")
+			ev.append(("%s spring a SURPRISE onside kick... and RECOVER it!" if kcall == "surprise" else "%s try an onside kick... and RECOVER it!") % kicking.nickname)
+			offense = kicking
+		else:
+			ev.append(("%s try a surprise onside kick, but %s come up with it." if kcall == "surprise" else "%s try an onside kick, but %s come up with it.") % [kicking.nickname, team.nickname])
+			offense = team
+		ball_on = clampi(int(ko["start"]), 1, 99)
+		down = 1
+		to_go = mini(10, 100 - ball_on)
+		_series_started()
+		ev.append("%s start at %s." % [offense.nickname, spot_text()])
+		return
+	if kind == "fumble":
+		_st_add(rt, "kr")
+		_st_add(rt, "kr_yds", float(ko["ret"]))
+		_st_add(rt, "fumbles")
+		ev.append("%s FUMBLES the return! %s recover it." % [rt.full_name, kicking.nickname])
+		offense = kicking
+		ball_on = clampi(100 - int(ko["start"]), 1, 99)
+		down = 1
+		to_go = mini(10, 100 - ball_on)
+		_series_started()
+		ev.append("%s start at %s." % [offense.nickname, spot_text()])
+		return
+	if kcall == "squib":
+		ev.append("%s squib it." % kicking.nickname)
+	match kind:
+		"touchback":
+			_st_add(k, "ko_tb")
+			ev.append("%s kick it deep: touchback." % kicking.nickname)
+		"out":
+			ev.append("%s kick it out of bounds: the ball comes out at the 40." % kicking.nickname)
+		"short":
+			ev.append("%s kick it short of the landing zone: the ball is spotted at the 40." % kicking.nickname)
+		"td":
+			_st_add(rt, "kr")
+			_st_add(rt, "kr_yds", float(ko["ret"]))
+			_st_add(rt, "kr_td")
+			ev.append("%s catch it and take it ALL the way back!" % rt.full_name)
+		_:
+			_st_add(rt, "kr")
+			_st_add(rt, "kr_yds", float(ko["ret"]))
+			if String(ko.get("pen", "")) == "holding":
+				ev.append("%s return it, but there is HOLDING on the return team: ten yards back." % rt.full_name)
+			else:
+				ev.append("%s return it %d yards." % [rt.full_name, int(ko["ret"])])
 	offense = team
-	ball_on = 25
+	ball_on = clampi(int(ko["start"]), 1, 99)
 	down = 1
-	to_go = 10
+	to_go = mini(10, 100 - ball_on)
 	_series_started()
+	if kind == "td":
+		_touchdown(team, ev)
+		return
+	ev.append("%s start at %s." % [team.nickname, spot_text()])
+
+
+## Counts a punt for the punter and the returner and puts the ball where it came down.
+func _apply_punt(res: PlayResult, ev: Array, off_team: Team, def_team: Team) -> void:
+	var k: Dictionary = res.special
+	var p: Player = off_team.special("P")
+	var rp: Player = def_team.special("PR")
+	var kind: String = String(k["kind"])
+	_st_add(p, "punts")
+	if k.has("gun_won") and role != null and role.me != null:
+		_st_add(role.me, "gun_reps")
+		if bool(k["gun_won"]):
+			_st_add(role.me, "gun_wins")
+			if kind == "downed":
+				_st_add(role.me, "downs")
+			elif kind == "return" and rng.randf() < 0.4:
+				_st_add(role.me, "st_tackles")
+	if kind == "blocked":
+		_st_add(p, "punt_blocked")
+		ev.append("The punt is blocked! %s take over." % def_team.nickname)
+	else:
+		_st_add(p, "punt_yds", float(k["gross"]))
+		_st_add(p, "punt_net", float(k["net"]))
+		match kind:
+			"touchback":
+				_st_add(p, "punt_tb")
+				ev.append("Touchback.")
+			"fair_catch":
+				_st_add(rp, "pr_fc")
+				ev.append("%s signal for a fair catch." % rp.full_name)
+			"out":
+				ev.append("The punt goes out of bounds.")
+			"downed":
+				ev.append("The punt is downed.")
+			"rough":
+				_st_add(p, "punt_rough")
+				ev.append("ROUGHING THE KICKER on the rush! 15 yards and a first down for %s." % off_team.nickname)
+				ball_on = mini(ball_on + 15, 99)
+				down = 1
+				to_go = mini(10, 100 - ball_on)
+				return
+			"td":
+				_st_add(rp, "pr")
+				_st_add(rp, "pr_yds", float(k["ret"]))
+				_st_add(rp, "pr_td")
+				ev.append("%s fields it and takes it ALL the way back for a touchdown!" % rp.full_name)
+				_touchdown(def_team, ev)
+				return
+			"fumble":
+				_st_add(rp, "pr")
+				_st_add(rp, "pr_yds", float(k["ret"]))
+				_st_add(rp, "fumbles")
+				ev.append(("%s MUFFS the punt! %s recover it." if bool(k.get("muff", false)) else "%s FUMBLES the return! %s recover it.") % [rp.full_name, off_team.nickname])
+				ball_on = clampi(100 - int(k["spot"]), 1, 99)
+				down = 1
+				to_go = mini(10, 100 - ball_on)
+				_series_started()
+				ev.append("%s ball at %s." % [offense.nickname, spot_text()])
+				return
+			_:
+				_st_add(rp, "pr")
+				_st_add(rp, "pr_yds", float(k["ret"]))
+				if String(k.get("pen", "")) == "holding":
+					ev.append("%s return it, but there is HOLDING on the return team: ten yards back." % rp.full_name)
+				else:
+					ev.append("%s return it %d yards." % [rp.full_name, int(k["ret"])])
+		if kind != "touchback" and int(k["spot"]) <= 20:
+			_st_add(p, "punt_in20")
+	_change_possession(int(k["spot"]))
+
+
+func _note_field_goal(res: PlayResult, off_team: Team, good: bool) -> void:
+	var k: Player = off_team.special("K")
+	var dist: int = int(res.special.get("dist", 0))
+	_st_add(k, "fga")
+	if good:
+		_st_add(k, "fgm")
+	if dist >= 60:
+		_st_add(k, "fga_60")
+		if good:
+			_st_add(k, "fgm_60")
+	if dist >= 50:
+		_st_add(k, "fga_50")
+		if good:
+			_st_add(k, "fgm_50")
+	if bool(res.special.get("blocked", false)):
+		_st_add(k, "fg_blocked")
+
+
+func _st_add(p: Player, key: String, v: float = 1.0) -> void:
+	if p == null:
+		return
+	var id: String = GameLedger.pid(p)
+	if not st_lines.has(id):
+		st_lines[id] = {}
+	var d: Dictionary = st_lines[id]
+	d[key] = float(d.get(key, 0.0)) + v
 
 
 func _change_possession(new_ball_on: int) -> void:
@@ -776,7 +1259,7 @@ func _start_overtime(ev: Array) -> void:
 		ot_receiver = other(ot_receiver)
 	ev.append("--- Overtime ---" if ot_periods == 1 else "--- Overtime, period %d ---" % ot_periods)
 	ev.append("%s receive the kickoff." % ot_receiver.nickname)
-	_kickoff_to(ot_receiver)
+	_kickoff_to(ot_receiver, ev)
 
 
 func _end_quarter(ev: Array) -> void:
@@ -789,7 +1272,7 @@ func _end_quarter(ev: Array) -> void:
 		clock = quarter_seconds
 		timeouts = {user_team.id: 3, opp_team.id: 3}
 		clock_running = false
-		_kickoff_to(second_half_receiver)
+		_kickoff_to(second_half_receiver, ev)
 	elif quarter == 4:
 		if overtime_enabled and int(score[user_team.id]) == int(score[opp_team.id]):
 			_start_overtime(ev)

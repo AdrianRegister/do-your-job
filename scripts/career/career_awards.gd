@@ -408,7 +408,8 @@ static func summarize_season(st: CareerState, year: int) -> void:
 		"QB": ["pass_att", "pass_cmp", "pass_yds", "pass_td", "ints", "rush_yds"], "RB": ["rush_att", "rush_yds", "rush_td", "rec", "rec_yds", "rec_td"],
 		"FB": ["rush_att", "rush_yds", "rec", "rec_yds"], "WR": ["tgt", "rec", "rec_yds", "rec_td", "drops"], "TE": ["tgt", "rec", "rec_yds", "rec_td", "drops"],
 		"OL": ["pressures_allowed"], "DL": ["solo", "ast", "tfl", "sacks", "pressures", "pd", "ff", "fr"], "LB": ["solo", "ast", "tfl", "sacks", "pd", "def_ints", "ff", "fr"],
-		"CB": ["solo", "ast", "pd", "def_ints", "cov_tgt", "cov_rec", "cov_yds"], "S": ["solo", "ast", "tfl", "pd", "def_ints", "cov_tgt", "cov_rec", "cov_yds"]}
+		"CB": ["solo", "ast", "pd", "def_ints", "cov_tgt", "cov_rec", "cov_yds"], "S": ["solo", "ast", "tfl", "pd", "def_ints", "cov_tgt", "cov_rec", "cov_yds"],
+		"K": ["fga", "fgm", "fga_50", "fgm_50", "xpa", "xpm", "ko", "ko_tb", "ko_start", "onside"], "P": ["punts", "punt_yds", "punt_net", "punt_in20", "punt_tb", "punt_blocked"]}
 	for uid in st.ledger:
 		var rec: PlayerRecord = st.players.get(uid)
 		if rec == null:
@@ -417,7 +418,7 @@ static func summarize_season(st: CareerState, year: int) -> void:
 		var row: Dictionary = {"team": rec.team_id, "age": rec.age, "games": roundi(_v(line, "games")), "snaps": roundi(_v(line, "snaps")), "ovr": roundi(CareerProgression.overall(rec))}
 		if _v(line, "rating_n") > 0.0:
 			row["rating"] = CareerJson.q(_v(line, "rating_t") / _v(line, "rating_n") / 10.0, 1)       # his average game rating
-		for k in keep.get(rec.position, []):
+		for k in keep.get(rec.position, []) + ["kr", "kr_yds", "kr_td", "pr", "pr_yds", "pr_fc", "pr_td", "fumbles", "gun_reps", "gun_wins", "downs", "st_tackles"]:
 			if _v(line, String(k)) != 0.0:
 				row[String(k)] = CareerJson.q(_v(line, String(k)), 1)
 		rec.career_stats[str(year)] = row

@@ -19,7 +19,12 @@
    "play_calling": 66,
    "adaptability": 64
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Nick Sorensen",
+   "play_calling": 66,
+   "adaptability": 62
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -148,7 +153,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "DAL-005",
    "ovr": 65
   },
@@ -330,7 +335,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "DAL-012",
    "ovr": 65
   },
@@ -356,7 +361,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "DAL-013",
    "ovr": 65
   },
@@ -1662,32 +1667,6 @@
    "ovr": 59
   },
   {
-   "name": "Derek Dawson",
-   "number": 73,
-   "group": "OL",
-   "position": "G",
-   "positions": [
-    "G"
-   ],
-   "age": 25,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    54,
-    69,
-    55,
-    60,
-    63,
-    37,
-    52
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "DAL-064",
-   "ovr": 56
-  },
-  {
    "name": "Nate Reeves",
    "number": 9,
    "group": "QB",
@@ -1736,58 +1715,6 @@
    "ovr": 65
   },
   {
-   "name": "James Mitchell",
-   "number": 88,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 30,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    61,
-    62,
-    61,
-    45,
-    49,
-    59,
-    48
-   ],
-   "confidence": "estimated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "DAL-067",
-   "ovr": 55
-  },
-  {
-   "name": "Trevor Carter",
-   "number": 86,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 24,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    50,
-    59,
-    58,
-    53,
-    46,
-    52,
-    44
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "DAL-068",
-   "ovr": 52
-  },
-  {
    "name": "Tyrese Ellis",
    "number": 81,
    "group": "WR",
@@ -1811,6 +1738,72 @@
    "status": "practice_squad",
    "id": "DAL-069",
    "ovr": 62
+  },
+  {
+   "name": "Drew Evans",
+   "number": 7,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 33,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    98,
+    90,
+    95
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "DAL-070",
+   "ovr": 79
+  },
+  {
+   "name": "Bryce Cash",
+   "number": 6,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 28,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    56,
+    59,
+    55
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "DAL-071",
+   "ovr": 57
+  },
+  {
+   "name": "Julian Joseph",
+   "number": 40,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 32,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    74,
+    77,
+    71
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "DAL-072",
+   "ovr": 74
   }
  ]
 }

@@ -52,7 +52,7 @@ func _initialize() -> void:
 		ok(problems.is_empty(), "%s depth chart: %s" % [tid, str(problems)])
 		var t: Team = r.build_engine_team(book)
 		ok(t.starters.size() == 27, "%s engine team has 27 starters" % tid)
-		ok(t.bench_all.size() == 26, "%s engine bench has %d" % [tid, t.bench_all.size()])
+		ok(t.bench_all.size() == 23, "%s engine bench has %d" % [tid, t.bench_all.size()])
 		var rt: Dictionary = t.ratings()
 		print("%s %-22s depth means %s | ratings off_run %.1f off_pass %.1f def_run %.1f def_pass %.1f overall %.1f | OC %s DC %s" % [tid, r.display_name(),
 				str(r.group_means(book)), rt["off_run"], rt["off_pass"], rt["def_run"], rt["def_pass"], rt["overall"], t.oc_name, t.dc_name])
@@ -71,8 +71,8 @@ func _initialize() -> void:
 	# the cut-down rule: 69 -> 53 + 16 and the minimums hold; more players -> released
 	var bal: TeamRoster = rosters["BAL"]
 	var all_recs: Array = bal.records(book, "active") + bal.records(book, "practice")
-	var cut: Dictionary = TeamRoster.cut_down(all_recs, 45, 10)
-	ok(cut["active"].size() == 45 and cut["practice"].size() == 10 and cut["released"].size() == all_recs.size() - 55, "cut-down sizes")
+	var cut: Dictionary = TeamRoster.cut_down(all_recs, 48, 10)
+	ok(cut["active"].size() == 48 and cut["practice"].size() == 10 and cut["released"].size() == all_recs.size() - 58, "cut-down sizes")
 	var cc: Dictionary = {}
 	for rec4 in cut["active"]:
 		var g3: String = DepthRules.cut_group(rec4)

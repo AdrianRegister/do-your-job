@@ -19,7 +19,12 @@
    "play_calling": 80,
    "adaptability": 78
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Danny Smith",
+   "play_calling": 80,
+   "adaptability": 78
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -174,7 +179,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "TB-006",
    "ovr": 65
   },
@@ -754,7 +759,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "TB-028",
    "ovr": 64
   },
@@ -939,7 +944,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "",
-   "status": "active",
+   "status": "practice_squad",
    "id": "TB-035",
    "ovr": 64
   },
@@ -1421,32 +1426,6 @@
    "ovr": 59
   },
   {
-   "name": "Caleb Mercer",
-   "number": 28,
-   "group": "DB",
-   "position": "CB",
-   "positions": [
-    "CB"
-   ],
-   "age": 23,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    57,
-    55,
-    57,
-    64,
-    54,
-    54,
-    44
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "TB-055",
-   "ovr": 55
-  },
-  {
    "name": "Colin Knox",
    "number": 39,
    "group": "DB",
@@ -1733,58 +1712,6 @@
    "ovr": 60
   },
   {
-   "name": "Ko Kieft",
-   "number": 88,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 30,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    59,
-    60,
-    64,
-    50,
-    45,
-    58,
-    50
-   ],
-   "confidence": "estimated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "TB-067",
-   "ovr": 55
-  },
-  {
-   "name": "Elijah Dawson",
-   "number": 86,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 23,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    49,
-    62,
-    63,
-    45,
-    46,
-    55,
-    52
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "TB-068",
-   "ovr": 53
-  },
-  {
    "name": "Isaiah Foster",
    "number": 87,
    "group": "WR",
@@ -1808,6 +1735,72 @@
    "status": "practice_squad",
    "id": "TB-069",
    "ovr": 58
+  },
+  {
+   "name": "Malik Payne",
+   "number": 13,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 33,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    74,
+    87,
+    66
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "TB-070",
+   "ovr": 80
+  },
+  {
+   "name": "Dylan Bradley",
+   "number": 6,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 26,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    78,
+    79,
+    76
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "TB-071",
+   "ovr": 78
+  },
+  {
+   "name": "Jordan House",
+   "number": 53,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 28,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    68,
+    76,
+    75
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "TB-072",
+   "ovr": 72
   }
  ]
 }

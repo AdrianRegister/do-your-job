@@ -13,7 +13,10 @@
    "DL": {"speed_rusher": [0.5, -8], "power_rusher": [0, 6], "run_stuffer": [-0.5, 10], "interior_disruptor": [-0.5, -2]},
    "LB": {"run_stuffer": [0, 6], "coverage": [0.5, -8], "blitzer": [0, -2], "balanced": [0, 0]},
    "CB": {"man_shutdown": [0, -2], "zone_ball_hawk": [0.5, 0], "press_physical": [1, 8]},
-   "S": {"free_safety": [0, -4], "box_safety": [-0.5, 10], "hybrid": [0, 2]}
+   "S": {"free_safety": [0, -4], "box_safety": [-0.5, 10], "hybrid": [0, 2]},
+   "K": {"power_leg": [0, 4], "accurate": [0, -4], "balanced": [0, 0]},
+   "P": {"boomer": [0.5, 4], "directional": [0, -3], "hang_time": [0.5, 2], "balanced": [0, 0]},
+   "LS": {"accurate": [0, 0], "quick": [0, -4], "blocker": [0.5, 8]}
   }
  },
  "positions": {
@@ -540,6 +543,142 @@
       "ball_skills": 0,
       "awareness": 2,
       "run_defense": 0
+     }
+    }
+   ]
+  },
+  "K": {
+   "label": "Kicker",
+   "details": {
+    "K": "Kicker"
+   },
+   "slots": {
+    "K": "K"
+   },
+   "base": 60,
+   "archetypes": [
+    {
+     "id": "power_leg",
+     "label": "Power leg",
+     "blurb": "A big leg: the long field goals and the touchbacks.",
+     "shape": {
+      "kick_power": 10,
+      "kick_accuracy": -6,
+      "kickoff": 8
+     }
+    },
+    {
+     "id": "accurate",
+     "label": "Accurate kicker",
+     "blurb": "Automatic inside the 45, less leg for the long ones.",
+     "shape": {
+      "kick_power": -6,
+      "kick_accuracy": 10,
+      "kickoff": -4
+     }
+    },
+    {
+     "id": "balanced",
+     "label": "Balanced",
+     "blurb": "Does a bit of everything.",
+     "shape": {
+      "kick_power": 2,
+      "kick_accuracy": 2,
+      "kickoff": 0
+     }
+    }
+   ]
+  },
+  "P": {
+   "label": "Punter",
+   "details": {
+    "P": "Punter"
+   },
+   "slots": {
+    "P": "P"
+   },
+   "base": 60,
+   "archetypes": [
+    {
+     "id": "boomer",
+     "label": "Boomer",
+     "blurb": "Distance first: a big leg and a long field.",
+     "shape": {
+      "punt_power": 10,
+      "punt_accuracy": -6,
+      "hang_time": 2
+     }
+    },
+    {
+     "id": "directional",
+     "label": "Directional punter",
+     "blurb": "Places it inside the 20 and out of the returner's hands.",
+     "shape": {
+      "punt_power": -6,
+      "punt_accuracy": 10,
+      "hang_time": 2
+     }
+    },
+    {
+     "id": "hang_time",
+     "label": "Hang-time punter",
+     "blurb": "High, slow kicks that let the coverage get there.",
+     "shape": {
+      "punt_power": -4,
+      "punt_accuracy": 0,
+      "hang_time": 12
+     }
+    },
+    {
+     "id": "balanced",
+     "label": "Balanced",
+     "blurb": "Does a bit of everything.",
+     "shape": {
+      "punt_power": 2,
+      "punt_accuracy": 2,
+      "hang_time": 2
+     }
+    }
+   ]
+  },
+  "LS": {
+   "label": "Long snapper",
+   "details": {
+    "LS": "Long snapper"
+   },
+   "slots": {
+    "LS": "LS"
+   },
+   "base": 60,
+   "archetypes": [
+    {
+     "id": "accurate",
+     "label": "Accurate snapper",
+     "blurb": "Every ball on the hold's hands, every time.",
+     "shape": {
+      "snap_accuracy": 10,
+      "snap_speed": -2,
+      "blocking": -6
+     }
+    },
+    {
+     "id": "quick",
+     "label": "Quick snapper",
+     "blurb": "Gets the ball back fast: fewer blocked kicks.",
+     "shape": {
+      "snap_accuracy": -4,
+      "snap_speed": 10,
+      "blocking": -2
+     }
+    },
+    {
+     "id": "blocker",
+     "label": "Snapper who blocks",
+     "blurb": "Holds up his man after the snap and gets downfield.",
+     "shape": {
+      "snap_accuracy": 0,
+      "snap_speed": -2,
+      "blocking": 10
      }
     }
    ]

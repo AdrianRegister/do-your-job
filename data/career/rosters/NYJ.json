@@ -19,7 +19,12 @@
    "play_calling": 62,
    "adaptability": 60
   },
-  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data)."
+  "st": {
+   "name": "Chris Banjo",
+   "play_calling": 58,
+   "adaptability": 58
+  },
+  "note": "Coordinator names from the 2026 team pages on Wikipedia (Pro Football Reference blocked the fetch); the play_calling and adaptability ratings are estimates (Vic Fangio 94/92 and Matt Nagy 78/76 are carried over from the game's earlier data). The special teams coordinator names are from the Wikipedia list of current NFL special teams coordinators (fetched 2026-11-29); the ratings are estimates from reputation and the unit's recent results."
  },
  "players": [
   {
@@ -435,7 +440,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "O",
-   "status": "active",
+   "status": "practice_squad",
    "id": "NYJ-016",
    "ovr": 65
   },
@@ -461,7 +466,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "NYJ-017",
    "ovr": 65
   },
@@ -1393,7 +1398,7 @@
    ],
    "confidence": "estimated",
    "injury_note": "IR",
-   "status": "active",
+   "status": "practice_squad",
    "id": "NYJ-053",
    "ovr": 66
   },
@@ -1422,32 +1427,6 @@
    "status": "practice_squad",
    "id": "NYJ-054",
    "ovr": 65
-  },
-  {
-   "name": "Reggie York",
-   "number": 31,
-   "group": "DB",
-   "position": "CB",
-   "positions": [
-    "CB"
-   ],
-   "age": 25,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    57,
-    57,
-    57,
-    68,
-    49,
-    53,
-    48
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "NYJ-055",
-   "ovr": 56
   },
   {
    "name": "Nate Underwood",
@@ -1735,58 +1714,6 @@
    "ovr": 62
   },
   {
-   "name": "Jelani Woods",
-   "number": 84,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 32,
-   "age_source": "estimated",
-   "depth": 4,
-   "stats": [
-    52,
-    61,
-    67,
-    49,
-    46,
-    58,
-    54
-   ],
-   "confidence": "estimated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "NYJ-067",
-   "ovr": 55
-  },
-  {
-   "name": "Damon York",
-   "number": 86,
-   "group": "TE",
-   "position": "TE",
-   "positions": [
-    "TE"
-   ],
-   "age": 24,
-   "age_source": "generated",
-   "depth": 5,
-   "stats": [
-    47,
-    55,
-    59,
-    52,
-    48,
-    54,
-    40
-   ],
-   "confidence": "generated",
-   "injury_note": "",
-   "status": "practice_squad",
-   "id": "NYJ-068",
-   "ovr": 51
-  },
-  {
    "name": "Aaron Foster",
    "number": 88,
    "group": "WR",
@@ -1810,6 +1737,72 @@
    "status": "practice_squad",
    "id": "NYJ-069",
    "ovr": 60
+  },
+  {
+   "name": "Julian Morgan",
+   "number": 9,
+   "group": "K",
+   "position": "K",
+   "positions": [
+    "K"
+   ],
+   "age": 33,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    72,
+    71,
+    74
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "NYJ-070",
+   "ovr": 72
+  },
+  {
+   "name": "Jared Adams",
+   "number": 11,
+   "group": "P",
+   "position": "P",
+   "positions": [
+    "P"
+   ],
+   "age": 30,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    78,
+    71,
+    74
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "NYJ-071",
+   "ovr": 75
+  },
+  {
+   "name": "Dane Walters",
+   "number": 43,
+   "group": "LS",
+   "position": "LS",
+   "positions": [
+    "LS"
+   ],
+   "age": 25,
+   "age_source": "generated",
+   "depth": 1,
+   "stats": [
+    72,
+    76,
+    70
+   ],
+   "confidence": "generated",
+   "injury_note": "",
+   "status": "active",
+   "id": "NYJ-072",
+   "ovr": 73
   }
  ]
 }

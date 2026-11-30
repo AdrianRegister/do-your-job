@@ -310,7 +310,78 @@ func _open_career_hub(st: CareerState) -> void:
 	hub_screen.open_hall.connect(_open_hall)
 	hub_screen.open_wrapup.connect(_open_wrapup)
 	hub_screen.open_my_player.connect(_open_my_player)
+	hub_screen.open_career_over.connect(func() -> void: _open_career_over(hub_screen.state))
+	hub_screen.open_combine.connect(_open_next_combine)
 	add_child(hub_screen)
+
+
+var over_screen: CareerOverScreen
+
+
+## A career that ended: its summary, and the way to a new player (the world goes on).
+func _open_career_over(st: CareerState) -> void:
+	if hub_screen != null:
+		hub_screen.queue_free()
+		hub_screen = null
+	menu_root.visible = false
+	over_screen = CareerOverScreen.new()
+	over_screen.state = st
+	over_screen.closed.connect(_close_career_over)
+	over_screen.new_player.connect(func() -> void: _open_next_create(st))
+	add_child(over_screen)
+
+
+func _close_career_over() -> void:
+	if over_screen != null:
+		over_screen.queue_free()
+		over_screen = null
+	menu_root.visible = true
+	_refresh_continue()
+
+
+## The creation screen for the next player of an existing career (the same world, the same save).
+func _open_next_create(st: CareerState) -> void:
+	if over_screen != null:
+		over_screen.visible = false
+	career_screen = CareerCreateScreen.new()
+	career_screen.extend_state = st
+	career_screen.closed.connect(func() -> void:
+		career_screen.queue_free()
+		career_screen = null
+		if over_screen != null and st.career_over():
+			over_screen.visible = true      # he did not make the new player: the summary is still the way on
+		else:
+			if over_screen != null:
+				over_screen.queue_free()
+				over_screen = null
+			menu_root.visible = true        # (the new player is made and saved: back to the menu, the career continues from there)
+			_refresh_continue())
+	career_screen.created.connect(func(state_back: CareerState) -> void:
+		career_screen.queue_free()
+		career_screen = null
+		if over_screen != null:
+			over_screen.queue_free()
+			over_screen = null
+		_open_career_hub(state_back))
+	add_child(career_screen)
+
+
+## The combine of a new player (a prospect in a world that is already running).
+func _open_next_combine() -> void:
+	if hub_screen == null:
+		return
+	hub_screen.visible = false
+	intro_screen = CareerIntroScreen.new()
+	intro_screen.state = hub_screen.state
+	intro_screen.solo = true
+	intro_screen.closed.connect(func() -> void:
+		if intro_screen != null:
+			intro_screen.queue_free()
+			intro_screen = null
+		if hub_screen != null:
+			hub_screen.visible = true
+			hub_screen._refresh())
+	add_child(intro_screen)
 
 
 func _close_career_hub() -> void:
@@ -368,6 +439,9 @@ func _load_slot(slot: String) -> void:
 	var st: CareerState = res["state"]
 	if st.calendar.in_intro:
 		_open_career_create_from(st)
+		return
+	if st.career_over():
+		_open_career_over(st)      # his career ended: the summary first, then a new player
 		return
 	_open_career_hub(st)
 
@@ -550,7 +624,7 @@ func _refresh_slots(_index: int = 0) -> void:
 	slot_opt.clear()
 	slot_keys = (g["slots"] as Array).duplicate()
 	for s in slot_keys:
-		var p: Player = team.starters[String(s)]
+		var p: Player = team.starters[String(s)] if team.starters.has(String(s)) else team.special(String(s))      # (a kicker or punter is not a field slot)
 		slot_opt.add_item("%s: %s (#%d)" % [Slots.label(String(s)), p.full_name, p.number])
 	_refresh_ratings()
 
@@ -823,6 +897,8 @@ func _open_popup(calls: String, assign: String) -> void:
 	pop_assign.clear()
 	pop_assign.append_text(assign)
 	pop_snap.text = "Snap the ball"
+	if ctx != null and ctx.kind != "scrimmage":
+		pop_snap.text = {"punt": "Punt it", "kickoff": "Kick off"}.get(ctx.kind, "Kick it")
 	pop_snap.disabled = false
 	_popup_hidden = false
 	popup_root.visible = true
@@ -854,6 +930,7 @@ func _start_game() -> void:
 	recap_ledger = GameLedger.new()
 	game.observer = Callable(recap_ledger, "observe")
 	game.start(user_team, opp_team, playbook)
+	game.set_stadium(user_team.id)      # (a quick game is played at your team's home field)
 	stance = "balanced"
 	picks.clear()
 	_stance_slot = ""
@@ -980,6 +1057,8 @@ func _present_call() -> void:
 			action_btn.text = "Field goal attempt"
 		"kneel", "spike", "hail_mary":
 			action_btn.text = {"kneel": "Take a knee", "spike": "Spike it", "hail_mary": "Hail Mary!"}[ctx.kind]
+		"xp", "kickoff":
+			action_btn.text = "Kick it" if role.involved(ctx) else "Watch the kick"
 		_:
 			action_btn.text = "Snap the ball" if role.is_on_field(ctx) else "Watch the play"
 	_maybe_auto(ctx)
@@ -987,7 +1066,7 @@ func _present_call() -> void:
 
 ## Is your player out of this snap (sideline, bench, special teams)?
 func _not_involved(c: PlayContext) -> bool:
-	return not (c.kind == "scrimmage" and role.primary_matchup(c) != null)
+	return not role.involved(c)
 
 
 ## Plays the game on without animation until your player is in a snap again (or the game ends): the backup or role player's way to get
@@ -1082,6 +1161,9 @@ func _refresh_presnap() -> void:
 	var calls_text: String = ""
 	var assign_text: String = ""
 	var note: String = ""        # a situational line for the play-by-play when there is no card
+	if ctx.kind != "scrimmage" and role.involved(ctx):
+		_kick_presnap()          # a human kicker or punter: the kick has a card of its own
+		return
 	if ctx.kind == "punt":
 		note = "[color=#9aa7b8][b]%s[/b] face 4th & %d at %s: [b]punt[/b]. Your unit is on the sideline.[/color]" % [
 				ctx.off_team.nickname, ctx.to_go, game.spot_text()]
@@ -1141,6 +1223,177 @@ func _refresh_presnap() -> void:
 		_close_popup()
 		if note != "":
 			log_box.append_text(note + "\n")
+
+
+var kick_picks: Dictionary = {}      # a human kicker's technique picks stay from kick to kick (the aim does not: the wind changes)
+
+
+## The card of a kick the human kicker or punter takes: his man, the returner, the call, the wind read and the menu.
+func _kick_presnap() -> void:
+	var returning: bool = bool(ctx.kick.get("user_ret", false))
+	var gunning: bool = bool(ctx.kick.get("user_gun", false))
+	you_panel.show_player(role.me, "%s  -  %s" % ["Returner" if returning else ("Gunner" if gunning else role.group_label), game.user_team.display_name()],
+			["speed", "blocking", "man_coverage", "tackling"] if gunning else role.call("card_stat_keys"))
+	var foe: Player = null
+	if gunning:
+		opp_panel.clear("The jammer: a man from %s's punt return unit (coordinator %s)" % [ctx.def_team.nickname, ctx.def_team.st_name])
+	elif returning:
+		foe = ctx.off_team.special("P" if ctx.kind == "punt" else "K")
+		opp_panel.show_player(foe, "%s  -  %s" % ["Punter" if ctx.kind == "punt" else "Kicker", ctx.off_team.display_name()],
+				["punt_power", "hang_time"] if ctx.kind == "punt" else ["kick_power", "kickoff"])
+	elif ctx.kind == "punt":
+		foe = ctx.def_team.special("PR")
+	elif ctx.kind == "kickoff":
+		foe = ctx.def_team.special("KR")
+	if returning or gunning:
+		pass
+	elif foe != null:
+		opp_panel.show_player(foe, "Returner  -  %s" % ctx.def_team.display_name(), ["speed", "elusiveness", "vision"])
+	else:
+		opp_panel.clear("The rush: %s (special teams coordinator %s)" % [ctx.def_team.nickname, ctx.def_team.st_name])
+	_build_kick_decisions()
+	_refresh_kick_card()
+	var assign: String = "[color=#ffd54a][b]%s[/b][/color]\nThe head coach and the coordinators chose the kick. You choose how it is hit: technique, trajectory and the aim into the wind. Point at an option to see what it does." % Slots.label(role.slot)
+	if gunning:
+		assign = "[color=#ffd54a][b]Gunner[/b][/color]\nThe coordinator called the punt. You get off the line and down the field: choose the release that beats the man across from you. Win the rep and the punt is downed or the returner has no room."
+	elif returning:
+		assign = "[color=#ffd54a][b]Returner[/b][/color]\nThe coordinators called the kick and the return. You decide how you take it: the approach, the lane (read the coverage) and the catch. Point at an option to see what it does."
+	_open_popup(String(role.call("card_text", ctx)), assign)
+
+
+func _build_kick_decisions() -> void:
+	cur_m = null
+	_clear_children(decision_box)
+	var groups: Array = role.choice_groups(ctx, null)
+	if bool(ctx.kick.get("user_ret", false)):
+		groups = KickChoices.return_groups(ctx.kind, ctx.kick)
+	elif bool(ctx.kick.get("user_gun", false)):
+		groups = KickChoices.gunner_groups(ctx.kick)
+	decision_box.visible = not groups.is_empty()
+	if groups.is_empty():
+		return
+	var grid := GridContainer.new()
+	grid.columns = mini(groups.size(), 3)
+	grid.add_theme_constant_override("h_separation", 22)
+	grid.add_theme_constant_override("v_separation", 12)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	decision_box.add_child(grid)
+	var info := Label.new()
+	info.add_theme_font_size_override("font_size", 15)
+	info.add_theme_color_override("font_color", Color(0.85, 0.9, 0.97))
+	info.text = "Point at an option to see what it does."
+	_wrap(info)
+	decision_box.add_child(info)
+	var last_info: Array = [info.text]
+	for g in groups:
+		var gid: String = String(g["id"])
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 5)
+		box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		grid.add_child(box)
+		var head := Label.new()
+		head.text = String(g["head"])
+		head.add_theme_font_size_override("font_size", 15)
+		head.add_theme_color_override("font_color", GOLD)
+		_wrap(head)
+		box.add_child(head)
+		if String(g.get("read_text", "")) != "":
+			var rl := _card_text()
+			rl.add_theme_font_size_override("normal_font_size", 14)
+			rl.add_theme_font_size_override("bold_font_size", 14)
+			rl.append_text(String(g["read_text"]))
+			box.add_child(rl)
+		if bool(g.get("no_buttons", false)):
+			continue         # a read with nothing to choose
+		var btns := HFlowContainer.new()
+		btns.add_theme_constant_override("h_separation", 6)
+		btns.add_theme_constant_override("v_separation", 6)
+		box.add_child(btns)
+		var bgroup := ButtonGroup.new()
+		var sel: String = String(g["default"])
+		if gid != "aim" and gid != "lane" and kick_picks.has(gid):
+			for o0 in g["options"]:
+				if String(o0["key"]) == String(kick_picks[gid]):
+					sel = String(kick_picks[gid])
+		game.choose_kick(ctx, gid, sel)
+		for o in g["options"]:
+			var b := Button.new()
+			b.toggle_mode = true
+			b.button_group = bgroup
+			b.text = String(o["label"])
+			b.tooltip_text = String(o["desc"])
+			_style_choice_button(b)
+			b.button_pressed = String(o["key"]) == sel
+			var line: String = "%s: %s" % [String(o["label"]), String(o["desc"])]
+			b.mouse_entered.connect(func() -> void: info.text = line)
+			b.mouse_exited.connect(func() -> void: info.text = String(last_info[0]))
+			var okey: String = String(o["key"])
+			b.pressed.connect(func() -> void:
+				last_info[0] = line
+				if gid != "aim" and gid != "lane":
+					kick_picks[gid] = okey
+				_on_kick_choice(gid, okey))
+			btns.add_child(b)
+			if b.button_pressed:
+				last_info[0] = line
+				info.text = line
+
+
+func _on_kick_choice(group_id: String, key: String) -> void:
+	if busy or phase != "presnap":
+		return
+	game.choose_kick(ctx, group_id, key)
+	_refresh_kick_card()
+
+
+## The summary column of a kick: what the kicker's own read says of the kick with the picks made.
+func _refresh_kick_card() -> void:
+	var q: float = float(role.call("quoted_chance", ctx))
+	odds_label.clear()
+	if bool(ctx.kick.get("user_gun", false)):
+		var shown: int = int((ctx.kick.get("jam_hint", {}) as Dictionary).get("shown", 0))
+		var gq: float = KickChoices.gunner_win_chance(KickChoices.player_gunner_rating(role.me), ctx.def_team.unit_edge(), ctx.choices, shown)
+		odds_bar.value = gq * 100.0
+		odds_label.append_text("[b]Your read of the rep[/b]\nAbout [b]%d%%[/b] to beat the jam with this release.\n[color=#9aa7b8]It is a read of the jammer, not the jammer: you can be wrong.[/color]" % roundi(gq * 100.0))
+	elif bool(ctx.kick.get("user_ret", false)):
+		odds_bar.value = 0.0
+		var fx: Dictionary = KickChoices.return_effects(ctx.choices, int(ctx.kick.get("lane", 1)))
+		odds_label.append_text("[b]Your return[/b]\n[color=#9aa7b8]%s. A returner with the lane right gains about 2 yards a return and more big plays; the read can be wrong.[/color]" % (
+				"Fair catch: no return and no risk" if String(fx["rpick"]) == "fair" else "Fumble risk about %.1f%% a return" % (float(fx["rfum"]) * 100.0)))
+	elif q >= 0.0:
+		odds_bar.value = q * 100.0
+		odds_label.append_text("[b]Your read of the kick[/b]\nAbout [b]%d%%[/b] to be good with these picks.\n[color=#9aa7b8]It is a read of the wind, not the wind: the real chance can differ.[/color]" % roundi(q * 100.0))
+	else:
+		odds_bar.value = 0.0
+		odds_label.append_text("[b]Your kick[/b]\n[color=#9aa7b8]Technique and aim change where it goes: no single odds for it.[/color]")
+	if not career_setup.is_empty():
+		odds_label.append_text("\nPreparation: [color=%s]%+.1f rating[/color]" % [GREEN if game.user_bonus >= 0.0 else RED, game.user_bonus])
+
+
+## The line under a human kick's result: what the kick was against what he read.
+func _kick_line(res: PlayResult, read_chance: float) -> String:
+	var sp: Dictionary = res.special
+	match ctx.kind:
+		"field_goal", "xp":
+			var good: bool = bool(sp.get("good", false))
+			var detail: String = "BLOCKED" if bool(sp.get("blocked", false)) else ("GOOD" if good else "NO GOOD")
+			return "[color=%s][b]YOUR KICK - %s[/b][/color] (the real chance was %d%%; your read said about %d%%)\n" % [GREEN if good else RED, detail, roundi(float(sp.get("chance", 0.0)) * 100.0), roundi(read_chance * 100.0)]
+		"punt" when bool(ctx.kick.get("user_gun", false)):
+			var won: bool = bool(sp.get("gun_won", false))
+			return "[color=%s][b]YOUR REP - %s[/b][/color] (the punt: %s, %d net)\n" % [GREEN if won else RED, "you beat the jam and get down the field" if won else "you are jammed and the coverage is a step late", String(sp.get("kind", "")).replace("_", " "), int(sp.get("net", 0))]
+		"punt" when bool(ctx.kick.get("user_ret", false)):
+			var pk: String = String(sp.get("kind", ""))
+			var lane_ok: bool = bool(KickChoices.return_effects(ctx.choices, int(ctx.kick.get("lane", 1)))["lane_hit"])
+			return "[color=#9aa7b8][b]YOUR RETURN[/b] - %s%s%s[/color]\n" % [pk.replace("_", " "), (": %d yards" % int(sp.get("ret", 0))) if pk == "return" or pk == "fumble" else "", (" (you read the lane %s)" % ("right" if lane_ok else "wrong")) if pk == "return" else ""]
+		"kickoff" when bool(ctx.kick.get("user_ret", false)):
+			var kk: String = String(sp.get("kind", ""))
+			var lane_ok2: bool = bool(KickChoices.return_effects(ctx.choices, int(ctx.kick.get("lane", 1)))["lane_hit"])
+			return "[color=#9aa7b8][b]YOUR RETURN[/b] - %s%s: you start at your %d%s[/color]\n" % [kk.replace("_", " "), (" for %d yards" % int(sp.get("ret", 0))) if kk == "return" or kk == "td" or kk == "fumble" else "", int(sp.get("start", 30)), (" (you read the lane %s)" % ("right" if lane_ok2 else "wrong")) if kk == "return" else ""]
+		"punt":
+			return "[color=#9aa7b8][b]YOUR PUNT[/b] - %s: %d gross, %d net.[/color]\n" % [String(sp.get("kind", "")).replace("_", " "), int(sp.get("gross", 0)), int(sp.get("net", 0))]
+		"kickoff":
+			return "[color=#9aa7b8][b]YOUR KICKOFF[/b] - %s (%s call): they start at their %d.[/color]\n" % [String(sp.get("kind", "")).replace("_", " "), String(sp.get("call", "deep")), int(sp.get("start", 30))]
+	return ""
 
 
 ## Why the user is on the bench this snap, in the coach's words.
@@ -1305,6 +1558,8 @@ func _snap() -> void:
 	action_btn.disabled = true
 	var header: String = game.status_text()
 	var m: Matchup = role.primary_matchup(ctx)
+	var kick_mine: bool = ctx.kind != "scrimmage" and role.involved(ctx)
+	var read_chance: float = float(role.call("quoted_chance", ctx)) if kick_mine else -1.0
 	var res: PlayResult = game.execute(ctx)
 	var anim: Dictionary = PlayAnimator.build(ctx, res, role)
 	var events: Array = game.apply_result(ctx, res)
@@ -1320,6 +1575,8 @@ func _snap() -> void:
 		else:
 			out += "%s\n" % String(line)
 	_pending_odds = ""
+	if kick_mine and not res.outcome.begins_with("fake"):
+		out += _kick_line(res, read_chance)
 	if m != null and m.rolled:
 		var won: bool = role.you_won(m)
 		var col: String = GREEN if won else RED
@@ -1369,9 +1626,9 @@ func _after_snap() -> void:
 	else:
 		phase = "postsnap"
 		action_btn.text = "Next play"
-		if not auto_off and role.primary_matchup(ctx) == null and skip_pref and not career_setup.is_empty():
+		if not auto_off and not role.involved(ctx) and skip_pref and not career_setup.is_empty():
 			_next_call()   # (the next call skips ahead by itself)
-		elif not auto_off and role.primary_matchup(ctx) == null:
+		elif not auto_off and not role.involved(ctx):
 			# you were not in that snap: keep the game moving
 			var token: PlayContext = ctx
 			await get_tree().create_timer(0.6).timeout
@@ -1639,6 +1896,9 @@ func _show_recap() -> void:
 	for r in role.recap_rows():
 		perf_rows.append([String(r[0]), String(r[1])])
 	cols.add_child(_recap_card("YOUR PERFORMANCE", head, grade_text, perf_rows, 2))
+	var ret_rows: Array = _return_rows()
+	if not ret_rows.is_empty():
+		cols.add_child(_recap_card("YOUR SPECIAL TEAMS", "#%d %s" % [role.me.number, role.me.full_name], "", ret_rows, 2))
 
 	# team stats
 	var team_rows: Array = []
@@ -1653,6 +1913,32 @@ func _show_recap() -> void:
 	back.add_theme_font_size_override("font_size", 18)
 	back.pressed.connect(_leave_recap)
 	vb.add_child(back)
+
+
+## The returner's own numbers of this game (kickoff and punt returns he took), or [] when he took none.
+func _return_rows() -> Array:
+	if role == null or role.me == null or role.has_method("kicks"):
+		return []
+	var d: Dictionary = game.st_lines.get(GameLedger.pid(role.me), {})
+	var kr: int = int(d.get("kr", 0))
+	var pr: int = int(d.get("pr", 0))
+	var fc: int = int(d.get("pr_fc", 0))
+	var gr: int = int(d.get("gun_reps", 0))
+	if kr + pr + fc + gr == 0:
+		return []
+	var rows: Array = []
+	if gr > 0:
+		rows.append(["Gunner reps (jams beaten)", "%d (%d)" % [gr, int(d.get("gun_wins", 0))]])
+		rows.append(["Punts downed by you", str(int(d.get("downs", 0)))])
+		rows.append(["Special teams tackles", str(int(d.get("st_tackles", 0)))])
+		if kr + pr + fc == 0:
+			return rows
+	rows.append(["Kickoff returns", "%d for %d yards%s" % [kr, int(d.get("kr_yds", 0)), (" (%.1f a return; NFL: about 23)" % (float(d.get("kr_yds", 0)) / float(kr))) if kr > 0 else ""]])
+	rows.append(["Kickoff return touchdowns", str(int(d.get("kr_td", 0)))])
+	rows.append(["Punt returns", "%d for %d yards%s" % [pr, int(d.get("pr_yds", 0)), (" (%.1f a return; NFL: about 9)" % (float(d.get("pr_yds", 0)) / float(pr))) if pr > 0 else ""]])
+	rows.append(["Fair catches", str(fc)])
+	rows.append(["Fumbles", str(int(d.get("fumbles", 0)))])
+	return rows
 
 
 ## The recap's player stats tab: a table of every player who took a snap, both teams (see RecapTable).

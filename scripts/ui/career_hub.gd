@@ -11,6 +11,8 @@ signal open_team
 signal open_wrapup(year: int)
 signal open_my_player
 signal open_hall
+signal open_career_over          # the user ended his career (or the game retired him): his career summary
+signal open_combine              # a new player (a prospect) goes to the combine
 
 const MUTED := Color(0.62, 0.68, 0.76)
 const GOLD := Color(1.0, 0.84, 0.3)
@@ -35,6 +37,10 @@ var news_box: RichTextLabel
 var action_box: VBoxContainer
 var busy_label: Label
 var spinner: Spinner
+var team_btn: Button
+var sum_btn: Button
+var end_btn: Button
+var end_dialog: ConfirmationDialog
 
 
 ## A spinning arc shown while a week is simulated.
@@ -152,7 +158,7 @@ func _ready() -> void:
 	stats_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	stats_btn.pressed.connect(func() -> void: open_stats.emit())
 	foot.add_child(stats_btn)
-	var team_btn := Button.new()
+	team_btn = Button.new()
 	team_btn.text = "My team"
 	team_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	team_btn.pressed.connect(func() -> void: open_team.emit())
@@ -174,11 +180,22 @@ func _ready() -> void:
 		CareerSeasonEnd.complete_row(state)
 		open_wrapup.emit(0))
 	foot.add_child(wrap_btn)
-	var sum_btn := Button.new()
+	sum_btn = Button.new()
 	sum_btn.text = "Career summary"
 	sum_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sum_btn.pressed.connect(_show_overlay.bind("summary"))
 	foot.add_child(sum_btn)
+	end_btn = Button.new()
+	end_btn.text = "End career"
+	end_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	end_btn.pressed.connect(_confirm_end_career)
+	foot.add_child(end_btn)
+	end_dialog = ConfirmationDialog.new()
+	end_dialog.title = "End your career?"
+	end_dialog.ok_button_text = "Yes, end his career"
+	end_dialog.cancel_button_text = "Keep playing"
+	end_dialog.confirmed.connect(_end_career)
+	add_child(end_dialog)
 	foot.add_child(_label("Ticker speed", 13, MUTED, false))
 	var sp := OptionButton.new()
 	sp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -218,7 +235,23 @@ func _user() -> PlayerRecord:
 
 func _refresh() -> void:
 	var rec: PlayerRecord = _user()
-	if rec.team_id == "" or not state.rosters.has(rec.team_id):
+	var on_team: bool = rec.team_id != "" and state.rosters.has(rec.team_id)
+	team_btn.disabled = not on_team
+	sum_btn.disabled = not on_team
+	end_btn.disabled = rec.status == "prospect"
+	if rec.status == "prospect":
+		# a new player waiting for his draft: the league plays on without him
+		header.text = "%s    Draft prospect" % state.calendar.describe()
+		_clear(status_box)
+		status_box.add_child(_label("%s  #%d  %s, age %d" % [rec.name, rec.number, DepthRules.detail_of(rec), rec.age], 18))
+		status_box.add_child(_label("Draft prospect (the %d draft)  |  overall %d  |  potential %s" % [int(rec.draft.get("season", 0)), roundi(CareerProgression.overall(rec)), String(rec.potential["letter"])], 15, GOLD))
+		_clear(standings_box)
+		news_box.clear()
+		for e0 in state.log.slice(maxi(0, state.log.size() - 7)):
+			news_box.append_text("[color=#9aa7b8]%s[/color]\n" % String(e0["text"]))
+		_build_action()
+		return
+	if not on_team:
 		# released: a free agent until he picks an offer
 		header.text = "%s    Free agent" % state.calendar.describe()
 		_clear(status_box)
@@ -268,6 +301,9 @@ func _build_action() -> void:
 	_clear(action_box)
 	var cal: CareerCalendar = state.calendar
 	_trade_notice_box()
+	if _user().status == "prospect" and not CareerWorld.at_draft(state):
+		_prospect_panel()
+		return
 	if state.settings.has("fa_offers") and not cal.is_phase("season_review") and not cal.is_phase("ai_draft"):
 		_fa_panel()      # a contract that ran out (or a release): the offers replace the usual offseason and practice choices
 		return
@@ -414,14 +450,31 @@ func _on_awards_continue() -> void:
 
 
 func _review_panel() -> void:
+	if review_result.is_empty() and int(state.settings.get("offseason_year", 0)) == state.calendar.year():
+		# the offseason already ran (the game was saved and loaded at this step): it does not run twice
+		action_box.add_child(_label("SEASON REVIEW", 22))
+		action_box.add_child(_label("The offseason is done: the league is ready for the draft and free agency.", 14, MUTED))
+		var cb := Button.new()
+		cb.text = "Continue to the league draft and free agency"
+		cb.custom_minimum_size = Vector2(0, 44)
+		cb.pressed.connect(_on_review_continue)
+		action_box.add_child(cb)
+		return
 	if review_result.is_empty():
 		review_result = CareerOffseason.run(state, false, false)      # (free agency and extensions are the user's choice)
 		CareerSave.save(state, SLOT)
 	var rec: PlayerRecord = _user()
 	action_box.add_child(_label("SEASON REVIEW", 22))
 	if bool(review_result["retired"]):
-		_summary_panel(true)
+		action_box.add_child(_label("%s retires at %d. His career is over." % [rec.name, rec.age], 18, GOLD))
+		var sb := Button.new()
+		sb.text = "See his career summary"
+		sb.custom_minimum_size = Vector2(0, 44)
+		sb.pressed.connect(func() -> void: open_career_over.emit())
+		action_box.add_child(sb)
 		return
+	if review_result.has("drafted"):
+		action_box.add_child(_label("THE DRAFT: " + String(review_result["drafted"]), 18, GOLD))
 	var up: bool = float(review_result["after"]) >= float(review_result["before"])
 	action_box.add_child(_label("%s: overall %d -> %d, now %d years old." % [rec.name, roundi(float(review_result["before"])), roundi(float(review_result["after"])), rec.age], 16, GREEN if up else RED))
 	if review_result.has("free_agency"):
@@ -524,7 +577,7 @@ func _offer_card(i: int, o: Dictionary, rec: PlayerRecord, cut: bool) -> PanelCo
 	var mode_col: Color = GREEN if String(pitch["mode"]) == "WIN NOW" else (GOLD if String(pitch["mode"]) == "BALANCED" else Color(0.55, 0.75, 1.0))
 	left.add_child(_label("GM %s: %s" % [String(pitch["gm"]), String(pitch["mode"])], 14, mode_col))
 	left.add_child(_label("    %s%s" % [String(pitch["mode_text"]), ("; team %s" % String(pitch["trend"])) if String(pitch["trend"]) != "" else ""], 11, MUTED))
-	left.add_child(_label("Coaches: HC %s, OC %s (%d), DC %s (%d)" % [String(pitch["hc"]), String(pitch["oc"]), int(pitch["oc_rating"]), String(pitch["dc"]), int(pitch["dc_rating"])], 11, MUTED))
+	left.add_child(_label("Coaches: HC %s, OC %s (%d), DC %s (%d), ST %s (%d)" % [String(pitch["hc"]), String(pitch["oc"]), int(pitch["oc_rating"]), String(pitch["dc"]), int(pitch["dc_rating"]), String(pitch["st"]), int(pitch["st_rating"])], 11, MUTED))
 	left.add_child(_label("Roster: starters average %.1f years old.  Cap space after your deal: %s." % [float(pitch["avg_age"]), Contracts.money(int(pitch["cap_space"]))], 11, MUTED))
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -563,6 +616,47 @@ func _on_extension(accept: bool) -> void:
 	review_result["extension_text"] = text
 	CareerSave.save(state, SLOT)
 	_refresh()
+
+
+## The new player's panel: he is a prospect, the league plays on. The combine, then simulate to the draft.
+func _prospect_panel() -> void:
+	var rec: PlayerRecord = _user()
+	action_box.add_child(_label("DRAFT PROSPECT", 22))
+	action_box.add_child(_label("%s enters the %d draft, at the start of the next season. Until then the league plays without a player of yours: there is nothing to practise and no game to play." % [rec.name, int(rec.draft.get("season", 0))], 14, MUTED))
+	if bool(rec.combine.get("ran", false)):
+		action_box.add_child(_label("Combine done: athletic score %s, grade %d. Your stock is %.1f." % [str(rec.combine.get("athletic", "-")), roundi(float(rec.combine.get("grade", 0.0))), float(rec.combine.get("stock", 0.0))], 15, GREEN))
+	else:
+		action_box.add_child(_label("Run the combine before the draft: skip it and the scouts rate you as you are, with no chance to move your stock.", 14, GOLD))
+		var cb := Button.new()
+		cb.text = "Go to the combine"
+		cb.custom_minimum_size = Vector2(0, 44)
+		cb.pressed.connect(func() -> void: open_combine.emit())
+		action_box.add_child(cb)
+	var sb := Button.new()
+	sb.text = "Simulate the league to the draft"
+	sb.custom_minimum_size = Vector2(0, 44)
+	sb.pressed.connect(_on_sim_to_draft)
+	action_box.add_child(sb)
+
+
+func _on_sim_to_draft() -> void:
+	var done: Variant = await _busy("Simulating the league to the draft...", func() -> int: return CareerWorld.sim_to_draft(state))
+	CareerSave.save(state, SLOT)
+	_refresh()
+	if int(done) <= 0:
+		return
+
+
+func _confirm_end_career() -> void:
+	var rec: PlayerRecord = _user()
+	end_dialog.dialog_text = "End %s's career?\n\nHe retires now: he leaves his team, and you see the summary of his whole career. The league goes on, and you create a new player who is drafted at the start of the next season. His career cannot be taken back." % rec.name
+	end_dialog.popup_centered(Vector2i(560, 220))
+
+
+func _end_career() -> void:
+	CareerRetire.end_career(state)
+	CareerSave.save(state, SLOT)
+	open_career_over.emit()
 
 
 func _on_review_continue() -> void:

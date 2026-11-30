@@ -42,6 +42,58 @@ var oc_adapt: float = 70.0
 var dc_name: String = ""
 var dc_calling: float = 70.0
 var dc_adapt: float = 70.0
+# The special teams coordinator: play_calling = the kick, punt and return calls, adaptability = reading the other team's look.
+# His rating also sets how well drilled the coverage and return units are (see unit_edge).
+var st_name: String = ""
+var st_calling: float = 70.0
+var st_adapt: float = 70.0
+var st_depth: float = 0.0       # the quality of the role players and backups on the units, -1 to +1 (TeamRoster.st_depth_edge)
+
+# Special teams:the specialists and the two returners (null = a league-average stand-in plays; see special())
+var kicker: Player
+var punter: Player
+var long_snapper: Player
+var kick_returner: Player
+var punt_returner: Player
+var gunners: Array = []             # the two gunners on the punt team (Player objects; role players or backups at receiver and defensive back)
+var _stand_ins: Dictionary = {}
+
+
+## The man for a special-teams job ("K", "P", "LS", "KR", "PR"): the team's own, else a league-average stand-in (quick games, or a team
+## that has not got one yet). The stand-in is the same man every time, so his counters add up.
+func special(job: String) -> Player:
+	var p: Player = null
+	match job:
+		"K":
+			p = kicker
+		"P":
+			p = punter
+		"LS":
+			p = long_snapper
+		"KR":
+			p = kick_returner
+		"PR":
+			p = punt_returner
+	if p != null:
+		return p
+	if not _stand_ins.has(job):
+		var s := Player.new()
+		s.full_name = {"K": "Kicker", "P": "Punter", "LS": "Long snapper", "KR": "Returner", "PR": "Returner"}.get(job, "Specialist")
+		s.pos = job
+		s.team_id = id
+		var base: float = SpecialTeams.AVERAGE
+		match job:
+			"K":
+				s.stats = {"kick_power": base, "kick_accuracy": base, "kickoff": base}
+			"P":
+				s.stats = {"punt_power": base, "punt_accuracy": base, "hang_time": base}
+			"LS":
+				s.stats = {"snap_accuracy": base, "snap_speed": base, "blocking": base}
+			_:
+				s.stats = {"speed": 72.0, "elusiveness": 70.0, "vision": 70.0, "hands": 70.0}
+		_stand_ins[job] = s
+	return _stand_ins[job]
+
 
 ## A coordinator at this level is "average"; above/below shifts the whole unit's matchups.
 const COORD_REFERENCE: float = 78.0
@@ -53,6 +105,21 @@ func oc_rating() -> float:
 
 func dc_rating() -> float:
 	return (dc_calling + dc_adapt) / 2.0
+
+
+func st_rating() -> float:
+	return (st_calling + st_adapt) / 2.0
+
+
+## How well drilled the kicking, punting and return units are, from -1 (a neglected unit, a 45) to +1 (an elite coordinator's, a 95):
+## the coverage and blocking, the number of breakdowns and big returns. SpecialTeams turns it into yards, blocks and long returns.
+func unit_edge() -> float:
+	return clampf(coord_edge() + 0.35 * st_depth, -1.0, 1.0)
+
+
+## The coordinator's part of the unit: how well he coaches and drills it.
+func coord_edge() -> float:
+	return clampf((st_rating() - 70.0) / 25.0, -1.0, 1.0)
 
 
 ## Game-plan bonus (rating points, +/-2.2) applied to every matchup on that side of the ball.
@@ -342,6 +409,10 @@ static func from_dict(d: Dictionary, schema: Dictionary) -> Team:
 	t.dc_name = String(dc.get("name", "Defensive Coordinator"))
 	t.dc_calling = float(dc.get("play_calling", 70))
 	t.dc_adapt = float(dc.get("adaptability", 70))
+	var stc: Dictionary = d.get("st", {})
+	t.st_name = String(stc.get("name", "Special Teams Coordinator"))
+	t.st_calling = float(stc.get("play_calling", 70))
+	t.st_adapt = float(stc.get("adaptability", 70))
 	for side in ["offense", "defense"]:
 		var roster: Dictionary = d[side]
 		for slot in roster:

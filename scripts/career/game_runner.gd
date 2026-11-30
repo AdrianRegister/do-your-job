@@ -9,7 +9,7 @@ const MAX_PLAYS: int = 900
 
 ## Returns {home, away, home_score, away_score, ot, plays, winner ("" = tie), lines (uid -> counters), team_stats}.
 static func play(book: Dictionary, home: TeamRoster, away: TeamRoster, pb: Playbook, game_seed: int, playoff: bool = false,
-		quarter_seconds: int = 810, track: bool = true, injuries: bool = true) -> Dictionary:
+		quarter_seconds: int = 810, track: bool = true, injuries: bool = true, site: String = "") -> Dictionary:
 	var ht: Team = home.build_engine_team(book)
 	var at: Team = away.build_engine_team(book)
 	var gs := GameState.new()
@@ -17,6 +17,7 @@ static func play(book: Dictionary, home: TeamRoster, away: TeamRoster, pb: Playb
 	if track:
 		gs.observer = Callable(ledger, "observe")
 	gs.start(ht, at, pb, {"seed": game_seed, "overtime": playoff, "quarter_seconds": quarter_seconds, "injuries": injuries})
+	gs.set_stadium(home.team_id if site == "" else ("" if site == "none" else site))        # (site "none": a neutral, calm field)
 	var guard: int = 0
 	while not gs.game_over and guard < MAX_PLAYS:
 		guard += 1
