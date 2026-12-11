@@ -165,7 +165,7 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			per[k] = int(per.get(k, 0)) + 1
 			counts[gid] = per
 			var rid: String = String(g.get("read", ""))
-			if rid != "":
+			if rid != "" and ctx.reads.has(rid):      # (only a read he was actually shown: the group the play turned out to need may not have been offered)
 				var book: ChoiceBook = ChoiceBook.shared()
 				var truth: String = book.truth_key(rid, ctx)
 				tally["calls_made"] += 1
@@ -219,6 +219,8 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			tally["help_reps"] += 1
 			tally["help_wins"] += 1 if won else 0
 			if res.target_slot == rm.off_slot:
+				if res.outcome == "incomplete" and res.defended_by == slot and res.big_hit != slot:
+					tally["pbu"] += 1      # he closed over the top and broke it up
 				tally["help_targets"] += 1
 				if won and not res.explosive:
 					tally["help_big_stopped"] += 1

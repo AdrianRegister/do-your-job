@@ -19,6 +19,7 @@ var user_id: String = ""
 var _book: Dictionary
 var _rosters: Dictionary
 var _taken: Dictionary = {}
+var _bars: Dictionary = {}       # detail -> what a good starter is there (DraftNeed.bars), computed at the first pick
 
 
 func _init(book: Dictionary = {}, rosters: Dictionary = {}, draft_year: int = 2026) -> void:
@@ -84,23 +85,36 @@ func available() -> Array:
 	return out
 
 
-## What a team would take now: stock plus need plus a little luck, among the best 25 on the board.
+## What a team would take now: stock plus positional value and need (DraftNeed) plus a little luck, among the best 40 on the board.
 func ai_choice(team_id: String, rng: RandomNumberGenerator) -> String:
 	var roster: TeamRoster = _rosters[team_id]
 	var counts: Dictionary = TalentFlow._counts(_book, roster)
+	if _bars.is_empty():
+		_bars = DraftNeed.bars(_book, _rosters)
+	var took: Dictionary = {}          # finer position -> picks this team has made at it in this draft
+	var took_r1: Dictionary = {}
+	for pk in picks:
+		if String(pk["team"]) == team_id:
+			var pd: String = DepthRules.detail_of(_book[pk["id"]])
+			took[pd] = int(took.get(pd, 0)) + 1
+			if int(pk["round"]) == 1:
+				took_r1[TalentFlow.POSITION_OF[pd]] = true
+	var cur_round: int = picks.size() / maxi(order.size(), 1) + 1
 	var best_id: String = ""
 	var best: float = -1e9
 	var avail: Array = available()
-	for i in mini(25, avail.size()):
+	for i in mini(40, avail.size()):
 		var rec: PlayerRecord = _book[avail[i]]
 		var det: String = DepthRules.detail_of(rec)
-		var edge: float = Combine.scouted_overall(rec) - RookieStatus.weakest_starter(roster, _book, det)
-		var s: float = float(rec.combine["stock"]) + clampf(0.3 * edge, -3.0, 5.0) + rng.randfn(0.0, 1.5)
-		if int(counts.get(det, 0)) < int(TalentFlow.TARGETS.get(det, 0)) - 1:
-			s += 2.0
+		var nd: float = DraftNeed.need(roster, _book, det, float(_bars.get(det, 70.0)), int(counts.get(det, 0)) + int(took.get(det, 0)), int(took.get(det, 0)))
+		if cur_round == 1 and took_r1.has(TalentFlow.POSITION_OF[det]) and nd < 0.8:
+			continue
+		var s: float = float(rec.combine["stock"]) + float(DraftNeed.PREMIUM.get(det, 0.0)) + float(DraftNeed.NEED_WEIGHT.get(det, 0.0)) * nd + rng.randfn(0.0, 1.5)
 		if s > best:
 			best = s
 			best_id = String(avail[i])
+	if best_id == "" and not avail.is_empty():
+		best_id = String(avail[0])
 	return best_id
 
 
@@ -133,8 +147,8 @@ func finish(rng: RandomNumberGenerator) -> void:
 	for pk in picks:
 		var rec: PlayerRecord = _book[pk["id"]]
 		var roster: TeamRoster = _rosters[pk["team"]]
-		var ev: Dictionary = RookieStatus.evaluate(rec, roster, _book, int(pk["round"]), int(pk["pick"]) - (int(pk["round"]) - 1) * order.size())
-		_sign(rec, roster, int(pk["round"]), ev, int(pk["pick"]))
+		var ev: Dictionary = RookieStatus.evaluate(rec, roster, _book, int(pk["round"]), int(pk["pick"]))
+		_sign(rec, roster, int(pk["round"]), ev, int(pk["overall"]))
 	for id in class_ids:
 		if not _taken.has(id):
 			undrafted.append(id)

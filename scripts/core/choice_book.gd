@@ -383,6 +383,20 @@ func look_offense(read_id: String, ctx: PlayContext, player: Player, rng: Random
 		if roll <= 0.0:
 			shown = String(k)
 			break
+	# football sense: a sharp reader names the likelier call instead of rolling against the odds, and sometimes just knows what it is
+	var gsn: Dictionary = cue_model.get("game_sense", {})
+	if not gsn.is_empty():
+		var likelier: String = String(classes[0])
+		for k2 in classes:
+			if float(sc[k2]) > float(sc[likelier]):
+				likelier = String(k2)
+		var p_best: float = clampf((acc - float(gsn["best_from"])) / float(gsn["best_span"]), 0.0, 1.0) * float(gsn["best_max"])
+		var p_know: float = clampf((acc - float(gsn["know_from"])) / float(gsn["know_span"]), 0.0, 1.0) * float(gsn["know_max"])
+		var tk: String = truth_key(read_id, ctx)
+		if classes.has(tk) and rng.randf() < p_know:
+			shown = tk
+		elif rng.randf() < p_best:
+			shown = likelier
 	var words: Array = []
 	for f in seen:
 		var w: String = _cue_words(String(f), ctx)

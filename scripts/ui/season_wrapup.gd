@@ -22,24 +22,21 @@ var _years: Array = []
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.09, 0.12)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	add_child(UiTheme.background())
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 18)
+		margin.add_theme_constant_override("margin_" + side, UiTheme.sp(18))
 	add_child(margin)
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8)
+	root.add_theme_constant_override("separation", UiTheme.sp(8))
 	margin.add_child(root)
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 12)
+	top.add_theme_constant_override("separation", UiTheme.sp(12))
 	root.add_child(top)
 	var title := Label.new()
 	title.text = "SEASON WRAP-UP"
-	title.add_theme_font_size_override("font_size", 24)
+	title.add_theme_font_size_override("font_size", UiTheme.fs(24))
 	top.add_child(title)
 	for row in state.history:
 		_years.append(int(row["year"]))
@@ -100,9 +97,9 @@ func _rich(text: String) -> RichTextLabel:
 	r.scroll_active = true
 	r.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	r.add_theme_font_size_override("normal_font_size", 15)
-	r.add_theme_font_size_override("bold_font_size", 15)
-	r.text = text
+	r.add_theme_font_size_override("normal_font_size", UiTheme.fs(15))
+	r.add_theme_font_size_override("bold_font_size", UiTheme.fs(15))
+	r.text = UiTheme.bb(text)
 	return r
 
 
@@ -194,14 +191,14 @@ func _teams_tab(row: Dictionary) -> Control:
 	var box := VBoxContainer.new()
 	var top := HBoxContainer.new()
 	top.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	top.add_theme_constant_override("separation", 16)
+	top.add_theme_constant_override("separation", UiTheme.sp(16))
 	box.add_child(top)
 	top.add_child(_rich(_team_text("ALL-PRO FIRST TEAM", aw.get("all_pro_1", {}))))
 	top.add_child(_rich(_team_text("ALL-PRO SECOND TEAM", aw.get("all_pro_2", {}))))
 	var pb: Dictionary = aw.get("pro_bowl", {})
 	var bottom := HBoxContainer.new()
 	bottom.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	bottom.add_theme_constant_override("separation", 16)
+	bottom.add_theme_constant_override("separation", UiTheme.sp(16))
 	box.add_child(bottom)
 	if pb.is_empty():
 		bottom.add_child(_rich("No Pro Bowl was recorded for this season."))
@@ -229,7 +226,7 @@ func _team_text(title: String, by_group: Dictionary) -> String:
 
 func _standings_tab(row: Dictionary) -> Control:
 	var split := HBoxContainer.new()
-	split.add_theme_constant_override("separation", 16)
+	split.add_theme_constant_override("separation", UiTheme.sp(16))
 	split.add_child(_rich(_playoff_text(row)))
 	split.add_child(_rich(_standings_text(row)))
 	return split

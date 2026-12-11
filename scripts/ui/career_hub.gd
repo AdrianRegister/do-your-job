@@ -14,10 +14,10 @@ signal open_hall
 signal open_career_over          # the user ended his career (or the game retired him): his career summary
 signal open_combine              # a new player (a prospect) goes to the combine
 
-const MUTED := Color(0.62, 0.68, 0.76)
-const GOLD := Color(1.0, 0.84, 0.3)
-const GREEN := Color(0.43, 0.87, 0.48)
-const RED := Color(1.0, 0.42, 0.42)
+const MUTED := "muted"
+const GOLD := "accent"
+const GREEN := "good"
+const RED := "bad"
 var SLOT: String = CareerSave.main_slot()
 const TIER_TEXT: Dictionary = {"starter": "Starter", "role": "Role player", "backup": "Backup", "practice_squad": "Practice squad"}
 
@@ -58,8 +58,8 @@ class Spinner extends Control:
 	func _draw() -> void:
 		var c: Vector2 = size / 2.0
 		var r: float = minf(size.x, size.y) / 2.0 - 3.0
-		draw_arc(c, r, 0.0, TAU, 32, Color(1, 1, 1, 0.12), 3.0, true)
-		draw_arc(c, r, _a, _a + PI * 1.2, 24, Color(1.0, 0.84, 0.3), 3.0, true)
+		draw_arc(c, r, 0.0, TAU, 32, UiTheme.col("surface3"), 3.0, true)
+		draw_arc(c, r, _a, _a + PI * 1.2, 24, UiTheme.col("primary"), 3.0, true)
 
 
 ## Runs `work` on a worker thread while the spinner turns (the screen stays alive), then returns what it returned.
@@ -78,141 +78,193 @@ func _busy(text: String, work: Callable) -> Variant:
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.09, 0.12)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	add_child(UiTheme.background())
+	var shell := HBoxContainer.new()
+	shell.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	shell.add_theme_constant_override("separation", 0)
+	add_child(shell)
+	shell.add_child(_build_sidebar())
+	# ---- the content: a title row, then the one thing to do now beside the status, standings and news
 	var margin := MarginContainer.new()
-	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 24)
-	add_child(margin)
+		margin.add_theme_constant_override("margin_" + side, UiTheme.sp(20))
+	shell.add_child(margin)
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 10)
+	root.add_theme_constant_override("separation", UiTheme.sp(10))
 	margin.add_child(root)
 	header = _label("", 24)
+	header.theme_type_variation = &"LabelHeading"
 	root.add_child(header)
 	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 28)
+	cols.add_theme_constant_override("separation", UiTheme.sp(14))
 	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(cols)
-	var left := VBoxContainer.new()
-	left.custom_minimum_size = Vector2(430, 0)
-	left.add_theme_constant_override("separation", 8)
-	cols.add_child(left)
-	status_box = VBoxContainer.new()
-	status_box.add_theme_constant_override("separation", 3)
-	left.add_child(status_box)
-	left.add_child(_label("STANDINGS" if state.league.team_count() <= 8 else ("STANDINGS (%s)" % (state.league.division_of(state.user_player().team_id) if state.league.team_count() > 16 else state.league.conference_of(state.user_player().team_id))), 16, GOLD))
-	standings_box = VBoxContainer.new()
-	left.add_child(standings_box)
-	left.add_child(_label("NEWS", 16, GOLD))
-	news_box = RichTextLabel.new()
-	news_box.bbcode_enabled = true
-	news_box.custom_minimum_size = Vector2(0, 120)
-	news_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	left.add_child(news_box)
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 8)
-	cols.add_child(right)
-	# the action area scrolls when it is taller than the window (the matchup card, free agency offers), so the footer buttons stay in view
+	# the action area: a card that scrolls when it is taller than the window (the matchup card, free agency offers)
+	var main_card := UiTheme.card()
+	main_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	main_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	main_card.size_flags_stretch_ratio = 1.7
+	cols.add_child(main_card)
+	var right_in_card := VBoxContainer.new()
+	right_in_card.add_theme_constant_override("separation", UiTheme.sp(8))
+	main_card.add_child(right_in_card)
 	var action_scroll := ScrollContainer.new()
 	action_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	action_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	action_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	right.add_child(action_scroll)
+	right_in_card.add_child(action_scroll)
 	action_box = VBoxContainer.new()
 	action_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	action_box.add_theme_constant_override("separation", 8)
+	action_box.add_theme_constant_override("separation", UiTheme.sp(8))
 	action_scroll.add_child(action_box)
 	var busy_row := HBoxContainer.new()
-	busy_row.add_theme_constant_override("separation", 10)
-	right.add_child(busy_row)
+	busy_row.add_theme_constant_override("separation", UiTheme.sp(10))
+	right_in_card.add_child(busy_row)
 	spinner = Spinner.new()
 	busy_row.add_child(spinner)
-	busy_label = _label("", 16, GOLD)
-	busy_label.autowrap_mode = TextServer.AUTOWRAP_OFF
+	busy_label = _label("", 16, GOLD, false)
 	busy_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	busy_row.add_child(busy_label)
-	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 12)
-	root.add_child(foot)
-	var menu := Button.new()
-	menu.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	menu.text = "Save and back to the menu"
-	menu.pressed.connect(_save_and_close)
-	foot.add_child(menu)
-	var lead_btn := Button.new()
-	lead_btn.text = "League leaders"
-	lead_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	lead_btn.pressed.connect(_show_overlay.bind("leaders"))
-	foot.add_child(lead_btn)
-	var deals_btn := Button.new()
-	deals_btn.text = "Deals"
-	deals_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	deals_btn.pressed.connect(_show_overlay.bind("deals"))
-	foot.add_child(deals_btn)
-	var stats_btn := Button.new()
-	stats_btn.text = "Player stats"
-	stats_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	stats_btn.pressed.connect(func() -> void: open_stats.emit())
-	foot.add_child(stats_btn)
-	team_btn = Button.new()
-	team_btn.text = "My team"
-	team_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	team_btn.pressed.connect(func() -> void: open_team.emit())
-	foot.add_child(team_btn)
-	var me_btn := Button.new()
-	me_btn.text = "My player"
-	me_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	me_btn.pressed.connect(func() -> void: open_my_player.emit())
-	foot.add_child(me_btn)
-	var hall_btn := Button.new()
-	hall_btn.text = "Hall of Fame"
-	hall_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	hall_btn.pressed.connect(func() -> void: open_hall.emit())
-	foot.add_child(hall_btn)
-	var wrap_btn := Button.new()
-	wrap_btn.text = "Season wrap-up"
-	wrap_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	wrap_btn.pressed.connect(func() -> void:
-		CareerSeasonEnd.complete_row(state)
-		open_wrapup.emit(0))
-	foot.add_child(wrap_btn)
-	sum_btn = Button.new()
-	sum_btn.text = "Career summary"
-	sum_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sum_btn.pressed.connect(_show_overlay.bind("summary"))
-	foot.add_child(sum_btn)
-	end_btn = Button.new()
-	end_btn.text = "End career"
-	end_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	end_btn.pressed.connect(_confirm_end_career)
-	foot.add_child(end_btn)
+	# the side column: who you are, how the league stands, what happened
+	var side_col := VBoxContainer.new()
+	side_col.custom_minimum_size = Vector2(430, 0)
+	side_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_col.add_theme_constant_override("separation", UiTheme.sp(10))
+	cols.add_child(side_col)
+	var status_card := UiTheme.card()
+	side_col.add_child(status_card)
+	status_box = VBoxContainer.new()
+	status_box.add_theme_constant_override("separation", UiTheme.sp(3))
+	status_card.add_child(status_box)
+	var stand_card := UiTheme.card()
+	side_col.add_child(stand_card)
+	var sv := VBoxContainer.new()
+	stand_card.add_child(sv)
+	standings_title = _section("")
+	sv.add_child(standings_title)
+	standings_box = VBoxContainer.new()
+	standings_box.add_theme_constant_override("separation", UiTheme.sp(1))
+	sv.add_child(standings_box)
+	var news_card := UiTheme.card()
+	news_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side_col.add_child(news_card)
+	var nv := VBoxContainer.new()
+	news_card.add_child(nv)
+	nv.add_child(_section("NEWS"))
+	news_box = RichTextLabel.new()
+	news_box.bbcode_enabled = true
+	news_box.custom_minimum_size = Vector2(0, 120)
+	news_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	nv.add_child(news_box)
 	end_dialog = ConfirmationDialog.new()
 	end_dialog.title = "End your career?"
 	end_dialog.ok_button_text = "Yes, end his career"
 	end_dialog.cancel_button_text = "Keep playing"
 	end_dialog.confirmed.connect(_end_career)
 	add_child(end_dialog)
-	foot.add_child(_label("Ticker speed", 13, MUTED, false))
-	var sp := OptionButton.new()
-	sp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	sp.add_item("Normal")
-	sp.add_item("Fast")
-	sp.add_item("Very fast")
-	sp.item_selected.connect(func(i: int) -> void: speed = i + 1)
-	foot.add_child(sp)
+	standings_title.text = "STANDINGS" if state.league.team_count() <= 8 else ("STANDINGS (%s)" % (state.league.division_of(state.user_player().team_id) if state.league.team_count() > 16 else state.league.conference_of(state.user_player().team_id)))
 	CareerSeason.begin(state)
 	_refresh()
 
 
-func _label(text: String, size: int = 14, color: Color = Color(1, 1, 1), wrap: bool = true) -> Label:
+var standings_title: Label
+var nav_home: Button
+
+
+func _section(text: String) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
+	l.theme_type_variation = &"LabelSection"
+	return l
+
+
+func _nav(box: VBoxContainer, text: String, action: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.theme_type_variation = &"ButtonNav"
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.pressed.connect(action)
+	box.add_child(b)
+	return b
+
+
+## Navigation, grouped by what it is about: where you are now, you, your team, the league, and the file itself.
+func _build_sidebar() -> Control:
+	var panel := PanelContainer.new()
+	panel.theme_type_variation = &"CardNav"
+	panel.custom_minimum_size = Vector2(270, 0)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	panel.add_child(scroll)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", UiTheme.sp(2))
+	scroll.add_child(v)
+	var brand := Label.new()
+	brand.text = "DO YOUR JOB"
+	brand.theme_type_variation = &"LabelHeading"
+	brand.add_theme_font_size_override("font_size", UiTheme.fs(19))
+	v.add_child(brand)
+	v.add_child(_gap(10))
+	v.add_child(_section("NOW"))
+	nav_home = _nav(v, "This week", _build_action)
+	v.add_child(_gap(10))
+	v.add_child(_section("ME"))
+	_nav(v, "My player", func() -> void: open_my_player.emit())
+	sum_btn = _nav(v, "Career so far", _show_overlay.bind("summary"))
+	v.add_child(_gap(10))
+	v.add_child(_section("TEAM"))
+	team_btn = _nav(v, "My team", func() -> void: open_team.emit())
+	_nav(v, "Deals and front office", _show_overlay.bind("deals"))
+	v.add_child(_gap(10))
+	v.add_child(_section("LEAGUE"))
+	_nav(v, "League leaders", _show_overlay.bind("leaders"))
+	_nav(v, "Player stats", func() -> void: open_stats.emit())
+	_nav(v, "Season wrap-up", func() -> void:
+		CareerSeasonEnd.complete_row(state)
+		open_wrapup.emit(0))
+	_nav(v, "Hall of Fame", func() -> void: open_hall.emit())
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	spacer.custom_minimum_size = Vector2(0, 20)
+	v.add_child(spacer)
+	v.add_child(HSeparator.new())
+	v.add_child(_section("GAME"))
+	var sp_row := HBoxContainer.new()
+	sp_row.add_theme_constant_override("separation", UiTheme.sp(8))
+	v.add_child(sp_row)
+	var sp_lbl := _label("Ticker", 14, MUTED, false)
+	sp_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sp_row.add_child(sp_lbl)
+	var sp := OptionButton.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp.add_item("Normal")
+	sp.add_item("Fast")
+	sp.add_item("Very fast")
+	sp.item_selected.connect(func(i: int) -> void: speed = i + 1)
+	sp_row.add_child(sp)
+	var ts := ThemeSwitch.new()
+	ts.switched.connect(_refresh)
+	v.add_child(ts)
+	_nav(v, "Save and exit to menu", _save_and_close)
+	end_btn = UiTheme.button("End career", "danger")
+	end_btn.pressed.connect(_confirm_end_career)
+	v.add_child(end_btn)
+	return panel
+
+
+func _gap(h: int) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(0, h)
+	return c
+
+
+func _label(text: String, size: int = 14, color: String = "text", wrap: bool = true) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.add_theme_font_size_override("font_size", UiTheme.fs(size))
+	UiTheme.role(l, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
 	return l
 
@@ -248,7 +300,7 @@ func _refresh() -> void:
 		_clear(standings_box)
 		news_box.clear()
 		for e0 in state.log.slice(maxi(0, state.log.size() - 7)):
-			news_box.append_text("[color=#9aa7b8]%s[/color]\n" % String(e0["text"]))
+			news_box.append_text(UiTheme.bb("[color=#9aa7b8]%s[/color]\n" % String(e0["text"])))
 		_build_action()
 		return
 	if not on_team:
@@ -260,7 +312,7 @@ func _refresh() -> void:
 		_clear(standings_box)
 		news_box.clear()
 		for e in state.log.slice(maxi(0, state.log.size() - 7)):
-			news_box.append_text("[color=#9aa7b8]%s[/color]\n" % String(e["text"]))
+			news_box.append_text(UiTheme.bb("[color=#9aa7b8]%s[/color]\n" % String(e["text"])))
 		_build_action()
 		return
 	var team: TeamRoster = state.rosters[rec.team_id]
@@ -285,15 +337,28 @@ func _refresh() -> void:
 		shown_teams = state.league.teams_in_division(state.league.division_of(rec.team_id))
 	elif state.league.team_count() > 8:     # a mid-size league: your conference
 		shown_teams = state.league.teams_in_conference(state.league.conference_of(rec.team_id))
+	var sg := GridContainer.new()
+	sg.columns = 4
+	sg.add_theme_constant_override("h_separation", UiTheme.sp(18))
+	sg.add_theme_constant_override("v_separation", UiTheme.sp(3))
+	standings_box.add_child(sg)
+	for hd in ["", "REC", "PF", "PA"]:
+		var hl := _label(hd, 12, MUTED, false)
+		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if hd != "" else HORIZONTAL_ALIGNMENT_LEFT
+		sg.add_child(hl)
 	for t in s.order(shown_teams):
 		var r: Dictionary = s.teams[t]
-		var line := _label("%-4s %-6s  PF %d  PA %d" % [t, s.record_text(t), int(r["pf"]), int(r["pa"])], 13, GOLD if t == rec.team_id else Color(1, 1, 1), false)
-		standings_box.add_child(line)
+		var mine: bool = t == rec.team_id
+		var vals: Array = [str(t), s.record_text(t), str(int(r["pf"])), str(int(r["pa"]))]
+		for vi in 4:
+			var cl := _label(String(vals[vi]), 14, GOLD if mine else "text", false)
+			cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if vi == 0 else HORIZONTAL_ALIGNMENT_RIGHT
+			sg.add_child(cl)
 	news_box.clear()
 	var shown: Array = state.log.slice(maxi(0, state.log.size() - 7))
 	shown.reverse()
 	for e in shown:
-		news_box.append_text("[color=#9aa7b8]%s[/color]\n" % String(e["text"]))
+		news_box.append_text(UiTheme.bb("[color=#9aa7b8]%s[/color]\n" % String(e["text"])))
 	_build_action()
 
 
@@ -343,7 +408,7 @@ func _playoff_panel() -> void:
 	action_box.add_child(_label(String(state.league.playoff_rounds()[idx]["label"]).to_upper(), 22))
 	for g in games:
 		var mine: bool = g["home"] == _user().team_id or g["away"] == _user().team_id
-		action_box.add_child(_label("%s host %s" % [state.rosters[g["home"]].display_name(), state.rosters[g["away"]].display_name()], 15, GOLD if mine else Color(1, 1, 1)))
+		action_box.add_child(_label("%s host %s" % [state.rosters[g["home"]].display_name(), state.rosters[g["away"]].display_name()], 15, GOLD if mine else "text"))
 	if not po_result.is_empty() and int(po_result.get("round", -1)) == idx:
 		action_box.add_child(_label("%s: %s %d - %d" % [String(po_result["label"]), "WIN" if bool(po_result["won"]) else "LOSS", int(po_result["us"]), int(po_result["them"])], 22, GREEN if bool(po_result["won"]) else RED))
 		var c := Button.new()
@@ -539,7 +604,7 @@ func _fa_panel() -> void:
 	action_box.add_child(_label("%s  Teams that want you (%s, overall %d, age %d). Compare them, then sign with one:" % [why, DepthRules.detail_of(rec), roundi(CareerProgression.overall(rec)), rec.age], 14, MUTED))
 	var list := VBoxContainer.new()
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 10)
+	list.add_theme_constant_override("separation", UiTheme.sp(10))
 	action_box.add_child(list)
 	var offers: Array = data["offers"]
 	for i in offers.size():
@@ -551,37 +616,30 @@ func _offer_card(i: int, o: Dictionary, rec: PlayerRecord, cut: bool) -> PanelCo
 	var tr: TeamRoster = state.rosters[tid]
 	var own: bool = tid == String(rec.contract.get("team", rec.team_id)) and not cut
 	var pitch: Dictionary = TeamPitch.build(state, tid, rec, o)
-	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.1, 0.13, 0.18)
-	sb.border_color = GOLD if own else Color(0.25, 0.31, 0.4)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6)
-	sb.set_content_margin_all(10)
-	panel.add_theme_stylebox_override("panel", sb)
+	var panel := UiTheme.card("mine" if own else "soft")
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
+	v.add_theme_constant_override("separation", UiTheme.sp(4))
 	panel.add_child(v)
-	v.add_child(_label("%s%s" % [tr.display_name(), "  (your team)" if own else ""], 18, GOLD if own else Color(1, 1, 1)))
+	v.add_child(_label("%s%s" % [tr.display_name(), "  (your team)" if own else ""], 18, GOLD if own else "text"))
 	v.add_child(_label("%s a year for %d year%s (%s total).  They see you as a %s." % [Contracts.money(int(o["salary_k"])), int(o["years"]), "" if int(o["years"]) == 1 else "s", Contracts.money(int(o["salary_k"]) * int(o["years"])), String(o["tier"]).replace("_", " ")], 15, GREEN))
 	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 16)
+	cols.add_theme_constant_override("separation", UiTheme.sp(16))
 	v.add_child(cols)
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", 1)
+	left.add_theme_constant_override("separation", UiTheme.sp(1))
 	cols.add_child(left)
 	left.add_child(_label("Team rating %d (#%d)   Offense %d   Defense %d" % [roundi(float(pitch["rating"])), int(pitch["rank"]), roundi(float(pitch["off"])), roundi(float(pitch["def"]))], 13))
 	var last: String = "Last season: %s%s" % [String(pitch["last_record"]), "  (champions)" if bool(pitch["champion"]) else ""]
 	left.add_child(_label(last, 13))
-	var mode_col: Color = GREEN if String(pitch["mode"]) == "WIN NOW" else (GOLD if String(pitch["mode"]) == "BALANCED" else Color(0.55, 0.75, 1.0))
+	var mode_col: String = GREEN if String(pitch["mode"]) == "WIN NOW" else (GOLD if String(pitch["mode"]) == "BALANCED" else "accent")
 	left.add_child(_label("GM %s: %s" % [String(pitch["gm"]), String(pitch["mode"])], 14, mode_col))
 	left.add_child(_label("    %s%s" % [String(pitch["mode_text"]), ("; team %s" % String(pitch["trend"])) if String(pitch["trend"]) != "" else ""], 11, MUTED))
 	left.add_child(_label("Coaches: HC %s, OC %s (%d), DC %s (%d), ST %s (%d)" % [String(pitch["hc"]), String(pitch["oc"]), int(pitch["oc_rating"]), String(pitch["dc"]), int(pitch["dc_rating"]), String(pitch["st"]), int(pitch["st_rating"])], 11, MUTED))
 	left.add_child(_label("Roster: starters average %.1f years old.  Cap space after your deal: %s." % [float(pitch["avg_age"]), Contracts.money(int(pitch["cap_space"]))], 11, MUTED))
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", 1)
+	right.add_theme_constant_override("separation", UiTheme.sp(1))
 	cols.add_child(right)
 	right.add_child(_label("Star players", 12, GOLD))
 	for s in pitch["stars"]:
@@ -696,8 +754,8 @@ func _summary_panel(final: bool) -> void:
 		for k in row:
 			if not ["team", "age", "games", "snaps", "ovr", "rating"].has(k):
 				bits.append("%s %s" % [k, str(roundi(float(row[k])))])
-		tb.append_text("%d  %s  age %d  ovr %d  %d games, %d snaps%s  %s\n" % [int(e["year"]), String(row["team"]), int(row["age"]), int(row["ovr"]), int(row["games"]), int(row["snaps"]),
-				(", avg game rating %.1f" % float(row["rating"])) if row.has("rating") else "", ", ".join(bits)])
+		tb.append_text(UiTheme.bb("%d  %s  age %d  ovr %d  %d games, %d snaps%s  %s\n" % [int(e["year"]), String(row["team"]), int(row["age"]), int(row["ovr"]), int(row["games"]), int(row["snaps"]),
+				(", avg game rating %.1f" % float(row["rating"])) if row.has("rating") else "", ", ".join(bits)]))
 	action_box.add_child(tb)
 	var counts: Dictionary = sm["accolades"]
 	var acc: Array = []
@@ -739,11 +797,11 @@ func _deals_panel() -> void:
 	var rows: Array = state.transactions.slice(maxi(0, state.transactions.size() - 40))
 	rows.reverse()
 	if rows.is_empty():
-		tb.append_text("[color=#9aa7b8]Nothing yet.[/color]")
+		tb.append_text(UiTheme.bb("[color=#9aa7b8]Nothing yet.[/color]"))
 	for t in rows:
 		var kind: String = String(t["kind"])
 		var col: String = "#ffd54d" if kind == "trade" else ("#e07070" if kind == "cut" else "#9ad0a0")
-		tb.append_text("[color=%s]%d%s[/color]  %s\n" % [col, int(t["season"]), (" wk%d" % int(t["week"])) if int(t["week"]) > 0 else "", String(t["text"])])
+		tb.append_text(UiTheme.bb("[color=%s]%d%s[/color]  %s\n" % [col, int(t["season"]), (" wk%d" % int(t["week"])) if int(t["week"]) > 0 else "", String(t["text"])]))
 	action_box.add_child(tb)
 
 
@@ -771,6 +829,8 @@ func _practice_panel(title: String, opponent_note: String, game_week: bool = fal
 	for o in avail:
 		var b := Button.new()
 		b.toggle_mode = true
+		b.theme_type_variation = &"ButtonChoice"
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.button_pressed = String(o["id"]) == picked_option
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		b.custom_minimum_size = Vector2(0, 54)
@@ -780,8 +840,8 @@ func _practice_panel(title: String, opponent_note: String, game_week: bool = fal
 	var opt: Dictionary = Practice.option(picked_option)
 	if bool(opt.get("needs_cluster", false)):
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
-		var work_lbl := _label("Work on:", 14, Color(1, 1, 1), false)
+		row.add_theme_constant_override("separation", UiTheme.sp(10))
+		var work_lbl := _label("Work on:", 14, "text", false)
 		work_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		row.add_child(work_lbl)
 		var cl := OptionButton.new()
@@ -860,20 +920,13 @@ func _week_panel() -> void:
 ## The matchup card above the play / sim buttons: both teams' record, rating and stars with their season stats, and the odds.
 func _matchup_card(me: String, opp: String, home: String) -> void:
 	var d: Dictionary = MatchupPreview.build(state, me, opp, home)
-	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.1, 0.13, 0.18)
-	sb.border_color = Color(0.25, 0.31, 0.4)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6)
-	sb.set_content_margin_all(10)
-	panel.add_theme_stylebox_override("panel", sb)
+	var panel := UiTheme.card("soft")
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
+	v.add_theme_constant_override("separation", UiTheme.sp(6))
 	panel.add_child(v)
 	v.add_child(_label("MATCHUP", 13, MUTED))
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 12)
+	top.add_theme_constant_override("separation", UiTheme.sp(12))
 	v.add_child(top)
 	var odds: Dictionary = d
 	top.add_child(_team_column(d["me"], true, home == me))
@@ -891,25 +944,25 @@ func _matchup_card(me: String, opp: String, home: String) -> void:
 	top.add_child(mid)
 	top.add_child(_team_column(d["opp"], false, home != me))
 	var stars := HBoxContainer.new()
-	stars.add_theme_constant_override("separation", 14)
+	stars.add_theme_constant_override("separation", UiTheme.sp(14))
 	v.add_child(stars)
 	for tb in [d["me"], d["opp"]]:
 		var col := VBoxContainer.new()
 		col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		col.add_theme_constant_override("separation", 1)
+		col.add_theme_constant_override("separation", UiTheme.sp(1))
 		col.add_child(_label("%s stars" % String(tb["id"]), 12, GOLD))
 		for s in tb["stars"]:
 			var nm: String = "%s  %s (%d)" % [String(s["pos"]), String(s["name"]), int(s["ovr"])]
-			col.add_child(_label(nm, 12, RED if String(s["out"]) != "" else Color(1, 1, 1)))
+			col.add_child(_label(nm, 12, RED if String(s["out"]) != "" else "text"))
 			col.add_child(_label("    %s" % (String(s["out"]) if String(s["out"]) != "" else String(s["stats"])), 11, MUTED))
 		stars.add_child(col)
 	var inj := HBoxContainer.new()
-	inj.add_theme_constant_override("separation", 14)
+	inj.add_theme_constant_override("separation", UiTheme.sp(14))
 	v.add_child(inj)
 	for tb2 in [d["me"], d["opp"]]:
 		var ic := VBoxContainer.new()
 		ic.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		ic.add_theme_constant_override("separation", 1)
+		ic.add_theme_constant_override("separation", UiTheme.sp(1))
 		var list: Array = tb2["injured"]
 		ic.add_child(_label("%s injuries (%d)" % [String(tb2["id"]), list.size()], 12, RED if not list.is_empty() else MUTED))
 		if list.is_empty():
@@ -925,7 +978,7 @@ func _matchup_card(me: String, opp: String, home: String) -> void:
 	action_box.add_child(panel)
 
 
-func _center_label(t: String, size: int = 14, color: Color = Color(1, 1, 1)) -> Label:
+func _center_label(t: String, size: int = 14, color: String = "text") -> Label:
 	var l: Label = _label(t, size, color)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	return l
@@ -934,8 +987,8 @@ func _center_label(t: String, size: int = 14, color: Color = Color(1, 1, 1)) -> 
 func _team_column(tb: Dictionary, is_me: bool, hosting: bool) -> VBoxContainer:
 	var c := VBoxContainer.new()
 	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	c.add_theme_constant_override("separation", 1)
-	c.add_child(_label("%s%s" % [String(tb["name"]), "  (home)" if hosting else ""], 16, GOLD if is_me else Color(1, 1, 1)))
+	c.add_theme_constant_override("separation", UiTheme.sp(1))
+	c.add_child(_label("%s%s" % [String(tb["name"]), "  (home)" if hosting else ""], 16, GOLD if is_me else "text"))
 	c.add_child(_label("%s   %s" % [String(tb["record"]), ("%.1f pts for, %.1f against a game" % [float(tb["pf"]), float(tb["pa"])]) if int(tb["games"]) > 0 else "no games yet"], 12, MUTED))
 	c.add_child(_label("Rating %d  (#%d)    Offense %d    Defense %d" % [roundi(float(tb["overall"])), int(tb["rank"]), roundi(float(tb["off"])), roundi(float(tb["def"]))], 12))
 	return c

@@ -1762,6 +1762,15 @@
     }
   },
   "cue_model": {
+    "game_sense": {
+      "_note": "Football sense for the run/pass key reads (look_offense). A sharp reader does not roll against the odds the cues give: with chance best_max (reached at best_from + best_span read accuracy) he names the likelier call; and with chance know_max (scaled by accuracy above know_from) his instinct simply tells him what it is.",
+      "best_from": 0.4,
+      "best_span": 0.45,
+      "best_max": 0.95,
+      "know_from": 0.5,
+      "know_span": 0.4,
+      "know_max": 0.3
+    },
     "_note": "What a player can see before the snap and what it points to. weights = naive-Bayes log-likelihood ratios fitted from simulated snaps (tools/cue_fit.gd, merged with tools/cue_apply.py): the weight of a cue value for each play kind. notice = the chance each cue is picked up at average awareness (scaled by the player's read accuracy). defense_notice does the same for the looks of a defense.",
     "prior": {
       "pass": -0.68,

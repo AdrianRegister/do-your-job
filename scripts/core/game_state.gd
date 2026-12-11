@@ -211,6 +211,10 @@ func score_diff() -> int:
 	return int(score[offense.id]) - int(score[defense().id])
 
 
+## The farthest the ball can be (yards from the offense's own goal line) for a Hail Mary: closer than the opponent's 25 the offense runs a real play.
+const HAIL_MARY_MAX: int = 75
+
+
 ## End-of-half / end-of-game situations the coach handles himself: kneel, spike, last-second kick,
 ## Hail Mary. Returns the play kind or "".
 func _clock_special() -> String:
@@ -239,9 +243,10 @@ func _clock_special() -> String:
 			return "field_goal"
 		if _fg_p(fg_dist) >= FG_LONG and (quarter == 2 or (diff <= 0 and diff >= -3)) and (quarter == 2 or _long_try()):
 			return "field_goal"
-		if quarter == 4 and diff <= -4 and diff >= -8 and ball_on >= 35:
+		# (inside the opponent's 25 a real play at the end zone beats a heave: a Hail Mary is for when the ball is far away)
+		if quarter == 4 and diff <= -4 and diff >= -8 and ball_on >= 35 and ball_on <= HAIL_MARY_MAX:
 			return "hail_mary"
-		if quarter == 2 and ball_on >= 30:
+		if quarter == 2 and ball_on >= 30 and ball_on <= HAIL_MARY_MAX:
 			return "hail_mary"
 	# stop the clock: spike it when the last play left it running and there are no timeouts
 	if clock_running and clock >= 3 and clock <= 45 and int(timeouts[offense.id]) == 0 and down < 4 \
@@ -907,7 +912,7 @@ func apply_result(ctx: PlayContext, res: PlayResult) -> Array:
 				ev.append("Touchback.")
 			opp_start += res.return_yards
 			if opp_start >= 100:
-				ev.append("%s return it all the way!" % def_team.nickname)
+				ev.append("%s  all the way!" % def_team.nickname)
 				_touchdown(def_team, ev)
 			else:
 				_change_possession(maxi(opp_start, 1))
@@ -1087,9 +1092,9 @@ func _apply_kickoff(team: Team, ko: Dictionary, kcall: String, ev: Array) -> voi
 			_st_add(rt, "kr")
 			_st_add(rt, "kr_yds", float(ko["ret"]))
 			if String(ko.get("pen", "")) == "holding":
-				ev.append("%s return it, but there is HOLDING on the return team: ten yards back." % rt.full_name)
+				ev.append("%s returns it, but there is HOLDING on the return team: ten yards back." % rt.full_name)
 			else:
-				ev.append("%s return it %d yards." % [rt.full_name, int(ko["ret"])])
+				ev.append("%s returns it %d yards." % [rt.full_name, int(ko["ret"])])
 	offense = team
 	ball_on = clampi(int(ko["start"]), 1, 99)
 	down = 1
@@ -1162,9 +1167,9 @@ func _apply_punt(res: PlayResult, ev: Array, off_team: Team, def_team: Team) -> 
 				_st_add(rp, "pr")
 				_st_add(rp, "pr_yds", float(k["ret"]))
 				if String(k.get("pen", "")) == "holding":
-					ev.append("%s return it, but there is HOLDING on the return team: ten yards back." % rp.full_name)
+					ev.append("%s returns it, but there is HOLDING on the return team: ten yards back." % rp.full_name)
 				else:
-					ev.append("%s return it %d yards." % [rp.full_name, int(k["ret"])])
+					ev.append("%s returns it %d yards." % [rp.full_name, int(k["ret"])])
 		if kind != "touchback" and int(k["spot"]) <= 20:
 			_st_add(p, "punt_in20")
 	_change_possession(int(k["spot"]))

@@ -23,6 +23,8 @@ var hold_mult: float = 1.0   # technique effect on the chance this blocker draws
 var off_bonus: float = 0.0   # play-specific offense bonus (combo block, quick game...)
 var def_bonus: float = 0.0   # defense-call bonus (blitz, coverage shell...)
 var weight: float = 1.0      # contribution to the blocking-share of a run
+var dom_share: float = 0.35  # the share of the offense's winning rolls that grade dominant; a kind can make them rarer
+var def_dom_share: float = 0.35  # the share of the defense's winning rolls that grade dominant (the offense "beaten badly")
 var text: String = ""        # assignment text shown to the player
 var meta: Dictionary = {}    # route data (depth, class, yac)
 
@@ -63,9 +65,9 @@ func do_roll(rng: RandomNumberGenerator) -> void:
 	p_roll = p
 	won = roll < p
 	if won:
-		grade = "DOMINANT WIN" if roll < p * 0.35 else "WIN"
+		grade = "DOMINANT WIN" if roll < p * dom_share else "WIN"
 	else:
-		grade = "BEATEN BADLY" if roll > p + (1.0 - p) * 0.65 else "LOSS"
+		grade = "BEATEN BADLY" if roll > p + (1.0 - p) * (1.0 - def_dom_share) else "LOSS"
 
 
 ## Ball carrier vs tackler contests (missed / broken tackles come from these).

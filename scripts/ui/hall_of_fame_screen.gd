@@ -6,10 +6,9 @@ extends Control
 
 signal closed
 
-const MUTED := Color(0.62, 0.68, 0.76)
-const GOLD := Color(1.0, 0.84, 0.3)
-const GREEN := Color(0.43, 0.87, 0.48)
-const SORT_BG := Color(0.16, 0.24, 0.36)
+const MUTED := "muted"
+const GOLD := "accent"
+const GREEN := "good"
 
 ## tab -> columns [title, key, width, kind]; kind: t text, n whole number, p percent, c centered text
 const TABS: Array = ["inducted", "ballot", "coming", "votes"]
@@ -45,20 +44,17 @@ var _rows: Array = []
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.09, 0.12)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	add_child(UiTheme.background())
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 18)
+		margin.add_theme_constant_override("margin_" + side, UiTheme.sp(18))
 	add_child(margin)
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8)
+	root.add_theme_constant_override("separation", UiTheme.sp(8))
 	margin.add_child(root)
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 10)
+	top.add_theme_constant_override("separation", UiTheme.sp(10))
 	root.add_child(top)
 	top.add_child(_label("HALL OF FAME", 24))
 	var sp := Control.new()
@@ -69,7 +65,7 @@ func _ready() -> void:
 	close.pressed.connect(func() -> void: closed.emit())
 	top.add_child(close)
 	var tabrow := HBoxContainer.new()
-	tabrow.add_theme_constant_override("separation", 6)
+	tabrow.add_theme_constant_override("separation", UiTheme.sp(6))
 	root.add_child(tabrow)
 	for t in TABS:
 		var b := Button.new()
@@ -91,7 +87,7 @@ func _ready() -> void:
 	tree.hide_root = true
 	tree.column_titles_visible = true
 	tree.select_mode = Tree.SELECT_ROW
-	tree.add_theme_font_size_override("font_size", 14)
+	tree.add_theme_font_size_override("font_size", UiTheme.fs(14))
 	tree.column_title_clicked.connect(_on_title)
 	tree.item_selected.connect(_on_row)
 	root.add_child(tree)
@@ -105,11 +101,11 @@ func _ready() -> void:
 	_rebuild()
 
 
-func _label(text: String, size: int = 14, color: Color = Color(1, 1, 1)) -> Label:
+func _label(text: String, size: int = 14, color: String = "text") -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
+	l.add_theme_font_size_override("font_size", UiTheme.fs(size))
+	UiTheme.role(l, color)
 	return l
 
 
@@ -168,7 +164,7 @@ func _rebuild() -> void:
 	tree.columns = cols.size()
 	for i in cols.size():
 		tree.set_column_title(i, String(cols[i][0]))
-		tree.set_column_custom_minimum_width(i, int(cols[i][2]))
+		tree.set_column_custom_minimum_width(i, int(float(cols[i][2]) * 1.25))
 		tree.set_column_expand(i, String(cols[i][1]) == "accolades")
 	_refresh()
 
@@ -231,13 +227,13 @@ func _refresh() -> void:
 			elif kind != "t":
 				it.set_text_alignment(i2, HORIZONTAL_ALIGNMENT_RIGHT)
 			if i2 == sort_col:
-				it.set_custom_bg_color(i2, SORT_BG)
+				it.set_custom_bg_color(i2, UiTheme.col("primary_soft"))
 		if state.all_user_ids().has(String(r.get("id", ""))):
 			it.set_text(1, it.get_text(1) + "  (yours)")      # one of the players the user made
 		if bool(r.get("elected", false)) or tab == "inducted":
-			it.set_custom_color(1, GOLD)
+			it.set_custom_color(1, UiTheme.col(GOLD))
 		if bool(r.get("elected", false)):
-			it.set_custom_color(cols.size() - 1, GREEN)
+			it.set_custom_color(cols.size() - 1, UiTheme.col(GREEN))
 	info.text = ("%d players. Click a column to sort by it." % _rows.size()) if not _rows.is_empty() else String(EMPTY_TEXT[tab])
 
 

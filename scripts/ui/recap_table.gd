@@ -4,11 +4,10 @@ extends VBoxContainer
 ## category (overview, passing, rushing, receiving, defense, blocking), filtered by team and position, sorted by any column.
 ## Set `prev` (GameLedger.preview(), with your own rating already in), `team_ids` / `team_names` and `me_id`, then add it to the tree.
 
-const MUTED := Color(0.62, 0.68, 0.76)
-const GOLD := Color(1.0, 0.84, 0.3)
-const GREEN := Color(0.43, 0.87, 0.48)
-const RED := Color(1.0, 0.42, 0.42)
-const SORT_BG := Color(0.16, 0.24, 0.36)
+const MUTED := "muted"
+const GOLD := "accent"
+const GREEN := "good"
+const RED := "bad"
 
 ## category -> columns [title, key, decimals]. Keys are counters in a player's game line, or computed (see _val).
 const CATEGORIES: Dictionary = {
@@ -45,14 +44,14 @@ var _rows: Array = []
 
 func _ready() -> void:
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
-	add_theme_constant_override("separation", 8)
+	add_theme_constant_override("separation", UiTheme.sp(8))
 	for id in prev:
 		var e: Dictionary = prev[id]
 		var label: String = RecapPlayers.pos_label(String(e["slot"]), String(e["pos"]))
 		_rows.append({"id": id, "name": String(e["name"]), "number": int(e["number"]), "team": String(e["team"]), "label": label, "order": RecapPlayers.order_of(label),
 				"rating": float(e["rating"]), "d": e["d"], "snaps": int(e["snaps"])})
 	var tabrow := HBoxContainer.new()
-	tabrow.add_theme_constant_override("separation", 6)
+	tabrow.add_theme_constant_override("separation", UiTheme.sp(6))
 	add_child(tabrow)
 	for c in CATEGORY_ORDER:
 		var b := Button.new()
@@ -63,7 +62,7 @@ func _ready() -> void:
 		tabrow.add_child(b)
 		_tabs[c] = b
 	var filters := HBoxContainer.new()
-	filters.add_theme_constant_override("separation", 8)
+	filters.add_theme_constant_override("separation", UiTheme.sp(8))
 	add_child(filters)
 	filters.add_child(_label("Team", 13, MUTED))
 	team_opt = OptionButton.new()
@@ -83,7 +82,7 @@ func _ready() -> void:
 	tree.hide_root = true
 	tree.column_titles_visible = true
 	tree.select_mode = Tree.SELECT_ROW
-	tree.add_theme_font_size_override("font_size", 14)
+	tree.add_theme_font_size_override("font_size", UiTheme.fs(14))
 	tree.column_title_clicked.connect(_on_title)
 	add_child(tree)
 	info = _label("", 12, MUTED)
@@ -91,11 +90,11 @@ func _ready() -> void:
 	_rebuild()
 
 
-func _label(text: String, size: int = 14, color: Color = Color(1, 1, 1)) -> Label:
+func _label(text: String, size: int = 14, color: String = "text") -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
+	l.add_theme_font_size_override("font_size", UiTheme.fs(size))
+	UiTheme.role(l, color)
 	return l
 
 
@@ -113,15 +112,15 @@ func _rebuild() -> void:
 	var cols: Array = CATEGORIES[category]
 	tree.clear()
 	tree.columns = 4 + cols.size() + 1
-	var fixed: Array = [["RK", 44], ["NAME", 230], ["TEAM", 60], ["POS", 56]]
+	var fixed: Array = [["RK", 64], ["NAME", 270], ["TEAM", 76], ["POS", 70]]
 	for i in 4:
 		tree.set_column_title(i, String(fixed[i][0]))
 		tree.set_column_custom_minimum_width(i, int(fixed[i][1]))
 		tree.set_column_expand(i, false)
 	for j in cols.size():
-		tree.set_column_custom_minimum_width(4 + j, 62 + (34 if String(cols[j][0]).length() > 6 else 0))
+		tree.set_column_custom_minimum_width(4 + j, 78 + (34 if String(cols[j][0]).length() > 6 else 0))
 		tree.set_column_expand(4 + j, false)
-	tree.set_column_custom_minimum_width(4 + cols.size(), 96)
+	tree.set_column_custom_minimum_width(4 + cols.size(), 110)
 	tree.set_column_expand(4 + cols.size(), false)
 	_refresh()
 
@@ -265,19 +264,19 @@ func _refresh() -> void:
 			it.set_text(4 + j2, _fmt(_val(r2, ck), int(cols[j2][2]), ck != "snaps"))
 			it.set_text_alignment(4 + j2, HORIZONTAL_ALIGNMENT_RIGHT)
 			if 4 + j2 == sort_col:
-				it.set_custom_bg_color(4 + j2, SORT_BG)
+				it.set_custom_bg_color(4 + j2, UiTheme.col("primary_soft"))
 		var rt: float = float(r2["rating"])
 		var rc: int = 4 + cols.size()
 		it.set_text(rc, "-" if rt < 0.0 else "%.1f" % rt)
 		it.set_text_alignment(rc, HORIZONTAL_ALIGNMENT_RIGHT)
 		if rc == sort_col:
-			it.set_custom_bg_color(rc, SORT_BG)
+			it.set_custom_bg_color(rc, UiTheme.col("primary_soft"))
 		if rt >= 80.0:
-			it.set_custom_color(rc, GREEN)
+			it.set_custom_color(rc, UiTheme.col(GREEN))
 		elif rt >= 0.0 and rt < 55.0:
-			it.set_custom_color(rc, RED)
+			it.set_custom_color(rc, UiTheme.col(RED))
 		if String(r2["id"]) == me_id:
 			for c in 4 + cols.size():
-				it.set_custom_color(c, GOLD)
-			it.set_custom_color(rc, GOLD)
-	info.text = "Showing %d of %d players. Click a column to sort by it; your player is in gold." % [rows.size(), _rows.size()]
+				it.set_custom_color(c, UiTheme.col(GOLD))
+			it.set_custom_color(rc, UiTheme.col(GOLD))
+	info.text = "Showing %d of %d players. Click a column to sort by it; your player is highlighted." % [rows.size(), _rows.size()]

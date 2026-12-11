@@ -126,23 +126,38 @@ static func offseason(book: Dictionary, rosters: Dictionary, year: int, rng: Ran
 		(pool[d5] as Array).sort_custom(func(a, b): return _value(a) + float(bonus.get(a.id, 0.0)) > _value(b) + float(bonus.get(b.id, 0.0)))
 	var rookies: int = 0
 	# the draft: every pick (224) is made by whoever owns it, in order; a team takes the best prospect, leaning toward its needs
+	var bars: Dictionary = DraftNeed.bars(book, rosters)      # what a good starter is at each position
+	var took: Dictionary = {}          # team -> finer position -> picks made there in this draft
+	var took_r1: Dictionary = {}       # team -> position group -> true (a first-round pick at the group)
 	for slot in draft_slots:
 		var otid: String = String(slot["owner"])
 		var nd0: Dictionary = needs.get(otid, {})
 		var best_pos: String = ""
 		var best_sc: float = -1e9
 		var noise_sd: float = float(scout_noise.get(otid, 1.5))
+		var cnt0: Dictionary = _counts(book, rosters[otid])
+		var tk: Dictionary = took.get(otid, {})
 		for dpos in pool:
 			if (pool[dpos] as Array).is_empty():
 				continue
 			var cand: PlayerRecord = (pool[dpos] as Array)[0]
-			var sc: float = _value(cand) + float(bonus.get(cand.id, 0.0)) + (5.0 if nd0.has(dpos) else 0.0) + 1.0 * float(nd0.get(dpos, 0)) + rng.randfn(0.0, noise_sd) + float(DRAFT_ADJUST.get(dpos, 0.0))
+			var nd_pos: float = DraftNeed.need(rosters[otid], book, String(dpos), float(bars.get(dpos, 70.0)), int(cnt0.get(dpos, 0)) + int(tk.get(dpos, 0)), int(tk.get(dpos, 0)))
+			if int(slot["round"]) == 1 and (took_r1.get(otid, {}) as Dictionary).has(POSITION_OF[dpos]) and nd_pos < 0.8:
+				continue          # not a second first-round pick at the same position unless the need is great
+			var sc: float = _value(cand) + float(bonus.get(cand.id, 0.0)) + float(DraftNeed.PREMIUM.get(dpos, 0.0)) + float(DraftNeed.NEED_WEIGHT.get(dpos, 0.0)) * nd_pos + rng.randfn(0.0, noise_sd) + float(DRAFT_ADJUST.get(dpos, 0.0))
 			if sc > best_sc:
 				best_sc = sc
 				best_pos = String(dpos)
 		if best_pos == "":
 			continue
 		var drafted: PlayerRecord = (pool[best_pos] as Array).pop_front()
+		var tkd: Dictionary = took.get(otid, {})
+		tkd[best_pos] = int(tkd.get(best_pos, 0)) + 1
+		took[otid] = tkd
+		if int(slot["round"]) == 1:
+			var tr1: Dictionary = took_r1.get(otid, {})
+			tr1[POSITION_OF[best_pos]] = true
+			took_r1[otid] = tr1
 		if nd0.has(best_pos):
 			nd0[best_pos] = int(nd0[best_pos]) - 1
 			if int(nd0[best_pos]) <= 0:

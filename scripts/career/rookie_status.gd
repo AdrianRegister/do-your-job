@@ -7,6 +7,7 @@ extends RefCounted
 ## Draft capital in rating points: what a team is willing to overlook to get its pick on the field.
 const CAPITAL: Dictionary = {1: 10.0, 2: 7.0, 3: 5.0, 4: 3.0, 5: 1.0, 6: -1.0, 7: -2.0, 0: -4.0}
 const TOP_PICK_BONUS: float = 4.0       # the first few picks of the first round
+const STARTER_GAP: float = 2.0
 const TIER_THRESHOLDS: Dictionary = {"starter": 3.0, "role": -4.0, "backup": -14.0}
 
 
@@ -42,7 +43,7 @@ static func evaluate(rec: PlayerRecord, roster: TeamRoster, book: Dictionary, ro
 	var gap: float = CareerProgression.overall(rec) - weakest_starter(roster, book, DepthRules.detail_of(rec))
 	var ev: float = gap + capital(round_no, pick_in_round)
 	var tier: String = "practice_squad"
-	if ev >= float(TIER_THRESHOLDS["starter"]) and round_no >= 1 and round_no <= 5:
+	if gap >= -STARTER_GAP:      # draft capital no longer starts a rookie: he has to be within 2 points of the weakest starter (as in CoachEval)
 		tier = "starter"
 	elif ev >= float(TIER_THRESHOLDS["role"]) and round_no <= 6:
 		tier = "role"

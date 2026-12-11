@@ -7,9 +7,9 @@ extends Control
 signal new_player
 signal closed
 
-const MUTED := Color(0.62, 0.68, 0.76)
-const GOLD := Color(1.0, 0.84, 0.3)
-const GREEN := Color(0.43, 0.87, 0.48)
+const MUTED := "muted"
+const GOLD := "accent"
+const GREEN := "good"
 
 var state: CareerState
 var summary: Dictionary = {}
@@ -19,51 +19,54 @@ var new_btn: Button
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.09, 0.12)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	add_child(UiTheme.background())
 	var rec: PlayerRecord = state.user_player()
 	summary = CareerRetire.summary(state, rec)
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 28)
+		margin.add_theme_constant_override("margin_" + side, UiTheme.sp(28))
 	add_child(margin)
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 10)
+	root.add_theme_constant_override("separation", UiTheme.sp(10))
 	margin.add_child(root)
-	root.add_child(_label("CAREER OVER", 16, MUTED, false))
-	root.add_child(_label(String(summary["name"]), 34, GOLD, false))
+	var hero := UiTheme.card()
+	root.add_child(hero)
+	var hv := VBoxContainer.new()
+	hv.add_theme_constant_override("separation", UiTheme.sp(2))
+	hero.add_child(hv)
+	var kick := Label.new()
+	kick.text = "CAREER OVER"
+	kick.theme_type_variation = &"LabelSection"
+	hv.add_child(kick)
+	var nm := _label(String(summary["name"]), 34, GOLD, false)
+	nm.theme_type_variation = &"LabelTitle"
+	hv.add_child(nm)
 	var span_txt: String = "%d to %d" % [int(summary["first_season"]), int(summary["last_season"])] if int(summary["first_season"]) > 0 else "never played a game"
-	root.add_child(_label("%s  ·  #%d  ·  %s  ·  %s  ·  retired at %d" % [String(summary["detail"]), int(summary["number"]), ", ".join(summary["teams"]) if not (summary["teams"] as Array).is_empty() else "no team", span_txt, int(summary["age"])], 15, MUTED))
+	hv.add_child(_label("%s  ·  #%d  ·  %s  ·  %s  ·  retired at %d" % [String(summary["detail"]), int(summary["number"]), ", ".join(summary["teams"]) if not (summary["teams"] as Array).is_empty() else "no team", span_txt, int(summary["age"])], 16, MUTED))
 	tabs = TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	root.add_child(tabs)
 	_tab("Summary", _summary_tab())
+	_tab("Progression", _progress_tab())
 	_tab("Season by season", _seasons_tab())
 	_tab("Honours", _honours_tab())
 	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 12)
+	foot.add_theme_constant_override("separation", UiTheme.sp(12))
 	root.add_child(foot)
-	new_btn = Button.new()
-	new_btn.text = "Create a new player (he is drafted at the start of the next season)"
-	new_btn.custom_minimum_size = Vector2(0, 46)
-	new_btn.add_theme_font_size_override("font_size", 16)
+	new_btn = UiTheme.button("Create a new player (he is drafted at the start of the next season)", "primary")
 	new_btn.pressed.connect(func() -> void: new_player.emit())
 	foot.add_child(new_btn)
-	var back := Button.new()
-	back.text = "Back to the menu"
-	back.custom_minimum_size = Vector2(0, 46)
+	var back := UiTheme.button("Back to the menu")
 	back.pressed.connect(func() -> void: closed.emit())
 	foot.add_child(back)
 
 
-func _label(text: String, size: int = 14, color: Color = Color(1, 1, 1), wrap: bool = true) -> Label:
+func _label(text: String, size: int = 14, color: String = "text", wrap: bool = true) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
+	l.add_theme_font_size_override("font_size", UiTheme.fs(size))
+	UiTheme.role(l, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
 	return l
 
@@ -83,10 +86,59 @@ func _scroll(box: VBoxContainer) -> ScrollContainer:
 
 # ---------------------------------------------------------------- the summary
 
+func _tile(value: String, caption: String) -> Control:
+	var c := UiTheme.card("soft")
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	c.add_child(v)
+	var big := _label(value, 28, "text", false)
+	big.theme_type_variation = &"LabelHeading"
+	v.add_child(big)
+	v.add_child(_label(caption, 13, MUTED, false))
+	return c
+
+
+func _progress_tab() -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", UiTheme.sp(8))
+	var rows: Array = []
+	for e in (summary["seasons"] as Array):
+		rows.append({"label": str(int(e["year"])), "row": e["row"]})
+	if rows.is_empty():
+		box.add_child(_label("He never played a game.", 16, MUTED))
+		return box
+	var keys: Array = []
+	for kl in (summary["keys"] as Array):
+		keys.append(kl)
+	var sp := StatProgress.new()
+	sp.setup(rows, keys)
+	var card := UiTheme.card()
+	card.add_child(sp)
+	card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sp._chart.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(card)
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	return box
+
+
 func _summary_tab() -> Control:
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
+	box.add_theme_constant_override("separation", UiTheme.sp(8))
 	var s: Dictionary = summary
+	var tiles := HBoxContainer.new()
+	tiles.add_theme_constant_override("separation", UiTheme.sp(10))
+	box.add_child(tiles)
+	var n_seasons: int = (s["seasons"] as Array).size()
+	var n_honours: int = 0
+	for hk in (s["counts"] as Dictionary):
+		n_honours += int(s["counts"][hk])
+	tiles.add_child(_tile(str(n_seasons), "seasons"))
+	tiles.add_child(_tile(str(int(s["games"])), "games"))
+	tiles.add_child(_tile(str(int(s["peak"])) if int(s["peak"]) > 0 else "-", "peak overall"))
+	tiles.add_child(_tile(("%.1f" % float(s["avg_rating"])) if float(s["avg_rating"]) >= 0.0 else "-", "average game rating"))
+	tiles.add_child(_tile(str(n_honours), "honours"))
 	var d: Dictionary = s["draft"]
 	var draft_text: String = "Not part of a draft class in this career (a player from the starting rosters)."
 	if bool(d.get("undrafted", false)):
@@ -101,7 +153,7 @@ func _summary_tab() -> Control:
 	if float(s["avg_rating"]) >= 0.0:
 		lines.append("Average game rating %.1f over his career." % float(s["avg_rating"]))
 	box.add_child(_label("  ".join(lines), 15))
-	box.add_child(_label("CAREER TOTALS", 16, GOLD, false))
+	box.add_child(_label("CAREER TOTALS", 14, MUTED, false))
 	var t: Dictionary = s["totals"]
 	var bits: Array = []
 	for kl in (s["keys"] as Array):
@@ -110,15 +162,15 @@ func _summary_tab() -> Control:
 		if v != 0.0:
 			bits.append("%s %s" % [String(kl[1]), StatsBoard.format_value(v, 1 if k in ["sacks", "tfl"] else 0)])
 	box.add_child(_label(", ".join(bits) if not bits.is_empty() else "No counting stats.", 15))
-	box.add_child(_label("HONOURS", 16, GOLD, false))
+	box.add_child(_label("HONOURS", 14, MUTED, false))
 	var counts: Dictionary = s["counts"]
 	var acc: Array = []
 	for k2 in counts:
 		acc.append("%s x%d" % [k2, int(counts[k2])])
 	box.add_child(_label(", ".join(acc) if not acc.is_empty() else "None.", 15, GOLD if not acc.is_empty() else MUTED))
-	box.add_child(_label("HALL OF FAME", 16, GOLD, false))
+	box.add_child(_label("HALL OF FAME", 14, MUTED, false))
 	var hof: Dictionary = s["hof"]
-	box.add_child(_label("Score %s: %s (a first ballot would give about %d%% of the votes; %d%% elects)." % [str(hof["score"]), String(hof["verdict"]), roundi(100.0 * float(hof["share"])), roundi(100.0 * float(HallOfFame.cfg()["elect_share"]))], 15, GREEN if String(hof["verdict"]) == "Hall of Famer" else Color(1, 1, 1)))
+	box.add_child(_label("Score %s: %s (a first ballot would give about %d%% of the votes; %d%% elects)." % [str(hof["score"]), String(hof["verdict"]), roundi(100.0 * float(hof["share"])), roundi(100.0 * float(HallOfFame.cfg()["elect_share"]))], 15, GREEN if String(hof["verdict"]) == "Hall of Famer" else "text"))
 	if String(s["hof_status"]) != "":
 		box.add_child(_label(String(s["hof_status"]), 14, MUTED))
 	box.add_child(_label("The league goes on without him. A new player starts at the next draft; this one stays in the league's history, and in the Hall of Fame vote when his time comes.", 13, MUTED))
@@ -134,16 +186,16 @@ func _seasons_tab() -> Control:
 	tree.hide_root = true
 	tree.columns = 7 + keys.size()
 	tree.column_titles_visible = true
-	tree.add_theme_font_size_override("font_size", 13)
+	tree.add_theme_font_size_override("font_size", UiTheme.fs(13))
 	var titles: Array = ["SEASON", "TEAM", "AGE", "OVR", "GP", "SNAPS", "RTG"]
 	for i in titles.size():
 		tree.set_column_title(i, titles[i])
 		tree.set_column_expand(i, i == 0)
-		tree.set_column_custom_minimum_width(i, 70 if i != 0 else 90)
+		tree.set_column_custom_minimum_width(i, 84 if i != 0 else 110)
 	for j in keys.size():
 		tree.set_column_title(7 + j, String(keys[j][1]))
 		tree.set_column_expand(7 + j, false)
-		tree.set_column_custom_minimum_width(7 + j, 64 + (28 if String(keys[j][1]).length() > 6 else 0))
+		tree.set_column_custom_minimum_width(7 + j, 78 + (30 if String(keys[j][1]).length() > 6 else 0))
 	var root_item: TreeItem = tree.create_item()
 	var totals: Dictionary = {}
 	var rating_w: float = 0.0
@@ -179,7 +231,7 @@ func _seasons_tab() -> Control:
 		var kk: String = String(keys[j3][0])
 		tot.set_text(7 + j3, StatsBoard.format_value(float(totals.get(kk, 0.0)), 1 if kk in ["sacks", "tfl"] else 0))
 	for c2 in tree.columns:
-		tot.set_custom_color(c2, GOLD)
+		tot.set_custom_color(c2, UiTheme.col(GOLD))
 		tot.set_text_alignment(c2, HORIZONTAL_ALIGNMENT_CENTER)
 	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	return tree
@@ -189,7 +241,7 @@ func _seasons_tab() -> Control:
 
 func _honours_tab() -> Control:
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 4)
+	box.add_theme_constant_override("separation", UiTheme.sp(4))
 	var honours: Array = summary["honours"]
 	if honours.is_empty():
 		box.add_child(_label("No honours: no awards, no selections.", 15, MUTED))

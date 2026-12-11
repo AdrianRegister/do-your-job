@@ -7,6 +7,7 @@ extends RefCounted
 
 const ROOKIE_EXTENSION_AFTER: int = 3        # seasons into the rookie deal when an extension is possible
 const SHOWN_OFFERS: int = 5
+const MAX_SIGN_WEEKS_OUT: float = 0.0       # a hurt free agent is not signed by the AI market until he is healthy
 
 
 # ----------------------------------------------------------------------------------------------------------- the cap
@@ -274,6 +275,8 @@ static func _market_round(st: CareerState, market: Dictionary, rng: RandomNumber
 		var rec: PlayerRecord = st.players[id]
 		if rec.status != "free_agent" or id == st.user_player_id:
 			continue
+		if not InjuryCare.available(rec) and float(rec.injury.get("weeks_left", 0.0)) > MAX_SIGN_WEEKS_OUT:
+			continue          # a team does not sign a hurt player (the roster trim would cut him at once: he was signed by a new team every week)
 		var p: float = Contracts.percentile(market, rec.position, Contracts.market_rating(rec))
 		if p >= 0.35:
 			pool.append([Contracts.market_rating(rec), id])

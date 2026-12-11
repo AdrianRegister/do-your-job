@@ -6,9 +6,9 @@ extends Control
 
 signal closed
 
-const MUTED := Color(0.62, 0.68, 0.76)
-const GOLD := Color(1.0, 0.84, 0.3)
-const GREEN := Color(0.43, 0.87, 0.48)
+const MUTED := "muted"
+const GOLD := "accent"
+const GREEN := "good"
 
 ## Stat keys in the order they are shown, with their column labels.
 const KEY_LABELS: Array = [["pass_att", "ATT"], ["pass_cmp", "CMP"], ["pass_yds", "PASS YDS"], ["pass_td", "PASS TD"], ["ints", "INT"],
@@ -27,30 +27,27 @@ var back_text: String = "Back to the table"
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.09, 0.12)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	add_child(UiTheme.background())
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 22)
+		margin.add_theme_constant_override("margin_" + side, UiTheme.sp(22))
 	add_child(margin)
 	var scroll := ScrollContainer.new()
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	margin.add_child(scroll)
 	var root := VBoxContainer.new()
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	root.add_theme_constant_override("separation", 10)
+	root.add_theme_constant_override("separation", UiTheme.sp(10))
 	scroll.add_child(root)
 	_build(root)
 
 
-func _label(text: String, size: int = 14, color: Color = Color(1, 1, 1), wrap: bool = true) -> Label:
+func _label(text: String, size: int = 14, color: String = "text", wrap: bool = true) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
+	l.add_theme_font_size_override("font_size", UiTheme.fs(size))
+	UiTheme.role(l, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
 	return l
 
@@ -76,20 +73,38 @@ func _hof_text(rec: PlayerRecord, inducted: bool, hof: Dictionary) -> String:
 
 
 func _head(text: String) -> Label:
-	return _label(text, 16, GOLD, false)
+	var l := Label.new()
+	l.text = text
+	l.theme_type_variation = &"LabelSection"
+	return l
+
+
+## A card with a small title; returns the box to fill.
+func _card(parent: Control, title: String, kind: String = "card") -> VBoxContainer:
+	var c := UiTheme.card(kind)
+	parent.add_child(c)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", UiTheme.sp(6))
+	c.add_child(v)
+	if title != "":
+		v.add_child(_head(title))
+	return v
 
 
 func _build(root: VBoxContainer) -> void:
 	var rec: PlayerRecord = state.players[player_id]
 	var is_user: bool = player_id == state.user_player_id
+	# ---- the header: who he is
+	var hero := _card(root, "")
 	var top := HBoxContainer.new()
-	root.add_child(top)
-	top.add_child(_label(rec.name, 30, GOLD if is_user else Color(1, 1, 1), false))
+	hero.add_child(top)
+	var name_lbl := _label(rec.name, 30, GOLD if is_user else "text", false)
+	name_lbl.theme_type_variation = &"LabelTitle"
+	top.add_child(name_lbl)
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(sp)
-	var back := Button.new()
-	back.text = back_text
+	var back := UiTheme.button(back_text)
 	back.pressed.connect(func() -> void: closed.emit())
 	top.add_child(back)
 	var team: String = (state.rosters[rec.team_id] as TeamRoster).display_name() if rec.team_id != "" and state.rosters.has(rec.team_id) else "no team"
@@ -98,49 +113,85 @@ func _build(root: VBoxContainer) -> void:
 		bits.append("%d in, %d lb" % [rec.height_in, rec.weight_lb])
 	if rec.college != "":
 		bits.append(rec.college)
-	root.add_child(_label("  ·  ".join(bits), 15, MUTED))
-	root.add_child(_label(_status_text(rec), 15, GREEN))
+	hero.add_child(_label("  ·  ".join(bits), 16, MUTED))
+	hero.add_child(_label(_status_text(rec), 16, GREEN))
 	if not rec.injury.is_empty():
-		root.add_child(_label("INJURED: " + InjuryCare.describe(rec), 15, Color(1.0, 0.5, 0.5)))
+		hero.add_child(_label("INJURED: " + InjuryCare.describe(rec), 15, "bad"))
 	elif rec.rust > 0:
-		root.add_child(_label("Back from injury: rusty for %d more game%s." % [rec.rust, "" if rec.rust == 1 else "s"], 13, MUTED))
+		hero.add_child(_label("Back from injury: rusty for %d more game%s." % [rec.rust, "" if rec.rust == 1 else "s"], 13, MUTED))
 	if is_user and InjuryCare.durability_note(rec) != "":
-		root.add_child(_label(InjuryCare.durability_note(rec), 13, MUTED))
-	# ratings
+		hero.add_child(_label(InjuryCare.durability_note(rec), 13, MUTED))
+	# ---- ratings beside the Hall of Fame / draft / contract facts
+	var row1 := HBoxContainer.new()
+	row1.add_theme_constant_override("separation", UiTheme.sp(14))
+	root.add_child(row1)
+	var rv := _card(row1, "RATINGS")
+	rv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rv.get_parent().size_flags_stretch_ratio = 1.5
 	var ovr: int = roundi(CareerProgression.overall(rec))
 	var pot_text: String = ""
 	if is_user:
 		pot_text = "Maximum potential %s." % String(rec.potential.get("letter", "?"))
 	elif rec.status != "retired" and rec.age <= 24 and rec.potential.has("scouted_letter"):
 		pot_text = "Scouting report: potential %s (scouts can be wrong)." % String(rec.potential["scouted_letter"])
-	root.add_child(_head("RATINGS"))
-	root.add_child(_label("Overall %d.  %s" % [ovr, pot_text], 15))
+	rv.add_child(_label("Overall %d.  %s" % [ovr, pot_text], 18))
 	var grid := GridContainer.new()
-	grid.columns = 9
-	grid.add_theme_constant_override("h_separation", 18)
-	grid.add_theme_constant_override("v_separation", 4)
-	root.add_child(grid)
+	grid.columns = 6
+	grid.add_theme_constant_override("h_separation", UiTheme.sp(14))
+	grid.add_theme_constant_override("v_separation", UiTheme.sp(6))
+	rv.add_child(grid)
 	for k in rec.stats:
-		grid.add_child(_label(String(k).replace("_", " ").capitalize(), 13, MUTED, false))
+		grid.add_child(_label(String(k).replace("_", " ").capitalize(), 14, MUTED, false))
 		var bar := ProgressBar.new()
 		bar.min_value = 25
 		bar.max_value = 99
 		bar.value = float(rec.stats[k])
 		bar.show_percentage = false
-		bar.custom_minimum_size = Vector2(120, 12)
+		bar.custom_minimum_size = Vector2(90, 10)
 		bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		grid.add_child(bar)
-		grid.add_child(_label(str(roundi(float(rec.stats[k]))), 13, Color(1, 1, 1), false))
-	# accolades
-	root.add_child(_head("ACCOLADES"))
+		grid.add_child(_label(str(roundi(float(rec.stats[k]))), 14, "text", false))
+	var hof: Dictionary = HallOfFame.evaluate(rec)
+	var inducted: bool = false
+	for e in (state.hall["inducted"] as Array):
+		if String(e["id"]) == player_id:
+			inducted = true
+	var fv := _card(row1, "HALL OF FAME, DRAFT AND CONTRACT", "soft")
+	fv.get_parent().size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fv.add_child(_label(_hof_text(rec, inducted, hof), 15, GREEN if inducted else "text"))
+	var d: Dictionary = rec.draft
+	var dtext: String = "Undrafted." if bool(d.get("undrafted", false)) else ("Drafted in %d: round %d, pick %d, by %s." % [int(d.get("season", 0)), int(d.get("round", 0)), int(d.get("pick", 0)), String(d.get("team", ""))] if int(d.get("round", 0)) > 0 else "Not part of a draft class in this career (a player from the starting rosters).")
+	fv.add_child(_label(dtext, 15))
+	if String(rec.contract.get("level", "")) != "":
+		fv.add_child(_label("Contract: %s, %d years left, %s." % [String(rec.contract["level"]), int(rec.contract.get("years", 0)), String(rec.contract.get("team", ""))], 15))
+	if rec.combine.has("results"):
+		var parts: Array = []
+		for dr in Combine.drills():
+			if rec.combine["results"].has(dr):
+				var v: float = float(rec.combine["results"][dr])
+				parts.append("%s %s" % [Combine.label(String(dr)), ("%.2f" % v) if String(dr) in ["forty", "cone", "shuttle"] else str(roundi(v))])
+		fv.add_child(_label("Combine: " + "; ".join(parts) + ". Athletic score %s, grade %s." % [str(rec.combine.get("athletic", "-")), str(roundi(float(rec.combine.get("grade", 0))))], 13, MUTED))
+	# ---- progression over the seasons, then the table behind it
+	var rows: Array = season_rows(rec)
+	var pv := _card(root, "PROGRESSION")
+	if rows.is_empty():
+		pv.add_child(_label("No games played yet.", 15, MUTED))
+	else:
+		var sp2 := StatProgress.new()
+		sp2.setup(rows, stat_keys(rows))
+		pv.add_child(sp2)
+	var sv := _card(root, "SEASON BY SEASON")
+	_seasons_table(sv, rec)
+	# ---- honours and history
+	var av := _card(root, "ACCOLADES")
 	var counts: Dictionary = rec.accolade_counts()
 	if counts.is_empty():
-		root.add_child(_label("None yet.", 14, MUTED))
+		av.add_child(_label("None yet.", 15, MUTED))
 	else:
 		var summary: Array = []
 		for k2 in counts:
 			summary.append("%s x%d" % [k2, int(counts[k2])])
-		root.add_child(_label(", ".join(summary), 15, GOLD))
+		av.add_child(_label(", ".join(summary), 16, GOLD))
 		var by_year: Dictionary = {}
 		for a in rec.accolades:
 			var y: int = int(a["season"])
@@ -150,36 +201,11 @@ func _build(root: VBoxContainer) -> void:
 		var years: Array = by_year.keys()
 		years.sort()
 		for y2 in years:
-			root.add_child(_label("%d: %s" % [y2, ", ".join(by_year[y2])], 13, MUTED))
-	# seasons
-	root.add_child(_head("SEASON BY SEASON"))
-	_seasons_table(root, rec)
-	# hall of fame
-	var hof: Dictionary = HallOfFame.evaluate(rec)
-	root.add_child(_head("HALL OF FAME"))
-	var inducted: bool = false
-	for e in (state.hall["inducted"] as Array):
-		if String(e["id"]) == player_id:
-			inducted = true
-	root.add_child(_label(_hof_text(rec, inducted, hof), 14, GREEN if inducted else Color(1, 1, 1)))
-	# draft, contract, combine, history
-	root.add_child(_head("DRAFT AND CONTRACT"))
-	var d: Dictionary = rec.draft
-	var dtext: String = "Undrafted." if bool(d.get("undrafted", false)) else ("Drafted in %d: round %d, pick %d, by %s." % [int(d.get("season", 0)), int(d.get("round", 0)), int(d.get("pick", 0)), String(d.get("team", ""))] if int(d.get("round", 0)) > 0 else "Not part of a draft class in this career (a player from the starting rosters).")
-	root.add_child(_label(dtext, 14))
-	if String(rec.contract.get("level", "")) != "":
-		root.add_child(_label("Contract: %s, %d years left, %s." % [String(rec.contract["level"]), int(rec.contract.get("years", 0)), String(rec.contract.get("team", ""))], 14))
-	if rec.combine.has("results"):
-		var parts: Array = []
-		for dr in Combine.drills():
-			if rec.combine["results"].has(dr):
-				var v: float = float(rec.combine["results"][dr])
-				parts.append("%s %s" % [Combine.label(String(dr)), ("%.2f" % v) if String(dr) in ["forty", "cone", "shuttle"] else str(roundi(v))])
-		root.add_child(_label("Combine: " + "; ".join(parts) + ". Athletic score %s, grade %s." % [str(rec.combine.get("athletic", "-")), str(roundi(float(rec.combine.get("grade", 0))))], 13, MUTED))
+			av.add_child(_label("%d: %s" % [y2, ", ".join(by_year[y2])], 14, MUTED))
 	if not rec.history.is_empty():
-		root.add_child(_head("HISTORY"))
+		var hv := _card(root, "HISTORY")
 		for h in rec.history.slice(maxi(0, rec.history.size() - 8)):
-			root.add_child(_label("%s: %s" % [str(h.get("season", "")), String(h.get("text", ""))], 13, MUTED))
+			hv.add_child(_label("%s: %s" % [str(h.get("season", "")), String(h.get("text", ""))], 14, MUTED))
 
 
 func _status_text(rec: PlayerRecord) -> String:
@@ -201,8 +227,8 @@ func _status_text(rec: PlayerRecord) -> String:
 	return "%s." % t
 
 
-## The season lines: one row per season on his record, plus the live current season, and a career total.
-func _seasons_table(root: VBoxContainer, rec: PlayerRecord) -> void:
+## The season lines: one row per season on his record, plus the live current season.
+func season_rows(rec: PlayerRecord) -> Array:
 	var rows: Array = []
 	var years: Array = rec.career_stats.keys()
 	years.sort()
@@ -218,10 +244,11 @@ func _seasons_table(root: VBoxContainer, rec: PlayerRecord) -> void:
 		if float(l.get("rating_n", 0.0)) > 0.0:
 			live["rating"] = float(l.get("rating_t", 0.0)) / 10.0 / float(l.get("rating_n", 1.0))
 		rows.append({"label": cur + " (so far)", "row": live})
-	if rows.is_empty():
-		root.add_child(_label("No games played yet.", 14, MUTED))
-		return
-	# the stat columns he actually has
+	return rows
+
+
+## The stat columns he actually has, as [key, label] pairs.
+func stat_keys(rows: Array) -> Array:
 	var keys: Array = []
 	for kl in KEY_LABELS:
 		for r in rows:
@@ -229,21 +256,31 @@ func _seasons_table(root: VBoxContainer, rec: PlayerRecord) -> void:
 			var v: float = float(rw.get(kl[0], 0.0)) if kl[0] != "tackles" else float(rw.get("solo", 0.0)) + float(rw.get("ast", 0.0)) + float(rw.get("tackles", 0.0))
 			if v != 0.0 and not keys.has(kl):
 				keys.append(kl)
+	return keys
+
+
+## The season table: one row per season, and a career total.
+func _seasons_table(root: VBoxContainer, rec: PlayerRecord) -> void:
+	var rows: Array = season_rows(rec)
+	if rows.is_empty():
+		root.add_child(_label("No games played yet.", 15, MUTED))
+		return
+	var keys: Array = stat_keys(rows)
 	var tree := Tree.new()
 	tree.hide_root = true
 	tree.columns = 7 + keys.size()
 	tree.column_titles_visible = true
 	tree.custom_minimum_size = Vector2(0, 34 + 24 * (rows.size() + 1))
-	tree.add_theme_font_size_override("font_size", 13)
+	tree.add_theme_font_size_override("font_size", UiTheme.fs(13))
 	var titles: Array = ["SEASON", "TEAM", "AGE", "OVR", "GP", "SNAPS", "RTG"]
 	for i in titles.size():
 		tree.set_column_title(i, titles[i])
 		tree.set_column_expand(i, i == 0)
-		tree.set_column_custom_minimum_width(i, 70 if i != 0 else 120)
+		tree.set_column_custom_minimum_width(i, 84 if i != 0 else 130)
 	for j in keys.size():
 		tree.set_column_title(7 + j, String(keys[j][1]))
 		tree.set_column_expand(7 + j, false)
-		tree.set_column_custom_minimum_width(7 + j, 64 + (28 if String(keys[j][1]).length() > 6 else 0))
+		tree.set_column_custom_minimum_width(7 + j, 78 + (30 if String(keys[j][1]).length() > 6 else 0))
 	var root_item: TreeItem = tree.create_item()
 	var totals: Dictionary = {}
 	for r2 in rows:
@@ -279,6 +316,6 @@ func _seasons_table(root: VBoxContainer, rec: PlayerRecord) -> void:
 		var kk: String = String(keys[j3][0])
 		tot.set_text(7 + j3, StatsBoard.format_value(float(totals.get(kk, 0.0)), 1 if kk in ["sacks", "tfl"] else 0))
 	for c2 in tree.columns:
-		tot.set_custom_color(c2, GOLD)
+		tot.set_custom_color(c2, UiTheme.col(GOLD))
 		tot.set_text_alignment(c2, HORIZONTAL_ALIGNMENT_CENTER)
 	root.add_child(tree)

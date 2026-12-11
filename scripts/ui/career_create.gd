@@ -6,8 +6,8 @@ extends Control
 signal closed
 signal created(state: CareerState)
 
-const MUTED := Color(0.62, 0.68, 0.76)
-const GOLD := Color(1.0, 0.84, 0.3)
+const MUTED := "muted"
+const GOLD := "accent"
 const LETTER_TEXT := {
 	"A+": "Generational talent: the ceiling of a perennial All-Pro.",
 	"A": "A future All-Pro if everything goes right.",
@@ -52,20 +52,17 @@ var extend_state: CareerState         # set: a NEW player for a career that ende
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.09, 0.12)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	add_child(UiTheme.background())
 	form_root = _build_form()
 	add_child(form_root)
 	_on_position_changed(0)
 
 
-func _label(text: String, size: int = 14, color: Color = Color(1, 1, 1)) -> Label:
+func _label(text: String, size: int = 14, color: String = "text") -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
+	l.add_theme_font_size_override("font_size", UiTheme.fs(size))
+	UiTheme.role(l, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	return l
 
@@ -84,15 +81,19 @@ func _build_form() -> Control:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 40)
+	cols.add_theme_constant_override("separation", UiTheme.sp(40))
 	center.add_child(cols)
 
 	# left: who he is
 	var left := VBoxContainer.new()
 	left.custom_minimum_size = Vector2(470, 0)
-	left.add_theme_constant_override("separation", 10)
-	cols.add_child(left)
-	left.add_child(_label("CREATE YOUR PLAYER", 30))
+	left.add_theme_constant_override("separation", UiTheme.sp(10))
+	var left_card := UiTheme.card()
+	left_card.add_child(left)
+	cols.add_child(left_card)
+	var ttl := _label("Create your player", 30)
+	ttl.theme_type_variation = &"LabelHeading"
+	left.add_child(ttl)
 	left.add_child(_label("You start at 21. The potential you choose sets how good a rookie you are (an A+ can start as a rookie, a C is a backup) and how far you can go.", 13, MUTED))
 	pos_opt = OptionButton.new()
 	for p in PlayerFactory.playable_positions():
@@ -122,7 +123,7 @@ func _build_form() -> Control:
 	name_edit.text_changed.connect(func(_t: String) -> void: _refresh())
 	name_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var name_row := HBoxContainer.new()
-	name_row.add_theme_constant_override("separation", 6)
+	name_row.add_theme_constant_override("separation", UiTheme.sp(6))
 	name_row.add_child(name_edit)
 	var random_btn := Button.new()
 	random_btn.text = "Random name"
@@ -139,7 +140,7 @@ func _build_form() -> Control:
 	college_edit.placeholder_text = "College"
 	college_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var college_row := HBoxContainer.new()
-	college_row.add_theme_constant_override("separation", 6)
+	college_row.add_theme_constant_override("separation", UiTheme.sp(6))
 	college_row.add_child(college_edit)
 	var college_btn := Button.new()
 	college_btn.text = "Random college"
@@ -163,19 +164,21 @@ func _build_form() -> Control:
 	# right: his ratings
 	var right := VBoxContainer.new()
 	right.custom_minimum_size = Vector2(430, 0)
-	right.add_theme_constant_override("separation", 6)
-	cols.add_child(right)
+	right.add_theme_constant_override("separation", UiTheme.sp(6))
+	var right_card := UiTheme.card()
+	right_card.add_child(right)
+	cols.add_child(right_card)
 	overall_label = _label("", 24, GOLD)
 	right.add_child(overall_label)
 	points_label = _label("", 14)
 	right.add_child(points_label)
 	stat_box = VBoxContainer.new()
-	stat_box.add_theme_constant_override("separation", 4)
+	stat_box.add_theme_constant_override("separation", UiTheme.sp(4))
 	right.add_child(stat_box)
-	error_label = _label("", 13, Color(1.0, 0.42, 0.42))
+	error_label = _label("", 13, "bad")
 	right.add_child(error_label)
 	var buttons := HBoxContainer.new()
-	buttons.add_theme_constant_override("separation", 12)
+	buttons.add_theme_constant_override("separation", UiTheme.sp(12))
 	right.add_child(buttons)
 	var back := Button.new()
 	back.text = "Back"
@@ -185,7 +188,7 @@ func _build_form() -> Control:
 	reset.text = "Reset points"
 	reset.pressed.connect(_reset_points)
 	buttons.add_child(reset)
-	create_btn = Button.new()
+	create_btn = UiTheme.button("", "primary")
 	create_btn.text = "Start my career"
 	create_btn.custom_minimum_size = Vector2(190, 44)
 	create_btn.pressed.connect(_on_create)
@@ -241,7 +244,7 @@ func _rebuild_stats() -> void:
 	stat_rows = {}
 	for k in base_stats:
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
+		row.add_theme_constant_override("separation", UiTheme.sp(8))
 		var name_l := _label(String(k).replace("_", " ").capitalize(), 14)
 		name_l.custom_minimum_size = Vector2(130, 0)
 		row.add_child(name_l)
@@ -304,7 +307,7 @@ func _refresh() -> void:
 		stat_rows[k]["value"].text = str(roundi(v))
 		stat_rows[k]["minus"].disabled = pts <= 0
 		stat_rows[k]["plus"].disabled = pts >= int(PlayerFactory.archetypes()["max_per_stat"]) or _spent() >= int(PlayerFactory.archetypes()["pool_points"])
-		stat_rows[k]["value"].add_theme_color_override("font_color", GOLD if pts > 0 else Color(1, 1, 1))
+		UiTheme.role(stat_rows[k]["value"], GOLD if pts > 0 else "text")
 	var detail: String = PlayerFactory.detail_for_slot(pos_id, String(req["slot"]))
 	var o: float = DepthRules.overall_at(stats, DepthRules.kind_for_detail(detail))
 	overall_label.text = "Starting overall: %d" % roundi(o)
@@ -378,14 +381,14 @@ func _show_done(rec: PlayerRecord) -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var box := VBoxContainer.new()
 	box.custom_minimum_size = Vector2(520, 0)
-	box.add_theme_constant_override("separation", 10)
+	box.add_theme_constant_override("separation", UiTheme.sp(10))
 	center.add_child(box)
 	box.add_child(_label(rec.name, 34))
 	var arch_label: String = String(PlayerFactory.archetype(rec.position, rec.archetype)["label"])
 	box.add_child(_label("#%d, %s (%s), age %d, %d in, %d lb" % [rec.number, arch_label, rec.slot, rec.age, rec.height_in, rec.weight_lb], 15, MUTED))
 	box.add_child(_label("Overall %d    Maximum potential %s" % [roundi(CareerProgression.overall(rec)), String(rec.potential["letter"])], 20, GOLD))
 	var saved: bool = bool(created_save.get("ok", false))
-	box.add_child(_label("Career saved." if saved else "Could not save: %s" % String(created_save.get("error", "")), 14, Color(0.43, 0.87, 0.48) if saved else Color(1.0, 0.42, 0.42)))
+	box.add_child(_label("Career saved." if saved else "Could not save: %s" % String(created_save.get("error", "")), 14, "good" if saved else "bad"))
 	box.add_child(_label(("Next: the league plays on. You enter the %d draft at the start of the next season." % int(rec.draft.get("season", 0))) if extend_state != null else "Next: the combine, then the draft.", 13, MUTED))
 	var go_btn := Button.new()
 	go_btn.text = "Go to the league" if extend_state != null else "Go to the combine"

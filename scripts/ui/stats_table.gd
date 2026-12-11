@@ -6,13 +6,12 @@ extends Control
 
 signal closed
 
-const MUTED := Color(0.62, 0.68, 0.76)
-const GOLD := Color(1.0, 0.84, 0.3)
-const SORT_BG := Color(0.16, 0.24, 0.36)
-const RANK_W: int = 44
-const NAME_W: int = 250
-const POS_W: int = 54
-const COL_W: int = 62
+const MUTED := "muted"
+const GOLD := "accent"
+const RANK_W: int = 52
+const NAME_W: int = 230
+const POS_W: int = 56
+const COL_W: int = 64
 
 var state: CareerState
 var my_team: bool = false              # the "my team" page: only your squad (roster / practice squad), with an overview tab
@@ -29,6 +28,7 @@ var search: LineEdit
 var min_gp: SpinBox
 var tabs: Dictionary = {}
 var group_row: HBoxContainer
+var group_scroll: ScrollContainer
 var tree: Tree
 var info: Label
 var page: PlayerPageScreen
@@ -39,20 +39,17 @@ const MAX_ROWS: int = 250
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.09, 0.12)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	add_child(UiTheme.background())
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, 18)
+		margin.add_theme_constant_override("margin_" + side, UiTheme.sp(18))
 	add_child(margin)
 	var root := VBoxContainer.new()
-	root.add_theme_constant_override("separation", 8)
+	root.add_theme_constant_override("separation", UiTheme.sp(8))
 	margin.add_child(root)
 	var top := HBoxContainer.new()
-	top.add_theme_constant_override("separation", 10)
+	top.add_theme_constant_override("separation", UiTheme.sp(10))
 	root.add_child(top)
 	top.add_child(_label("MY TEAM" if my_team else "PLAYER STATS", 24))
 	if my_team:
@@ -76,7 +73,7 @@ func _ready() -> void:
 	top.add_child(close)
 	if my_team:
 		var squad_row := HBoxContainer.new()
-		squad_row.add_theme_constant_override("separation", 6)
+		squad_row.add_theme_constant_override("separation", UiTheme.sp(6))
 		root.add_child(squad_row)
 		var sq_group := ButtonGroup.new()
 		var tid0: String = state.user_player().team_id
@@ -93,7 +90,7 @@ func _ready() -> void:
 				_refresh())
 			squad_row.add_child(sb)
 	var tabrow := HBoxContainer.new()
-	tabrow.add_theme_constant_override("separation", 6)
+	tabrow.add_theme_constant_override("separation", UiTheme.sp(6))
 	root.add_child(tabrow)
 	for c in (StatsBoard.ROSTER_CATEGORIES if my_team else StatsBoard.CATEGORIES):
 		var b := Button.new()
@@ -104,7 +101,7 @@ func _ready() -> void:
 		tabrow.add_child(b)
 		tabs[c] = b
 	var filters := HBoxContainer.new()
-	filters.add_theme_constant_override("separation", 8)
+	filters.add_theme_constant_override("separation", UiTheme.sp(8))
 	root.add_child(filters)
 	filters.add_child(_label("Position", 13, MUTED))
 	pos_opt = OptionButton.new()
@@ -137,15 +134,21 @@ func _ready() -> void:
 	search.custom_minimum_size = Vector2(200, 0)
 	search.text_changed.connect(func(_t: String) -> void: _refresh())
 	filters.add_child(search)
+	# the group headers sit in a clipped strip that follows the table's horizontal scroll (they must not widen the page)
+	group_scroll = ScrollContainer.new()
+	group_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	group_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	group_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(group_scroll)
 	group_row = HBoxContainer.new()
-	group_row.add_theme_constant_override("separation", 0)
-	root.add_child(group_row)
+	group_row.add_theme_constant_override("separation", UiTheme.sp(0))
+	group_scroll.add_child(group_row)
 	tree = Tree.new()
 	tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tree.hide_root = true
 	tree.column_titles_visible = true
 	tree.select_mode = Tree.SELECT_ROW
-	tree.add_theme_font_size_override("font_size", 14)
+	tree.add_theme_font_size_override("font_size", UiTheme.fs(14))
 	tree.column_title_clicked.connect(_on_title)
 	tree.item_selected.connect(_on_row)
 	root.add_child(tree)
@@ -154,11 +157,16 @@ func _ready() -> void:
 	_rebuild()
 
 
-func _label(text: String, size: int = 14, color: Color = Color(1, 1, 1)) -> Label:
+func _process(_d: float) -> void:
+	if group_scroll != null and tree != null:
+		group_scroll.scroll_horizontal = int(tree.get_scroll().x)
+
+
+func _label(text: String, size: int = 14, color: String = "text") -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
+	l.add_theme_font_size_override("font_size", UiTheme.fs(size))
+	UiTheme.role(l, color)
 	return l
 
 
@@ -304,9 +312,9 @@ func _refresh() -> void:
 			it.set_text(3 + j2, StatsBoard.format_value(float(r["vals"][j2]), int(cols[j2][3])))
 			it.set_text_alignment(3 + j2, HORIZONTAL_ALIGNMENT_RIGHT)
 			if j2 == sc:
-				it.set_custom_bg_color(3 + j2, SORT_BG)
+				it.set_custom_bg_color(3 + j2, UiTheme.col("primary_soft"))
 		if bool(r["is_user"]):
 			for c in 3 + cols.size():
-				it.set_custom_color(c, GOLD)
+				it.set_custom_color(c, UiTheme.col(GOLD))
 		shown += 1
-	info.text = "Showing %d of %d players. Click a column to sort by it; your player is in gold." % [shown, rows.size()]
+	info.text = "Showing %d of %d players. Click a column to sort by it; your player is highlighted." % [shown, rows.size()]

@@ -125,7 +125,7 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			per[k] = int(per.get(k, 0)) + 1
 			counts[gid] = per
 			var rid: String = String(g.get("read", ""))
-			if rid != "":
+			if rid != "" and ctx.reads.has(rid):      # (only a read he was actually shown: the group the play turned out to need may not have been offered)
 				var book: ChoiceBook = ChoiceBook.shared()
 				var truth: String = book.truth_key(rid, ctx)
 				tally["calls_made"] += 1

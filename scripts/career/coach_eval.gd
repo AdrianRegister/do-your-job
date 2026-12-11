@@ -11,8 +11,12 @@ const TIERS: Array = ["practice_squad", "backup", "role", "starter"]
 const UP: Dictionary = {"practice_squad": 40.0, "backup": 50.0, "role": 60.0}      # score needed to leave this tier upward
 const DOWN: Dictionary = {"starter": 38.0, "role": 32.0, "backup": 22.0}          # score below which he drops out of this tier
 const MIN_WEEKS: int = 3
-## How far below the man ahead (overall points) a player may still be given the next tier.
-const MAX_GAP: Dictionary = {"backup": -30.0, "role": -15.0, "starter": -7.0}
+## How far below the man he has to beat (overall points) a player may still be given the tier. Starting needs to be at least as good as the
+## weakest man who would start at his spot; a role (a package slot or the first off the bench) may be a little behind.
+const MAX_GAP: Dictionary = {"backup": -30.0, "role": -2.0, "starter": 0.0}
+## Below this gap he loses the tier he holds (immediately, no minimum weeks): a starter clearly behind the man who should start, a role
+## player clearly behind the men who fill the packages.
+const LOSE_GAP: Dictionary = {"starter": -2.5, "role": -6.0}
 const CAPITAL_SCORE: Dictionary = {1: 100.0, 2: 80.0, 3: 65.0, 4: 50.0, 5: 40.0, 6: 30.0, 7: 25.0, 0: 15.0}
 
 
@@ -20,24 +24,60 @@ static func tier_index(t: String) -> int:
 	return TIERS.find(t)
 
 
-## The player ahead of him: who he would have to beat for the next tier up.
-static func ahead(rec: PlayerRecord, book: Dictionary, roster: TeamRoster) -> PlayerRecord:
+## The finer-position mates he competes with: the other active players at his spot, best first.
+static func rivals(rec: PlayerRecord, book: Dictionary, roster: TeamRoster) -> Array:
 	var det: String = DepthRules.detail_of(rec)
-	var best: PlayerRecord = null
-	var best_o: float = 1e9
-	var my_o: float = CareerProgression.overall(rec)
-	# the weakest player at his position who is rated above him, active, and not himself
+	var out: Array = []
 	for id in roster.active_ids:
 		if id == rec.id:
 			continue
 		var other: PlayerRecord = book[id]
 		if DepthRules.detail_of(other) != det:
 			continue      # his competition is the men at his own spot: a defensive end is not measured against the tackles
-		var o: float = CareerProgression.overall(other)
-		if o > my_o and o < best_o:
-			best_o = o
-			best = other
-	return best
+		out.append(other)
+	out.sort_custom(func(x, y): return CareerProgression.overall(x) > CareerProgression.overall(y))
+	return out
+
+
+## How many starting slots (k) and package slots (m: TE2, TE3, CB3, CB4, FB) a finer position has.
+static func slot_counts(det: String) -> Vector2i:
+	var k: int = 0
+	var m: int = 0
+	for s in DepthRules.SLOTS:
+		if int(DepthRules.SLOTS[s]["prefer"].get(det, 1)) != 0:
+			continue
+		if DepthRules.BASE_SLOTS.has(s):
+			k += 1
+		else:
+			m += 1
+	return Vector2i(maxi(k, 1), m)
+
+
+## The man he has to beat to hold `tier` at his spot, or null when he would hold it anyway (not enough rivals). A starter has to
+## beat the weakest man who would start (the k-th best of the others), a role player the weakest man of the packages, a backup the
+## men who dress.
+static func rival_for(rec: PlayerRecord, book: Dictionary, roster: TeamRoster, tier: String) -> PlayerRecord:
+	var rv: Array = rivals(rec, book, roster)
+	var kn: Vector2i = slot_counts(DepthRules.detail_of(rec))
+	var idx: int = kn.x - 1
+	if tier == "role":
+		idx = kn.x + maxi(kn.y, 1) - 1
+	elif tier == "backup":
+		idx = kn.x + maxi(kn.y, 1) + 1
+	return rv[idx] if idx < rv.size() else null
+
+
+## The man ahead of him for his next tier up (a starter: the man he would have to hold off).
+static func ahead(rec: PlayerRecord, book: Dictionary, roster: TeamRoster) -> PlayerRecord:
+	var idx: int = tier_index(rec.squad_tier if TIERS.has(rec.squad_tier) else "practice_squad")
+	var target: String = TIERS[mini(idx + 1, TIERS.size() - 1)]
+	return rival_for(rec, book, roster, target)
+
+
+## His overall minus the overall of the man he has to beat for `tier` (+8 when nobody stands in the way).
+static func gap_for(rec: PlayerRecord, book: Dictionary, roster: TeamRoster, tier: String) -> float:
+	var r: PlayerRecord = rival_for(rec, book, roster, tier)
+	return 8.0 if r == null else CareerProgression.overall(rec) - CareerProgression.overall(r)
 
 
 static func recent_perf(rec: PlayerRecord) -> float:
@@ -53,18 +93,18 @@ static func recent_perf(rec: PlayerRecord) -> float:
 	return clampf(50.0 + (avg - 65.0) * 2.5, 0.0, 100.0)
 
 
-## {score, gap, parts{...}, ahead_name}.
-static func evaluate(rec: PlayerRecord, book: Dictionary, roster: TeamRoster) -> Dictionary:
-	var my_o: float = CareerProgression.overall(rec)
-	var other: PlayerRecord = ahead(rec, book, roster)
-	var gap: float
-	var ahead_name: String = ""
-	if other != null:
-		gap = my_o - CareerProgression.overall(other)
-		ahead_name = other.name
+## {score, gap, parts{...}, ahead_name}. `tier` is the tier the gap is measured for (default: the next one up).
+static func evaluate(rec: PlayerRecord, book: Dictionary, roster: TeamRoster, tier: String = "") -> Dictionary:
+	var other: PlayerRecord
+	if tier == "":
+		other = ahead(rec, book, roster)
+		var idx0: int = tier_index(rec.squad_tier if TIERS.has(rec.squad_tier) else "practice_squad")
+		tier = TIERS[mini(idx0 + 1, TIERS.size() - 1)]
 	else:
-		gap = 0.0 if my_o >= RookieStatus.weakest_starter(roster, book, DepthRules.detail_of(rec)) else my_o - RookieStatus.weakest_starter(roster, book, DepthRules.detail_of(rec))
-		gap = maxf(gap, 0.0) + 8.0     # he is the best at his position: the next tier is his to take
+		other = rival_for(rec, book, roster, tier)
+	var my_o: float = CareerProgression.overall(rec)
+	var gap: float = 8.0 if other == null else my_o - CareerProgression.overall(other)
+	var ahead_name: String = other.name if (other != null and gap < 0.0) else ""
 	var gap_score: float = clampf(50.0 + 3.5 * gap, 0.0, 100.0)
 	var perf: float = recent_perf(rec)
 	var capital: float = float(CAPITAL_SCORE.get(int(rec.draft.get("round", 0)), 15.0))
@@ -81,7 +121,9 @@ static func weekly(rec: PlayerRecord, book: Dictionary, roster: TeamRoster) -> D
 	var tier: String = rec.squad_tier if TIERS.has(rec.squad_tier) else "practice_squad"
 	var idx: int = tier_index(tier)
 	var target: int = idx
-	if int(p["tier_weeks"]) >= MIN_WEEKS:
+	if LOSE_GAP.has(tier) and gap_for(rec, book, roster, tier) < float(LOSE_GAP[tier]):
+		target = idx - 1          # clearly behind the man who should hold the tier: no waiting
+	elif int(p["tier_weeks"]) >= MIN_WEEKS:
 		if idx < TIERS.size() - 1 and score >= float(UP[tier]) and float(ev["gap"]) >= float(MAX_GAP[TIERS[idx + 1]]):
 			target = idx + 1
 		elif idx > 0 and score < float(DOWN[tier]):
@@ -116,8 +158,20 @@ static func move_to(rec: PlayerRecord, book: Dictionary, roster: TeamRoster, new
 	return {"changed": true, "from": old, "to": new_tier, "text": text, "score": score}
 
 
+## A tier he does not earn is never kept: a starter clearly behind the man who should start (a better player signed, a trade) is a role
+## player, a role player clearly behind the packages' men a backup. (Only the active roster: the practice squad has no depth chart.)
+static func settle_tier(rec: PlayerRecord, book: Dictionary, roster: TeamRoster) -> void:
+	if rec.status != "active":
+		return
+	for _i in 2:
+		var t: String = rec.squad_tier
+		if LOSE_GAP.has(t) and gap_for(rec, book, roster, t) < float(LOSE_GAP[t]):
+			rec.squad_tier = TIERS[tier_index(t) - 1]
+
+
 ## The depth chart follows his tier: a starter is pinned in his slot, anyone else is kept out of the starting slots.
 static func apply_depth(rec: PlayerRecord, book: Dictionary, roster: TeamRoster) -> void:
+	settle_tier(rec, book, roster)
 	var tier: String = rec.squad_tier
 	roster.benched.erase(rec.id)
 	roster.rank_hint.erase(rec.id)
@@ -130,7 +184,7 @@ static func apply_depth(rec: PlayerRecord, book: Dictionary, roster: TeamRoster)
 			if slot != "":
 				roster.pinned[slot] = rec.id
 		elif tier == "role":
-			var rs: String = _role_slot(rec)
+			var rs: String = _role_slot(rec, book, roster)
 			if rs != "":
 				roster.pinned[rs] = rec.id          # a package slot (TE2, CB3, FB...)
 			else:
@@ -165,12 +219,26 @@ static func _home_slot(rec: PlayerRecord) -> String:
 	return ""
 
 
-## A package slot (not one of the 22 base slots) a role player can fill: TE2, TE3, CB3, CB4, FB. "" when his position has none.
-static func _role_slot(rec: PlayerRecord) -> String:
+## The package slot (not one of the 22 base slots: TE2, TE3, CB3, CB4, FB) a role player earns: the n-th one when n men at his spot beat the
+## starters and the packages ahead of him. "" when his position has none or he is behind all of them.
+static func _role_slot(rec: PlayerRecord, book: Dictionary = {}, roster: TeamRoster = null) -> String:
+	var slots: Array = []
 	for s in DepthRules.FILL_ORDER:
 		if _natural(rec, String(s)) and not DepthRules.BASE_SLOTS.has(s):
-			return String(s)
-	return ""
+			slots.append(String(s))
+	if slots.is_empty():
+		return ""
+	if roster == null:
+		return String(slots[0])
+	var better: int = 0
+	var my_o: float = CareerProgression.overall(rec)
+	for o in rivals(rec, book, roster):
+		if CareerProgression.overall(o) > my_o:
+			better += 1
+	var idx: int = better - slot_counts(DepthRules.detail_of(rec)).x
+	if idx < 0:
+		idx = 0
+	return String(slots[idx]) if idx < slots.size() else ""
 
 
 static func _to_active(rec: PlayerRecord, book: Dictionary, roster: TeamRoster) -> void:
@@ -227,16 +295,15 @@ static func _to_practice(rec: PlayerRecord, book: Dictionary, roster: TeamRoster
 
 ## The first tier assignment at the end of camp, from the same evaluation (no minimum weeks).
 static func preseason(rec: PlayerRecord, book: Dictionary, roster: TeamRoster) -> Dictionary:
-	var ev: Dictionary = evaluate(rec, book, roster)
-	var gap: float = float(ev["gap"])
-	var score: float = float(ev["score"])
 	var tier: String = "practice_squad"
-	if score >= float(UP["role"]) - 4.0 and gap >= float(MAX_GAP["starter"]):
-		tier = "starter"
-	elif score >= float(UP["backup"]) - 4.0 and gap >= float(MAX_GAP["role"]):
-		tier = "role"
-	elif score >= float(UP["practice_squad"]) - 4.0 and gap >= float(MAX_GAP["backup"]):
-		tier = "backup"
+	var score: float = 0.0
+	for t in ["starter", "role", "backup"]:
+		var ev: Dictionary = evaluate(rec, book, roster, String(t))
+		var up_key: String = {"starter": "role", "role": "backup", "backup": "practice_squad"}[t]
+		if float(ev["score"]) >= float(UP[up_key]) - 4.0 and float(ev["gap"]) >= float(MAX_GAP[t]):
+			tier = String(t)
+			score = float(ev["score"])
+			break
 	var r: Dictionary = move_to(rec, book, roster, tier, score)
 	r["changed"] = true
 	return r

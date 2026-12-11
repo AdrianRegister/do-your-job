@@ -77,7 +77,7 @@ func _process(_d: float) -> bool:
 		"over":
 			ok(main.hub_screen == null and main.over_screen != null, "the career summary opens")
 			var ov: CareerOverScreen = main.over_screen
-			ok(ov.tabs.get_tab_count() == 3 and ov.new_btn != null, "it has Summary, Season by season and Honours, and a new player button")
+			ok(ov.tabs.get_tab_count() == 4 and ov.new_btn != null, "it has Summary, Progression, Season by season and Honours, and a new player button")
 			ok(ov.state.career_over() and ov.summary["name"] == "Old Hand", "it is about the retired player")
 			# a saved retired career opens on the summary, not on the hub
 			main.call("_close_career_over")

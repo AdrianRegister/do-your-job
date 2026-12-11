@@ -6,9 +6,9 @@ extends Control
 
 signal closed
 
-const MUTED := Color(0.62, 0.68, 0.76)
-const GOLD := Color(1.0, 0.84, 0.3)
-const GREEN := Color(0.43, 0.87, 0.48)
+const MUTED := "muted"
+const GOLD := "accent"
+const GREEN := "good"
 var SLOT: String = CareerSave.main_slot()
 const ATHLETIC: Array = ["forty", "bench", "vertical", "broad", "cone", "shuttle"]
 
@@ -35,10 +35,7 @@ var tier_names: Dictionary = {"starter": "Starter", "role": "Role player", "back
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var bg := ColorRect.new()
-	bg.color = Color(0.07, 0.09, 0.12)
-	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	add_child(bg)
+	add_child(UiTheme.background())
 	if solo:
 		_build_combine()
 		return
@@ -60,11 +57,11 @@ func _ready() -> void:
 		_build_combine()
 
 
-func _label(text: String, size: int = 14, color: Color = Color(1, 1, 1), wrap: bool = true) -> Label:
+func _label(text: String, size: int = 14, color: String = "text", wrap: bool = true) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", size)
-	l.add_theme_color_override("font_color", color)
+	l.add_theme_font_size_override("font_size", UiTheme.fs(size))
+	UiTheme.role(l, color)
 	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART if wrap else TextServer.AUTOWRAP_OFF
 	return l
 
@@ -84,13 +81,17 @@ func _build_combine() -> void:
 	var center := CenterContainer.new()
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", 40)
+	cols.add_theme_constant_override("separation", UiTheme.sp(40))
 	center.add_child(cols)
 	var left := VBoxContainer.new()
 	left.custom_minimum_size = Vector2(440, 0)
-	left.add_theme_constant_override("separation", 8)
-	cols.add_child(left)
-	left.add_child(_label("THE COMBINE", 30))
+	left.add_theme_constant_override("separation", UiTheme.sp(8))
+	var left_card := UiTheme.card()
+	left_card.add_child(left)
+	cols.add_child(left_card)
+	var ttl := _label("The combine", 30)
+	ttl.theme_type_variation = &"LabelHeading"
+	left.add_child(ttl)
 	left.add_child(_label("%s, %s, %d in, %d lb. Overall %d, maximum potential %s." % [user.name, String(PlayerFactory.archetype(user.position, user.archetype).get("label", user.position)),
 			user.height_in, user.weight_lb, roundi(CareerProgression.overall(user)), String(user.potential["letter"])], 14, MUTED))
 	if solo:
@@ -116,20 +117,22 @@ func _build_combine() -> void:
 	for dr2 in Combine.drills():
 		pro_opt.add_item(Combine.label(String(dr2)))
 	left.add_child(pro_opt)
-	run_btn = Button.new()
+	run_btn = UiTheme.button("", "primary")
 	run_btn.text = "Run the combine"
 	run_btn.custom_minimum_size = Vector2(0, 44)
 	run_btn.pressed.connect(_on_run_combine)
 	left.add_child(run_btn)
 	var right := VBoxContainer.new()
 	right.custom_minimum_size = Vector2(520, 0)
-	right.add_theme_constant_override("separation", 6)
-	cols.add_child(right)
+	right.add_theme_constant_override("separation", UiTheme.sp(6))
+	var right_card := UiTheme.card()
+	right_card.add_child(right)
+	cols.add_child(right_card)
 	results_box = VBoxContainer.new()
-	results_box.add_theme_constant_override("separation", 4)
+	results_box.add_theme_constant_override("separation", UiTheme.sp(4))
 	right.add_child(results_box)
 	results_box.add_child(_label("Your results will appear here.", 14, MUTED))
-	next_btn = Button.new()
+	next_btn = UiTheme.button("", "primary")
 	next_btn.text = "Back to the league" if solo else "Continue to the draft"
 	next_btn.custom_minimum_size = Vector2(0, 44)
 	next_btn.disabled = true
@@ -162,16 +165,16 @@ func _on_run_combine() -> void:
 	var user: PlayerRecord = state.user_player()
 	for dr in Combine.drills():
 		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 8)
-		var nm := _label(Combine.label(String(dr)), 14, Color(1, 1, 1), false)
+		row.add_theme_constant_override("separation", UiTheme.sp(8))
+		var nm := _label(Combine.label(String(dr)), 14, "text", false)
 		nm.custom_minimum_size = Vector2(220, 0)
 		row.add_child(nm)
 		if (res["skipped"] as Array).has(dr):
-			row.add_child(_label("skipped", 14, Color(1.0, 0.55, 0.4), false))
+			row.add_child(_label("skipped", 14, "bad", false))
 		else:
 			var v: float = float(res["results"][dr])
 			var txt: String = ("%.0f%%" % v) if dr == "position" else ("%.2f" % v if dr in ["forty", "cone", "shuttle"] else "%d" % roundi(v))
-			var val := _label(txt, 14, Color(1, 1, 1), false)
+			var val := _label(txt, 14, "text", false)
 			val.custom_minimum_size = Vector2(60, 0)
 			row.add_child(val)
 			var bar := ProgressBar.new()
@@ -226,21 +229,25 @@ func _build_draft() -> void:
 	box.offset_right = -120
 	box.offset_top = 40
 	box.offset_bottom = -40
-	box.add_theme_constant_override("separation", 8)
-	box.add_child(_label("THE DRAFT", 30))
+	box.add_theme_constant_override("separation", UiTheme.sp(8))
+	var dt := _label("The draft", 34)
+	dt.theme_type_variation = &"LabelTitle"
+	box.add_child(dt)
 	draft_status = _label("", 16, GOLD)
 	box.add_child(draft_status)
+	var board_card := UiTheme.card()
+	board_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(board_card)
 	board = RichTextLabel.new()
 	board.bbcode_enabled = true
 	board.scroll_following = true
 	board.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	board.add_theme_font_size_override("normal_font_size", 15)
-	box.add_child(board)
+	board.add_theme_font_size_override("normal_font_size", UiTheme.fs(16))
+	board_card.add_child(board)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", UiTheme.sp(12))
 	box.add_child(row)
-	skip_btn = Button.new()
-	skip_btn.text = "Skip to the end"
+	skip_btn = UiTheme.button("Skip to the end")
 	skip_btn.pressed.connect(_skip_draft)
 	row.add_child(skip_btn)
 	_swap(box)
@@ -255,7 +262,7 @@ func _build_draft() -> void:
 func _line(pk: Dictionary) -> String:
 	var rec: PlayerRecord = state.players[pk["id"]]
 	var team: TeamRoster = state.rosters[pk["team"]]
-	var txt: String = "Round %d, pick %d (#%d): %s select %s, %s %s." % [int(pk["round"]), int(pk["pick"]) - (int(pk["round"]) - 1) * engine.order.size(), int(pk["pick"]),
+	var txt: String = "Round %d, pick %d (#%d): %s select %s, %s %s." % [int(pk["round"]), int(pk["pick"]), int(pk.get("overall", pk["pick"])),
 			team.display_name(), rec.name, DepthRules.detail_of(rec), ("(%s)" % rec.archetype.replace("_", " ")) if rec.archetype != "" else ""]
 	if String(pk["id"]) == engine.user_id:
 		return "[color=#ffd54d][b]%s  THAT'S YOU![/b][/color]" % txt
@@ -268,7 +275,7 @@ func _reveal_next() -> void:
 		_finish_draft()
 		return
 	var pk: Dictionary = engine.picks[_reveal]
-	board.append_text(_line(pk) + "\n")
+	board.append_text(UiTheme.bb(_line(pk) + "\n"))
 	draft_status.text = "Pick %d of %d" % [_reveal + 1, engine.picks.size()]
 	_reveal += 1
 
@@ -285,7 +292,7 @@ func _finish_draft() -> void:
 	var team: TeamRoster = state.rosters[user.team_id]
 	var lines: Array = []
 	if bool(d.get("undrafted", false)):
-		board.append_text("\n[color=#ff9d80]Seven rounds pass and your name is not called.[/color]\n")
+		board.append_text(UiTheme.bb("\n[color=#ff9d80]Seven rounds pass and your name is not called.[/color]\n"))
 		lines.append("Undrafted. %s sign you to their practice squad." % team.display_name())
 	else:
 		lines.append("Drafted #%d overall (round %d) by the %s." % [int(d["pick"]), int(d["round"]), team.display_name()])
@@ -295,10 +302,10 @@ func _finish_draft() -> void:
 	CareerSave.save(state, SLOT)
 	draft_status.text = "The draft is over."
 	var panel := VBoxContainer.new()
-	panel.add_theme_constant_override("separation", 6)
+	panel.add_theme_constant_override("separation", UiTheme.sp(6))
 	for l in lines:
-		panel.add_child(_label(String(l), 18, GOLD if lines.find(l) == 0 else Color(1, 1, 1)))
-	var done := Button.new()
+		panel.add_child(_label(String(l), 18, GOLD if lines.find(l) == 0 else "text"))
+	var done := UiTheme.button("", "primary")
 	done.text = "Finish (your career is saved)"
 	done.custom_minimum_size = Vector2(0, 44)
 	done.pressed.connect(func() -> void:
@@ -306,5 +313,5 @@ func _finish_draft() -> void:
 		CareerSave.save(state, SLOT)
 		closed.emit())
 	panel.add_child(done)
-	(board.get_parent() as VBoxContainer).add_child(panel)
+	(board.get_parent().get_parent() as VBoxContainer).add_child(panel)
 	summary_text = "\n".join(lines)

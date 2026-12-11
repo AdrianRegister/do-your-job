@@ -11,6 +11,39 @@
       "won": 0.25,
       "lost": -0.2
     },
+    "pursuit": {
+      "_note": "A free defender's chase of the ball carrier changes the run: yards per rep for a dominant win (got there very fast), a win, a loss (late) and a bad loss (very late). Summed over the chasers, capped, and scaled by how far the run got past the line (a run stuffed at the line has nobody to chase). 'offset' recentres the league average.",
+      "dominant": -0.9,
+      "won": -0.4,
+      "lost": 0.4,
+      "badly": 0.9,
+      "offset": -0.16,
+      "text_at": 0.5,
+      "void_below": 1.0,
+      "cap_won": -2.5,
+      "cap_lost": 3.0,
+      "full_at": 4.0
+    },
+    "safety_grades": {
+      "_note": "What a safety's graded reps do to the play. A dominant help win on the target never completes: the safety closes on the ball and either picks it off (help_int, from his ball skills) or breaks it up. A bad help loss always completes. A dominant run rep (run fit, support tackle, chase) caps the run at run_cap yards (no breakaway); a bad loss makes it at least run_floor. A dominant win in the tackle after the catch leaves no yards after the catch (and no breakaway); a bad loss adds yac_gain.",
+      "int_base": 0.08,
+      "int_slope": 0.003,
+      "int_min": 0.06,
+      "int_max": 0.35,
+      "run_cap": 3.0,
+      "run_floor": 2.0,
+      "yac_gain": 3.0
+    },
+    "corner_grades": {
+      "_note": "The same rules for cornerbacks (see safety_grades). On the target a dominant corner win never completes (interception from his ball skills, else a breakup); a bad loss always completes. A safety over the top has priority for the credit; a dominant win beats a bad loss.",
+      "int_base": 0.05,
+      "int_slope": 0.003,
+      "int_min": 0.05,
+      "int_max": 0.35,
+      "run_cap": 3.0,
+      "run_floor": 2.0,
+      "yac_gain": 3.0
+    },
     "decoy_routes": {
       "_note": "Routes non-read receivers run (animation only). Picked at random per snap; depth from route_depth.",
       "WR1": [
@@ -240,6 +273,7 @@
     },
     "route_zone": {
       "label": "Route vs zone",
+      "def_dominant_share": 0.06,
       "edge": 0,
       "off": {
         "route_zone": 0.5,
@@ -256,6 +290,7 @@
     },
     "route_man": {
       "label": "Route vs man",
+      "def_dominant_share": 0.06,
       "edge": 0,
       "off": {
         "route_man": 0.5,
@@ -414,6 +449,7 @@
     "s_deep_help": {
       "label": "Deep help over the top",
       "edge": 0,
+      "dominant_share": 0.07,
       "off": {
         "speed": 0.4,
         "route_zone": 0.3,

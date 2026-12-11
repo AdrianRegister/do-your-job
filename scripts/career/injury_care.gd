@@ -7,6 +7,7 @@ extends RefCounted
 
 const ACTIVE_MAX: int = 53
 const PRACTICE_MAX: int = 16
+const IR_MAX: int = 8        # a team's injured reserve: when it is full the lowest-rated man on it is released to make room
 ## Free agents kept in the pool per position group (the worst are let go for good).
 const POOL_CAP: int = 14
 static var tally: Dictionary = {}      # tests: injuries applied by type
@@ -143,7 +144,46 @@ static func _to_ir(st: CareerState, rec: PlayerRecord) -> void:
 	rec.status = "ir"
 	rec.slot = ""
 	rec.squad_tier = "none"
+	enforce_ir(st, roster)
 	roster.auto_depth(st.players)
+
+
+## A hurt player the roster has no room for goes on injured reserve (he is never released for being hurt). `origin` is the squad he comes back to.
+static func _shelve(st: CareerState, roster: TeamRoster, rec: PlayerRecord, origin: String) -> void:
+	roster.active_ids.erase(rec.id)
+	roster.practice_ids.erase(rec.id)
+	roster.benched.erase(rec.id)
+	for s in roster.pinned.keys():
+		if roster.pinned[s] == rec.id:
+			roster.pinned.erase(s)
+	if not roster.ir_ids.has(rec.id):
+		roster.ir_ids.append(rec.id)
+	rec.status = "ir"
+	rec.slot = ""
+	rec.squad_tier = "none"
+	rec.injury["ir"] = true          # (he comes off injured reserve when he heals, a light injury too)
+	rec.injury["origin"] = origin
+	enforce_ir(st, roster)
+
+
+## Injured reserve over its limit: the lowest-rated man on it is released (never the user's player).
+static func enforce_ir(st: CareerState, roster: TeamRoster) -> void:
+	var guard: int = 0
+	while roster.ir_ids.size() > IR_MAX and guard < 20:
+		guard += 1
+		var worst: PlayerRecord = null
+		var worst_v: float = 1e9
+		for id in roster.ir_ids:
+			if id == st.user_player_id:
+				continue
+			var rec: PlayerRecord = st.players[id]
+			var v: float = TeamRoster.keep_value(rec)
+			if v < worst_v:
+				worst_v = v
+				worst = rec
+		if worst == null:
+			return
+		FreeAgency.release(st, worst, "injured reserve is full")
 
 
 # ------------------------------------------------------------------------ recovery
@@ -348,7 +388,7 @@ static func fill_roster(st: CareerState, r: TeamRoster) -> void:
 	r.auto_depth(st.players)
 
 
-## More than 53 / 16: the worst non-user players are released to the free-agent pool.
+## More than 53 / 16: the worst non-user players are released to the free-agent pool (a hurt one goes on injured reserve instead).
 static func trim_roster(st: CareerState, r: TeamRoster) -> void:
 	for pass_ids in [[r.active_ids, ACTIVE_MAX, "active"], [r.practice_ids, PRACTICE_MAX, "practice_squad"]]:
 		var ids: Array = pass_ids[0]
@@ -369,6 +409,9 @@ static func trim_roster(st: CareerState, r: TeamRoster) -> void:
 			if worst == null:
 				break
 			ids.erase(worst.id)
+			if not available(worst):
+				_shelve(st, r, worst, String(pass_ids[2]))      # hurt: injured reserve, not the street
+				continue
 			if String(pass_ids[2]) == "active":
 				# a released active player may take a practice squad spot first
 				if r.practice_ids.size() < PRACTICE_MAX and available(worst):
