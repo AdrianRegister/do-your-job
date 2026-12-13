@@ -122,6 +122,7 @@ func _grade_play(ctx: PlayContext, res: PlayResult) -> void:
 				continue
 			var r: PlayerRole = RoleRegistry.create(g, t, String(s))
 			r.strict_snaps = true
+			r.light = true
 			_roles[pid(p) + "|" + g] = r
 	for key in _roles:
 		var role: PlayerRole = _roles[key]

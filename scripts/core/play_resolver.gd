@@ -61,7 +61,24 @@ func build_context(off_team: Team, def_team: Team, off_call: Dictionary, def_cal
 		_build_pass(ctx)
 		_add_free_dl(ctx, false)
 	_apply_motion_fx(ctx)
+	_limit_cross_field(ctx)
 	return ctx
+
+
+## A defender never starts a coverage or help assignment more than about 17 yards across the field from his receiver: he
+## lines up shaded toward him (the same as a safety who rotates to the strong side).
+func _limit_cross_field(ctx: PlayContext) -> void:
+	for m in ctx.matchups:
+		if not (m.role == "route" or m.role == "route_rep" or m.role == "help"):
+			continue
+		var dreal: String = String(m.def_slot)
+		if dreal.begins_with("DE") or dreal.begins_with("DT"):
+			continue
+		var obase: String = ctx.base_o(String(m.off_slot))
+		var rspot: Vector2 = ctx.off_align.get(String(m.off_slot), _BASE_SPOT.get(obase, Vector2(-0.8, 0.0)))
+		var cur: Vector2 = ctx.def_align.get(dreal, _BASE_DEF_SPOT.get(ctx.base_d(dreal), Vector2(5.0, 0.0)))
+		if absf(rspot.y - cur.y) > 17.0:
+			ctx.def_align[dreal] = Vector2(cur.x, rspot.y + signf(cur.y - rspot.y) * 17.0)
 
 
 ## A zone read: the quarterback keeps it or hands off. The choice is made when the snap is built (the read man crashes
@@ -481,6 +498,12 @@ func _add_free_dl(ctx: PlayContext, run: bool) -> void:
 					pick = c
 		if s == "S_F":
 			fs_pick = String(pick["slot"])
+		# a safety never has help on a receiver more than about 16 yards across the field from where he lines up: he shades toward him
+		var hreal: String = ctx.real_d(s)
+		var hspot: Vector2 = ctx.off_align.get(ctx.real_o(String(pick["slot"])), _BASE_SPOT.get(String(pick["slot"]), Vector2(-0.8, 0.0)))
+		var hcur: Vector2 = ctx.def_align.get(hreal, _BASE_DEF_SPOT.get(s, Vector2(10.0, 0.0)))
+		if absf(hspot.y - hcur.y) > 16.0:
+			ctx.def_align[hreal] = Vector2(hcur.x, hspot.y - signf(hspot.y) * 16.0)
 		_add(ctx, _make(ctx, "s_deep_help", String(pick["slot"]), s, "help", "Deep help: stay over the top of your receiver."))
 	# a corner the call took off his receiver (a corner blitz, a rotation) still has a rep
 	for s in ["CB_L", "CB_R"]:
@@ -1176,7 +1199,16 @@ func _grades_for(slot: String) -> Dictionary:
 		return playbook.rules.get("safety_grades", {})
 	if slot.begins_with("CB"):      # CB_L, CB_R and the nickel / dime corners (CB3, CB4)
 		return playbook.rules.get("corner_grades", {})
+	if slot.begins_with("LB"):
+		return playbook.rules.get("lb_grades", {})
+	if slot.begins_with("DE") or slot.begins_with("DT"):
+		return playbook.rules.get("dl_grades", {})
 	return {}
+
+
+## A front-seven defender (linebacker or lineman): his blitz / spy reps are graded.
+func _is_front(slot: String) -> bool:
+	return slot.begins_with("LB") or slot.begins_with("DE") or slot.begins_with("DT")
 
 
 ## A graded defender's run reps limit the run: a dominant one (fit, support tackle, chase) caps it when he is the defender nearest the
@@ -1224,6 +1256,41 @@ func _graded_run_limits(ctx: PlayContext, res: PlayResult, y: float) -> float:
 	return y
 
 
+## The route / after-the-catch / block rules for a back (rules.rb_grades) or a wide receiver / tight end (rules.receiver_grades); {} for anyone else.
+func _receiver_rules(pos: String) -> Dictionary:
+	if pos == "RB":
+		return playbook.rules.get("rb_grades", {})
+	if pos == "WR" or pos == "TE":
+		return playbook.rules.get("receiver_grades", {})
+	return {}
+
+
+## A running back's own carry reps (rules.rb_grades): a dominant win never loses yards or fumbles (a floor of `carry_floor`), a bad
+## loss is capped at `carry_cap` yards, has no breakaway and never scores (a normal loss still can). A dominant win has priority.
+func _graded_carry_limits(ctx: PlayContext, res: PlayResult, y: float) -> float:
+	_carry_dom = false
+	var rg: Dictionary = playbook.rules.get("rb_grades", {})
+	if rg.is_empty():
+		return y
+	var dom: bool = false
+	var bad: bool = false
+	for m in ctx.matchups:
+		if m.role != "carry" or not m.rolled or m.off_player == null or m.off_player.pos != "RB":
+			continue
+		if m.won and m.grade == "DOMINANT WIN":
+			dom = true
+		elif not m.won and m.grade == "BEATEN BADLY":
+			bad = true
+	if dom:
+		_carry_dom = true
+		return maxf(y, float(rg["carry_floor"]))
+	if bad:
+		res.explosive = false
+		res.explosive_kind = ""
+		return minf(minf(y, float(rg["carry_cap"])), float(99 - ctx.ball_on))
+	return y
+
+
 ## The graded defenders' reps on the targeted receiver: {dom: the defender who won dominantly (a safety over the top has the credit
 ## before a corner on the receiver), bad: some graded defender was beaten badly}. Only safeties' help reps and corners' coverage reps count.
 func _graded_closer(ctx: PlayContext, target: Matchup) -> Dictionary:
@@ -1233,7 +1300,7 @@ func _graded_closer(ctx: PlayContext, target: Matchup) -> Dictionary:
 		if not gm.rolled or gm.off_slot != target.off_slot or _grades_for(String(gm.def_slot)).is_empty():
 			continue
 		var help: bool = gm.role == "help"
-		if not help and not ((gm == target or gm.role == "route_rep" or gm.role == "route") and String(gm.def_slot).begins_with("CB")):
+		if not help and not ((gm == target or gm.role == "route_rep" or gm.role == "route") and (String(gm.def_slot).begins_with("CB") or String(gm.def_slot).begins_with("LB"))):
 			continue
 		if not gm.won and gm.grade == "BEATEN BADLY":
 			if dom == null or (help and dom.role != "help"):
@@ -1265,6 +1332,7 @@ func _closes(ctx: PlayContext, res: PlayResult, target: Matchup, hm: Matchup, qb
 	return res
 
 
+var _carry_dom: bool = false      # a running back's dominant carry rep on this run (no fumble)
 var _pursuit_line: String = ""      # the text for the chase that changed this run ("" if none)
 
 
@@ -1275,12 +1343,21 @@ func _resolve_run(ctx: PlayContext) -> PlayResult:
 	var weight_sum: float = 0.0
 	var weight_won: float = 0.0
 	var carry: Matchup = null
+	var olg: Dictionary = playbook.rules.get("ol_grades", {})
+	var ol_yards: float = 0.0      # a lineman's dominant block helps the run, a bad loss hurts it (and takes the breakaway away)
+	var ol_bad: bool = false
 	for m in ctx.matchups:
 		m.do_roll(rng)
 		if m.role == "block":
 			weight_sum += m.weight
 			if m.won:
 				weight_won += m.weight
+			if not olg.is_empty() and OL_SLOTS.has(String(m.off_slot)):
+				if m.won and m.grade == "DOMINANT WIN":
+					ol_yards += float(olg["run_block_dom"])
+				elif not m.won and m.grade == "BEATEN BADLY":
+					ol_yards -= float(olg["run_block_bad"])
+					ol_bad = true
 		elif m.role == "carry":
 			carry = m
 	if _holding(ctx, res):
@@ -1293,6 +1370,12 @@ func _resolve_run(ctx: PlayContext) -> PlayResult:
 			var yd: Dictionary = playbook.matchup_kinds[wm.kind].get("yards", wrb)
 			if not yd.is_empty():
 				wr_yards += float(yd["won"]) if wm.won else float(yd["lost"])
+				if wm.off_player != null and not _receiver_rules(String(wm.off_player.pos)).is_empty():
+					var rbg: Dictionary = _receiver_rules(String(wm.off_player.pos))      # a receiver's or back's block: a dominant win helps the run, a bad loss hurts it
+					if wm.won and wm.grade == "DOMINANT WIN":
+						wr_yards += float(rbg["block_dom"])
+					elif not wm.won and wm.grade == "BEATEN BADLY":
+						wr_yards -= float(rbg["block_bad"])
 	var share: float = weight_won / weight_sum if weight_sum > 0.0 else 0.5
 	var cdata: Dictionary = play.get("carry", {})
 	var cslot: String = String(cdata.get("slot", "RB"))
@@ -1307,8 +1390,8 @@ func _resolve_run(ctx: PlayContext) -> PlayResult:
 		fx_sd *= float(rf.get("sd", 1.0))
 		fx_exp *= float(rf.get("exp", 1.0))
 		fx_fumble += float(rf.get("fumble", 0.0))
-	var y: float = float(play["run"]["mean"]) + float(defc.get("run_mod", 0.0)) + fx_mean + float(ctx.fx.get("run", 0.0))
-	y += (share - 0.5) * 7.0 + rng.randfn(0.0, float(play["run"]["sd"]) * fx_sd) + wr_yards
+	var y: float = float(play["run"]["mean"]) + float(defc.get("run_mod", 0.0)) + fx_mean + float(ctx.fx.get("run", 0.0)) + float(playbook.rules.get("run_shift", 0.0))
+	y += (share - 0.5) * 7.0 + rng.randfn(0.0, float(play["run"]["sd"]) * fx_sd) + wr_yards + ol_yards
 
 	var broke_free: bool = false
 	var carry_won: bool = false
@@ -1331,7 +1414,7 @@ func _resolve_run(ctx: PlayContext) -> PlayResult:
 
 	# --- explosive overlay: the back wins the first tackle AND the second level, behind a line that wins
 	var ex: Dictionary = playbook.explosive.get("run", {})
-	if not ex.is_empty():
+	if not ex.is_empty() and not ol_bad:
 		var p_exp: float = float(ex["base_lost"])
 		if carry_won:
 			p_exp = float(ex["base_break"]) if broke_free else float(ex["base_carry"])
@@ -1348,9 +1431,11 @@ func _resolve_run(ctx: PlayContext) -> PlayResult:
 				res.explosive_kind = "breakaway"
 
 	y = _graded_run_limits(ctx, res, y)
+	y = _graded_carry_limits(ctx, res, y)
 	res.yards = maxi(roundi(y), -4)
 	res.tackler_slot = _run_tackler(ctx, res)
 	_add_assists(ctx, res, true, [])
+	_credit_dominant_chasers(ctx, res)
 	res.carrier_slot = ctx.real_o(cslot)
 	res.seconds = rng.randi_range(30, 40)
 	res.matchups = ctx.matchups
@@ -1375,7 +1460,7 @@ func _resolve_run(ctx: PlayContext) -> PlayResult:
 		for tg in ["lb_tackle", "s_tackle"]:
 			if ctx.run_fx.has(tg):
 				fx_fumble -= float((ctx.run_fx[tg] as Dictionary).get("fumble", 0.0))
-	if rng.randf() < clampf(0.022 + fx_fumble, 0.002, 0.08):
+	if not _carry_dom and rng.randf() < clampf(0.022 + fx_fumble, 0.002, 0.08):
 		res.lines.append("FUMBLE!")
 		if rng.randf() < 0.6:
 			res.forced_by = res.tackler_slot   # the tackler (or the first man to the pile) punched it out
@@ -1462,12 +1547,12 @@ func _run_tackler(ctx: PlayContext, res: PlayResult) -> String:
 ## gains, safeties and corners as the play gets longer.
 func _band_weights(yards: int) -> Dictionary:
 	if yards >= 10:
-		return {"S_F": 3.6, "S_S": 1.6, "CB_L": 1.5, "CB_R": 1.5, "LB_M": 1.2, "LB_L": 0.5, "LB_R": 0.35,
+		return {"S_F": 2.8, "S_S": 1.6, "CB_L": 1.5, "CB_R": 1.5, "LB_M": 1.5, "LB_L": 0.5, "LB_R": 0.35,
 				"DE_L": 0.15, "DE_R": 0.15, "DT_L": 0.1, "DT_R": 0.1}
 	if yards >= 4:
-		return {"S_S": 0.8, "S_F": 1.5, "CB_L": 0.9, "CB_R": 0.9, "LB_M": 3.0, "LB_L": 1.15, "LB_R": 0.65,
+		return {"S_S": 0.8, "S_F": 1.0, "CB_L": 0.9, "CB_R": 0.9, "LB_M": 3.8, "LB_L": 0.9, "LB_R": 0.65,
 				"DE_L": 0.5, "DE_R": 0.5, "DT_L": 0.5, "DT_R": 0.5}
-	return {"LB_M": 3.8, "LB_L": 1.5, "LB_R": 0.8, "S_S": 0.5, "S_F": 0.5, "CB_L": 0.5, "CB_R": 0.5,
+	return {"LB_M": 4.4, "LB_L": 1.1, "LB_R": 0.8, "S_S": 0.5, "S_F": 0.35, "CB_L": 0.5, "CB_R": 0.5,
 			"DE_L": 0.9, "DE_R": 0.9, "DT_L": 0.8, "DT_R": 0.8}
 
 
@@ -1602,8 +1687,8 @@ func _near(ctx: PlayContext, real_slot: String, catch_y: float) -> float:
 func _completion_tackler(ctx: PlayContext, res: PlayResult, target: Matchup, yac_receiver_won: bool, hook_m: Matchup = null) -> void:
 	var busy: Dictionary = {}
 	for m in ctx.matchups:
-		if m.role == "rush" or m.role == "screen":
-			busy[String(m.def_slot)] = true
+		if (m.role == "rush" and not bool(m.meta.get("dropping", false))) or m.role == "screen":
+			busy[String(m.def_slot)] = true      # (a linebacker dropping into his zone has a nominal rush rep only: he is free to close on the catch)
 		elif (m.role == "route" or m.role == "route_rep" or m.role == "help") and m.def_slot != target.def_slot 				and not bool(m.meta.get("hook", false)):
 			busy[String(m.def_slot)] = true   # covering or helping on someone else: he does not leave his man
 			# (a linebacker in a hook zone has no man to stay with: he closes on the catch)
@@ -1630,7 +1715,7 @@ func _completion_tackler(ctx: PlayContext, res: PlayResult, target: Matchup, yac
 			var rn: String = ctx.real_d(String(bn))
 			var rushing: bool = false
 			for m3 in ctx.matchups:
-				if (m3.role == "rush" or m3.role == "screen") and String(m3.def_slot) == rn:
+				if ((m3.role == "rush" and not bool(m3.meta.get("dropping", false))) or m3.role == "screen") and String(m3.def_slot) == rn:
 					rushing = true
 			var nf: float = _near(ctx, rn, cy2)
 			if not rushing and nf > 0.0:
@@ -1641,6 +1726,30 @@ func _completion_tackler(ctx: PlayContext, res: PlayResult, target: Matchup, yac
 	res.tackler_slot = tk
 	var skip: Array = [String(target.def_slot)] if (tk != String(target.def_slot) and hook_m == null) else []
 	_add_assists(ctx, res, false, skip, target)
+	_credit_dominant_chasers(ctx, res)
+
+
+## A safety or corner who DOMINANTLY won a chase or tackle rep is in on the tackle: a dominant carry / after-the-catch
+## contest earns the tackle (the man who had it becomes an assist); a dominant pursuit rep earns at least an assist.
+func _credit_dominant_chasers(ctx: PlayContext, res: PlayResult) -> void:
+	if res.tackler_slot == "" or res.touchdown:
+		return
+	var knocked: Dictionary = _knocked(ctx)
+	for m in ctx.matchups:
+		if not (m.role == "carry" or m.role == "yac" or m.role == "pursuit") or not m.rolled or m.won or m.grade != "BEATEN BADLY":
+			continue
+		var d: String = String(m.def_slot)
+		if _grades_for(d).is_empty() or knocked.has(d) or d == res.tackler_slot:
+			continue
+		if m.role == "pursuit":
+			if not res.assist_slots.has(d) and res.assist_slots.size() < 2:
+				res.assist_slots.append(d)
+			continue
+		var old: String = res.tackler_slot
+		res.assist_slots.erase(d)
+		res.tackler_slot = d
+		if old != "" and not res.assist_slots.has(old) and res.assist_slots.size() < 2:
+			res.assist_slots.append(old)
 
 
 func _resolve_pass(ctx: PlayContext) -> PlayResult:
@@ -1652,6 +1761,9 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 	var loser: Matchup = null
 	var beaten_ms: Array = []
 	for m in ctx.matchups:
+		if m.role == "rush" and bool(m.meta.get("dropping", false)):
+			m.won = true      # his man is dropping into coverage: no real rush, so the rep is never rolled, graded or counted (and never pressures)
+			continue
 		if m.role == "rush" or m.role == "screen":
 			m.do_roll(rng)
 			if m.role == "rush" and not m.won:
@@ -1666,12 +1778,21 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 
 	var pressured: bool = beaten > 0
 	res.matchups = ctx.matchups
+	# a linebacker or lineman who wins his rush rep dominantly gets home: a sack, else a hurried throw that is never a completion
+	var lb_dom: Matchup = null
+	for bm0 in beaten_ms:
+		if bm0.grade == "BEATEN BADLY" and _is_front(String(bm0.def_slot)) and not _grades_for(String(bm0.def_slot)).is_empty():
+			lb_dom = bm0
+			break
 
 	# --- sack check
 	if pressured:
 		var sack_p: float = 0.225 + 0.14 * float(beaten - 1) + float(play.get("sack_risk", 0.0)) + float(ctx.fx.get("sack", 0.0)) + float(playbook.rules.get("sack_shift", 0.0))
 		sack_p = clampf(sack_p, 0.03, 0.8)
 		sack_p *= 1.0 - (qb.stat("mobility") - 60.0) / 250.0
+		if lb_dom != null:
+			sack_p = maxf(sack_p, float(_grades_for(String(lb_dom.def_slot)).get("sack_p", 0.6)))
+			loser = lb_dom
 		if rng.randf() < sack_p:
 			var loss: int = rng.randi_range(4, 9)
 			res.outcome = "sack"
@@ -1706,6 +1827,13 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 					var keys: Array = res.sack_credits.keys()
 					res.recovered_by = String(keys[rng.randi() % keys.size()])
 			return res
+
+	if lb_dom != null:
+		res.outcome = "incomplete"
+		res.seconds = rng.randi_range(6, 10)
+		res.miss_reason = "hurried"
+		res.lines.append("%s comes free on the blitz and gets to %s: the throw is hurried and falls incomplete." % [lb_dom.def_player.full_name, qb.full_name])
+		return res
 
 	# --- read progression
 	var routes: Array = []
@@ -1838,13 +1966,24 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		depth_pen = 0.03
 	elif cls == "deep":
 		depth_pen = 0.17
+	var qbm: Dictionary = playbook.rules.get("qb_model", {})
 	var press_pen: float = 0.08 if pressured else 0.0
+	if pressured and not qbm.is_empty():
+		# pocket presence: a quarterback who reads it well (processing) and can move (mobility) is hurt less by pressure
+		press_pen *= clampf(1.0 - (qb.stat("processing") - 86.0) * float(qbm["pocket_proc"]) - (qb.stat("mobility") - 72.0) * float(qbm["pocket_mob"]), 0.3, 1.8)
 
 	var comp_p: float
 	if is_open:
 		comp_p = 0.885 + (qb.stat("accuracy") - 80.0) * 0.004 + (recv.stat("hands") - 80.0) * 0.003
+		if not qbm.is_empty():
+			comp_p += (qb.stat("accuracy") - 82.0) * float(qbm["acc_open"])
 	else:
 		comp_p = 0.30 + (qb.stat("accuracy") - 80.0) * 0.003 + (recv.stat("hands") - 80.0) * 0.003
+		if not qbm.is_empty():
+			comp_p += (qb.stat("accuracy") - 82.0) * float(qbm["acc_contested"])
+	if not qbm.is_empty():
+		# arm strength: it matters the further the ball goes
+		comp_p += (qb.stat("power") - 82.0) * (float(qbm["power_deep"]) if cls == "deep" else (float(qbm["power_medium"]) if cls == "medium" else 0.0))
 	var help_state: int = 0   # 1: the safety won the deep-help rep on the target; -1: the receiver beat him
 	var human_help: bool = false
 	var help_slot: String = ""
@@ -1927,6 +2066,9 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 	if gc["dom"] != null:
 		return _closes(ctx, res, target, gc["dom"], qb, depth)
 	var help_bad: bool = bool(gc["bad"])
+	# a running back who wins his route dominantly is always open and always makes the catch (no breakup, no interception)
+	var rb_open: bool = is_open and target.off_player != null and target.grade == "DOMINANT WIN" and not _receiver_rules(String(target.off_player.pos)).is_empty()
+	help_bad = help_bad or rb_open
 	var completes: bool = help_bad or rng.randf() < comp_p
 	var hit_by: String = ""
 	if completes and not help_bad:
@@ -1946,6 +2088,7 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		var yac_won: bool = false
 		var yac_dom: bool = false      # a safety's dominant tackle after the catch: nothing after the catch, no breakaway
 		var yac_gain: float = 0.0      # ... and a bad loss: a fixed extra gain
+		var yac_floor: float = 0.0     # a running back's dominant win after the catch: at least this many yards
 		if is_open:
 			yac += (recv.stat("elusiveness") - 70.0) * 0.05
 			var ym: Matchup = _make(ctx, "yac", target.off_slot, target.def_slot, "yac", "After the catch.")
@@ -1960,13 +2103,29 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 						yac_dom = true
 					elif ym.won and ym.grade == "DOMINANT WIN":
 						yac_gain = float(ycfg["yac_gain"])
+						if not _receiver_rules(String(recv.pos)).is_empty():
+							yac_floor = float(_receiver_rules(String(recv.pos))["yac_floor"])      # a receiver's dominant break of the tackle: at least this many after the catch
 		else:
 			yac = 0.5
 		yac += float(cfx.get("yac", 0.0))
 		if hook_state == 1:
 			yac -= 1.5 if hook_m.grade == "BEATEN BADLY" else 0.8   # the second man is on him as soon as he catches it
-		yac = 0.0 if yac_dom else yac + yac_gain
+		for sp in ctx.matchups:      # a linebacker spying the back / reading the quarterback: his rep is the tackle on the catch
+			if sp.role == "pursuit" and sp.rolled and _is_front(String(sp.def_slot)) and not _grades_for(String(sp.def_slot)).is_empty():
+				if not sp.won and sp.grade == "BEATEN BADLY":
+					yac_dom = true
+				elif sp.won and sp.grade == "DOMINANT WIN" and not yac_dom:
+					yac_gain = maxf(yac_gain, float(_grades_for(String(sp.def_slot))["yac_gain"]))
+		yac = 0.0 if yac_dom else maxf(yac + yac_gain, yac_floor)
 		var total: float = (air + maxf(yac, 0.0)) * (1.0 if bool(play.get("screen", false)) else float(playbook.rules.get("pass_yards_scale", 1.0)))
+		var olgs: Dictionary = playbook.rules.get("ol_grades", {})
+		if bool(play.get("screen", false)) and not olgs.is_empty():
+			for sm in ctx.matchups:      # the linemen out in front of a screen: a dominant block gains yards, a bad loss costs them
+				if sm.role == "screen" and sm.rolled and OL_SLOTS.has(String(sm.off_slot)):
+					if sm.won and sm.grade == "DOMINANT WIN":
+						total += float(olgs["screen_dom"])
+					elif not sm.won and sm.grade == "BEATEN BADLY":
+						total -= float(olgs["screen_bad"])
 		total *= float((playbook.rules.get("pass_yards_pos_scale", {}) as Dictionary).get(recv.pos, 1.0))   # a back or tight end gains more after the catch than a checkdown depth alone gives
 		var air_final: float = air
 
@@ -2053,6 +2212,8 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		int_p += ctx.hesitate * 0.006
 	int_p += (defender.stat("ball_skills") - 70.0) * 0.0015
 	int_p -= (qb.stat("processing") - 80.0) * 0.001
+	if not qbm.is_empty() and cls == "deep":
+		int_p -= (qb.stat("power") - 82.0) * float(qbm["power_deep_int"])
 	if is_open:
 		int_p *= float(playbook.rules.get("int_dominant_mult", 1.0)) if target.grade == "DOMINANT WIN" else float(playbook.rules.get("int_contested_mult", 1.0))
 	int_p *= 1.0 + float(zmod.get("window_int_boost", 0.0)) * float(win["int_crowd"])

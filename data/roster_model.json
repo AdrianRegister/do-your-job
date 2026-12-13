@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "meta": {
+    "teams": 32,
+    "note": "slopes of each team's EPA per play / DVOA on its roster ratings (Team.ratings()); fitted by tools/roster_fit_data.gd + the fit script; the expected value of a team is the league's actual average plus slope x (rating - league average rating). Refit after engine rule changes."
+  },
+  "off_epa": {
+    "features": [
+      "off_pass",
+      "off_run",
+      "oc"
+    ],
+    "slope": [
+      0.023196,
+      0.014656,
+      0.002144
+    ],
+    "r2": 0.87,
+    "loo_r2": 0.824,
+    "resid_sd": 0.0334
+  },
+  "def_epa": {
+    "features": [
+      "def_pass",
+      "def_run",
+      "dc"
+    ],
+    "slope": [
+      -0.01872,
+      -0.02098,
+      -0.003256
+    ],
+    "r2": 0.857,
+    "loo_r2": 0.8,
+    "resid_sd": 0.0243
+  },
+  "off_dvoa": {
+    "features": [
+      "off_pass",
+      "off_run",
+      "oc"
+    ],
+    "slope": [
+      2.45026,
+      1.70003,
+      0.205197
+    ],
+    "r2": 0.863,
+    "loo_r2": 0.818,
+    "resid_sd": 3.7634
+  },
+  "def_dvoa": {
+    "features": [
+      "def_pass",
+      "def_run",
+      "dc"
+    ],
+    "slope": [
+      -2.07265,
+      -2.176574,
+      -0.363162
+    ],
+    "r2": 0.861,
+    "loo_r2": 0.808,
+    "resid_sd": 2.5749
+  }
+}

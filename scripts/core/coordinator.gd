@@ -58,15 +58,98 @@ static func rule_applies(when: Dictionary, sit: Dictionary) -> bool:
 ## Product of every matching situation rule's multipliers for a set of tags. side: "off" (play tags), "form" (formation
 ## tags) or "def" (call tags).
 static func sit_mult(pb: Playbook, sit: Dictionary, tags: Array, side: String) -> float:
+	if sit.is_empty():
+		return 1.0
 	var m: float = 1.0
-	for r in pb.situations.get("rules", []):
-		if not rule_applies(r.get("when", {}), sit):
-			continue
+	for r in _applicable(pb, sit)["rules"]:
 		var mults: Dictionary = r.get(side, {})
 		for t in tags:
 			if mults.has(String(t)):
 				m *= float(mults[String(t)])
 	return m
+
+
+## The situation rules that apply to this snap, worked out once per snap (kept in the situation dictionary, which is a fresh
+## dictionary every snap): {rules: the applicable rules in order, sig: which ones (the key of the tendency caches)}.
+static func _applicable(pb: Playbook, sit: Dictionary) -> Dictionary:
+	var ar: Variant = sit.get("_ar")
+	if ar != null:
+		return ar
+	var rules: Array = []
+	var sig: String = ""
+	var i: int = 0
+	for r in pb.situations.get("rules", []):
+		if rule_applies(r.get("when", {}), sit):
+			rules.append(r)
+			sig += "%d," % i
+		i += 1
+	var out: Dictionary = {"rules": rules, "sig": sig}
+	sit["_ar"] = out
+	return out
+
+
+static var _cache_lock: Mutex = Mutex.new()      # (games are simulated on several threads: the shared caches below are guarded)
+static var _tend_cache: Dictionary = {}          # playbook id|side|distance class|rule signature -> {tend, ids, adv}
+static var _scheme_cache: Dictionary = {}        # playbook id -> {o: offense ids, d: defense ids, m: matrix[o][d] of the scheme advantage}
+
+
+## The scheme-advantage matrix of the playbook (offense play x defense call), built once.
+static func _scheme_matrix(pb: Playbook) -> Dictionary:
+	_cache_lock.lock()
+	var key: int = pb.get_instance_id()
+	var got: Variant = _scheme_cache.get(key)
+	if got == null:
+		var o_ids: Array = pb.offense.keys()
+		var d_ids: Array = pb.defense.keys()
+		var m: Array = []
+		for o in o_ids:
+			var row: Array = []
+			for d in d_ids:
+				row.append(pb.scheme_adv(String(o), String(d)))
+			m.append(row)
+		got = {"o": o_ids, "d": d_ids, "m": m}
+		_scheme_cache[key] = got
+	_cache_lock.unlock()
+	return got
+
+
+## The situational tendencies of one side (see tendencies) with what call_pair needs from them: the expected scheme advantage of
+## every play / call of the OTHER side against them. Identical for identical situations (distance class and applicable rules), so
+## it is computed once and reused.
+static func _tendency_entry(pb: Playbook, to_go: int, sit: Dictionary, side: String) -> Dictionary:
+	var calls: Dictionary = pb.offense if side == "off" else pb.defense
+	var sig: String = "" if sit.is_empty() else String(_applicable(pb, sit)["sig"])
+	var key: String = "%d|%s|%s|%s" % [pb.get_instance_id(), side, distance_class(to_go), sig]
+	_cache_lock.lock()
+	var got: Variant = _tend_cache.get(key)
+	_cache_lock.unlock()
+	if got != null:
+		return got
+	var tend: Dictionary = tendencies(calls, to_go, pb, sit, side)
+	var sm: Dictionary = _scheme_matrix(pb)
+	var adv: Array = []
+	if side == "def":
+		# per offense play: the expected advantage over the defense's calls (summed in the calls' order)
+		for oi in (sm["o"] as Array).size():
+			var e: float = 0.0
+			var di: int = 0
+			for d in tend:
+				e += float(tend[d]) * float((sm["m"][oi] as Array)[di])
+				di += 1
+			adv.append(e)
+	else:
+		for di2 in (sm["d"] as Array).size():
+			var e2: float = 0.0
+			var oi2: int = 0
+			for o in tend:
+				e2 += float(tend[o]) * float((sm["m"][oi2] as Array)[di2])
+				oi2 += 1
+			adv.append(e2)
+	var entry: Dictionary = {"tend": tend, "adv": adv}
+	_cache_lock.lock()
+	_tend_cache[key] = entry
+	_cache_lock.unlock()
+	return entry
 
 
 ## Situational tendency weights (normalised) for a set of calls. With a situation (down, distance, field, score,
@@ -304,18 +387,19 @@ static func scheme_mismatch(pb: Playbook, off_team: Team, def_team: Team, play: 
 
 ## Returns {"play": dict, "call": dict, "scheme_adv": float, "dc_read": bool, "audible": bool, "personnel": String, "package": String}
 static func call_pair(pb: Playbook, off_team: Team, def_team: Team, to_go: int, rng: RandomNumberGenerator, sit: Dictionary = {}) -> Dictionary:
-	var off_tend: Dictionary = tendencies(pb.offense, to_go, pb, sit, "off")
-	var def_tend: Dictionary = tendencies(pb.defense, to_go, pb, sit, "def")
+	var off_e: Dictionary = _tendency_entry(pb, to_go, sit, "off")
+	var def_e: Dictionary = _tendency_entry(pb, to_go, sit, "def")
+	var off_tend: Dictionary = off_e["tend"]
+	var def_tend: Dictionary = def_e["tend"]
 
 	# 1) OC picks, leaning toward plays that beat the DC's likely calls
 	var k_o: float = counter_strength(off_team.oc_calling)
 	var o_ids: Array = pb.offense.keys()
 	var o_w: Array = []
+	var oi: int = 0
 	for o in o_ids:
-		var exp_adv: float = 0.0
-		for d in def_tend:
-			exp_adv += float(def_tend[d]) * pb.scheme_adv(String(o), String(d))
-		o_w.append(float(off_tend[o]) * exp(k_o * exp_adv))
+		o_w.append(float(off_tend[o]) * exp(k_o * float((def_e["adv"] as Array)[oi])))
+		oi += 1
 	var o_id: String = _weighted_pick(o_ids, o_w, rng)
 
 	# 2) DC picks, leaning toward calls that stop the OC's likely plays
@@ -326,11 +410,10 @@ static func call_pair(pb: Playbook, off_team: Team, def_team: Team, to_go: int, 
 	var look_pers: String = pick_personnel(pb, pb.offense[o_id], to_go, rng, sit)
 	var look_form: String = pick_formation(pb, pb.offense[o_id], look_pers, sit, rng)
 	var pref: Dictionary = pb.formations.get(look_form, {}).get("def_pref", {})
+	var di: int = 0
 	for d in d_ids:
-		var exp_adv_d: float = 0.0
-		for o in off_tend:
-			exp_adv_d += float(off_tend[o]) * pb.scheme_adv(String(o), String(d))
-		d_w.append(float(def_tend[d]) * exp(-k_d * exp_adv_d) * float(pref.get(String(d), 1.0)))
+		d_w.append(float(def_tend[d]) * exp(-k_d * float((off_e["adv"] as Array)[di])) * float(pref.get(String(d), 1.0)))
+		di += 1
 	var d_id: String = _weighted_pick(d_ids, d_w, rng)
 
 	# 3) The DC reads the formation and may switch to the best counter to the ACTUAL play

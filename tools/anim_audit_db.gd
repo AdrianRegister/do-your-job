@@ -82,6 +82,31 @@ func _check(ctx: PlayContext, res: PlayResult, a: Dictionary) -> void:
 	db_plays += 1
 	var t_cat: float = float(a.get("t_catch", 0.0))
 
+	# ---- 0. erratic motion: sharp heading reversals and speed spikes (seconds are real play seconds)
+	for k in dbs:
+		var ks2: String = String(k)
+		var steps: int = 40
+		var prev: Vector2 = _pos(a, k, 0.0)
+		var prev_dir: Vector2 = Vector2.ZERO
+		var reversals: int = 0
+		var max_v: float = 0.0
+		var dt: float = sec / float(steps)
+		for i in range(1, steps + 1):
+			var cur: Vector2 = _pos(a, k, float(i) / float(steps))
+			var dv: Vector2 = cur - prev
+			var v: float = dv.length() / dt
+			max_v = maxf(max_v, v)
+			if dv.length() > 0.12:
+				var dir: Vector2 = dv.normalized()
+				if prev_dir != Vector2.ZERO and dir.dot(prev_dir) < 0.0:
+					reversals += 1
+				prev_dir = dir
+			prev = cur
+		if reversals >= 3:
+			_flag("%s: changes direction sharply %d+ times (erratic)" % [_lab(k), 3], "%s %s: %d sharp turns" % [tag, ks2, reversals])
+		if max_v > 13.0:
+			_flag("%s: speed spike above 13 yds/s (slide)" % _lab(k), "%s %s: %.1f yds/s" % [tag, ks2, max_v])
+
 	# ---- 1. a back runs across the field: the lateral run before the ball is thrown or handed off, the distance to the man he is
 	# assigned to at the snap, and the whole play
 	var t_early: float = minf(1.5 / maxf(sec, 0.1), 1.0)
@@ -115,6 +140,14 @@ func _check(ctx: PlayContext, res: PlayResult, a: Dictionary) -> void:
 	if ckey == "" or not tracks.has(ckey) or res.touchdown or String(a.get("tackler", "")) == "":
 		return
 	var tk: String = String(a.get("tackler", ""))
+	if tk != "" and tracks.has(tk):
+		var mind: float = 99.0
+		var tq: float = t_from
+		while tq <= 1.0:
+			mind = minf(mind, _pos(a, tk, tq).distance_to(_pos(a, ckey, tq)))
+			tq += 0.01
+		if mind > 2.5:
+			_flag("the credited tackler never gets within 2.5 yds of the carrier", "%s %s: closest %.1f yds" % [tag, tk, mind])
 	var assists: Array = []
 	for s in res.assist_slots:
 		assists.append("d:" + String(s))

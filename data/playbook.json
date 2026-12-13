@@ -44,6 +44,55 @@
       "run_floor": 2.0,
       "yac_gain": 3.0
     },
+    "lb_grades": {
+      "_note": "The same rules for linebackers (see safety_grades). On the target a dominant coverage win never completes (interception from his ball skills, else a breakup); a bad loss always completes. A dominant run rep (shed, tackle, chase) caps the run at run_cap yards when he is the nearest defender; a bad loss makes it at least run_floor. A dominant win in the tackle after the catch or in the spy rep leaves no yards after the catch; a bad loss adds yac_gain. A dominant blitz win is a sack (sack_p) or a hurried incompletion, never a completion.",
+      "int_base": 0.05,
+      "int_slope": 0.003,
+      "int_min": 0.03,
+      "int_max": 0.3,
+      "run_cap": 3.0,
+      "run_floor": 2.0,
+      "yac_gain": 3.0,
+      "sack_p": 0.6
+    },
+    "dl_grades": {
+      "_note": "The same rules for defensive linemen (see lb_grades). A dominant pass-rush win is a sack (sack_p) or a hurried incompletion, never a completion; a bad loss adds no pressure. A dominant run rep (shed, chase) caps the run at run_cap yards when he is the nearest defender; a bad loss makes it at least run_floor. A dominant win in the spy rep leaves no yards after the catch; a bad loss adds yac_gain.",
+      "run_cap": 3.0,
+      "run_floor": 2.0,
+      "yac_gain": 3.0,
+      "sack_p": 0.6
+    },
+    "rb_grades": {
+      "_note": "What a running back's graded reps do to the play. A dominant carry win never loses yards or fumbles (at least carry_floor yards); a bad carry loss is capped at carry_cap yards, has no breakaway and never scores (a normal loss still can: the dive across the line). A dominant route win is always a catch (no breakup or interception). A dominant win after the catch gains at least yac_floor yards (a bad loss is already held to nothing by the tackler's grade). As a blocker, a dominant win adds block_dom yards to the run and a bad loss takes away block_bad.",
+      "carry_floor": 3.0,
+      "carry_cap": 3.0,
+      "yac_floor": 4.0,
+      "block_dom": 1.0,
+      "block_bad": 1.0
+    },
+    "receiver_grades": {
+      "_note": "The same route / after-the-catch / block rules as rb_grades, for wide receivers and tight ends: a dominant route win is always a catch (no breakup, interception or drop); a dominant win after the catch gains at least yac_floor yards; as a blocker a dominant win adds block_dom yards to the run and a bad loss takes away block_bad.",
+      "yac_floor": 4.0,
+      "block_dom": 1.0,
+      "block_bad": 1.0
+    },
+    "ol_grades": {
+      "_note": "What an offensive lineman's graded blocks do to the play. On a run a dominant block adds run_block_dom yards and a bad loss takes run_block_bad away and removes any breakaway. On a completed screen a dominant block adds screen_dom yards and a bad loss takes screen_bad away. In pass protection a dominant win already stops his rusher, and a bad loss is a sack or a hurry through the defensive-line rules.",
+      "run_block_dom": 0.3,
+      "run_block_bad": 0.3,
+      "screen_dom": 1.0,
+      "screen_bad": 1.0
+    },
+    "qb_model": {
+      "_note": "How much the quarterback's stats matter beyond the base formulas (each term is centred on the league average starter, so the league as a whole does not move). acc_open / acc_contested: extra completion chance per accuracy point on an open / contested throw. power_deep / power_medium: completion chance per arm-strength point on deep / medium throws; power_deep_int: fewer interceptions on deep throws. pocket_proc / pocket_mob: how much of the pressure penalty a quarterback's processing / mobility takes away.",
+      "acc_open": 0.0020,
+      "acc_contested": 0.0015,
+      "power_deep": 0.0035,
+      "power_medium": 0.0015,
+      "power_deep_int": 0.0007,
+      "pocket_proc": 0.02,
+      "pocket_mob": 0.01
+    },
     "decoy_routes": {
       "_note": "Routes non-read receivers run (animation only). Picked at random per snap; depth from route_depth.",
       "WR1": [
@@ -126,6 +175,7 @@
     "_comp_pos_shift": "Added to the completion chance of throws to this receiver position (open and contested throws; screens exempt).",
     "_int_scale": "Multiplies the interception chance on an incomplete pass (more throws into coverage means more incompletions; this keeps the league interception rate near 2.2-2.5%).",
     "_pass_comp_shift": "League calibration: added to every completion probability (the old calibration leaned on a screen share of ~15% of snaps; screens complete ~50%).",
+    "run_shift": 1.48,
     "sack_shift": -0.016,
     "_sack_shift": "League calibration: added to the sack probability once a rusher has beaten his man (fewer screens in the call mix means more sacks per dropback).",
     "open_find_scale": 0.7,
@@ -204,6 +254,7 @@
     },
     "pass_block": {
       "label": "Pass protection",
+      "def_dominant_share": 0.07,
       "edge": 32.5,
       "off": {
         "pass_block": 0.6,
@@ -2850,7 +2901,7 @@
         "C": "LB_R",
         "RG": "S_S"
       },
-      "run_free": "LB_L",
+      "run_free": "LB_M",
       "run_support": "S_S",
       "pass_pairs": {
         "LT": {
@@ -2876,7 +2927,7 @@
         "WR2": "CB_R",
         "WR3": "S_S",
         "TE": "LB_R",
-        "RB": "LB_L"
+        "RB": "LB_M"
       },
       "depth_mod": {
         "short": 3,
@@ -3137,7 +3188,7 @@
         "WR2": "CB_R",
         "WR3": "S_S",
         "TE": "S_F",
-        "RB": "LB_L"
+        "RB": "LB_M"
       },
       "tags": [
         "zone",
@@ -3247,7 +3298,7 @@
         "WR2": "CB_R",
         "WR3": "S_S",
         "TE": "LB_R",
-        "RB": "LB_L"
+        "RB": "LB_M"
       },
       "depth_mod": {
         "short": -2,
@@ -3285,7 +3336,7 @@
         "WR2": "CB_R",
         "WR3": "S_F",
         "TE": "LB_R",
-        "RB": "LB_L"
+        "RB": "LB_M"
       },
       "depth_mod": {
         "short": -2,

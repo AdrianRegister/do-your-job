@@ -22,6 +22,8 @@ static func begin(st: CareerState) -> void:
 		return
 	var seed: int = (st.seed_value % 1000003) * 7 + st.calendar.season * 131
 	var sched: LeagueSchedule = LeagueSchedule.generate(st.league, seed)
+	if (st.season.get("roster_slopes", {}) as Dictionary).size() > 0 and float((st.season.get("norm", {}) as Dictionary).get("games", 0.0)) >= 10.0:
+		st.settings["roster_slopes"] = st.season["roster_slopes"]      # last season's final slopes are the prior of the next
 	st.season = {"year": year, "schedule": sched.to_dict(), "results": [], "seed": seed}
 	st.standings[str(year)] = Standings.new(st.league.team_ids(), year, seed).to_dict()
 	st.ledger = {}
@@ -79,9 +81,68 @@ static func game_seed(st: CareerState, week: int, home: String) -> int:
 	return (int(st.season["seed"]) * 1009 + week * 131 + home.hash() % 9973) % 2000000000 + 1
 
 
+const EPA_KEYS: Array = ["n_pass", "epa_pass", "succ_pass", "n_rush", "epa_rush", "succ_rush", "n_st", "epa_st", "epa_pen", "sp_pass", "e_pass", "sp_rush", "e_rush"]
+
+
+## Keeps what each team did in a regular-season game: its expected points added by kind of play (see EpModel) and the play counts, for
+## the season's EPA table. {team id: StatTracker counters}. Stamped with the model version, so a recalibration is visible.
+static func note_team_stats(st: CareerState, week: int, home: String, away: String, stats: Dictionary) -> void:
+	var rows: Array = st.season.get("team_games", [])
+	for tid in [home, away]:
+		if not stats.has(tid):
+			continue
+		var ts: Dictionary = stats[tid]
+		var row: Dictionary = {"week": week, "team": tid, "opp": away if tid == home else home, "home": tid == home, "ep_v": EpModel.version(), "dv_v": DvoaModel.version()}
+		for k in EPA_KEYS:
+			row[k] = CareerJson.q(float(ts.get(k, 0.0)), 3) if not String(k).begins_with("n_") and not String(k).begins_with("succ") else int(ts.get(k, 0))
+		rows.append(row)
+	st.season["team_games"] = rows
+
+
+## The season's DVOA-style ratings so far, in percent (see DvoaModel.table); rows saved before DVOA existed are left out.
+static func dvoa_table(st: CareerState) -> Dictionary:
+	var rows: Array = (st.season.get("team_games", []) as Array).filter(func(r): return r.has("sp_pass"))
+	return DvoaModel.table(rows)
+
+
+## The season's EPA table so far: team id -> {games, off_pass, off_rush, off_all (EPA per play on passes and rushes), def_all (what the
+## opposing offenses got per play against it: lower is better), off_epa_game (all plays, per game), succ (share of plays that added points)}.
+static func epa_table(st: CareerState) -> Dictionary:
+	var rows: Array = st.season.get("team_games", [])
+	var by_team: Dictionary = {}
+	for r in rows:
+		var t: Dictionary = by_team.get(String(r["team"]), {"games": 0, "np": 0, "ep": 0.0, "nr": 0, "er": 0.0, "sp": 0, "sr": 0, "est": 0.0, "epen": 0.0, "dn": 0, "de": 0.0})
+		t["games"] += 1
+		t["np"] += int(r["n_pass"])
+		t["ep"] += float(r["epa_pass"])
+		t["nr"] += int(r["n_rush"])
+		t["er"] += float(r["epa_rush"])
+		t["sp"] += int(r["succ_pass"])
+		t["sr"] += int(r["succ_rush"])
+		t["est"] += float(r["epa_st"])
+		t["epen"] += float(r["epa_pen"])
+		by_team[String(r["team"])] = t
+	for r2 in rows:      # the defense: the opponent's offense in the same game
+		var o: Dictionary = by_team.get(String(r2["opp"]), {})
+		if o.is_empty():
+			continue
+		o["dn"] += int(r2["n_pass"]) + int(r2["n_rush"])
+		o["de"] += float(r2["epa_pass"]) + float(r2["epa_rush"])
+	var out: Dictionary = {}
+	for tid in by_team:
+		var t2: Dictionary = by_team[tid]
+		var n: int = int(t2["np"]) + int(t2["nr"])
+		out[tid] = {"games": t2["games"], "off_pass": float(t2["ep"]) / maxf(float(t2["np"]), 1.0), "off_rush": float(t2["er"]) / maxf(float(t2["nr"]), 1.0),
+				"off_all": (float(t2["ep"]) + float(t2["er"])) / maxf(float(n), 1.0), "def_all": float(t2["de"]) / maxf(float(t2["dn"]), 1.0),
+				"off_epa_game": (float(t2["ep"]) + float(t2["er"]) + float(t2["est"]) + float(t2["epen"])) / maxf(float(t2["games"]), 1.0),
+				"succ": float(int(t2["sp"]) + int(t2["sr"])) / maxf(float(n), 1.0)}
+	return out
+
+
 ## The week's games between AI teams (and the user's too when include_user). Updates standings and the ledger.
 ## Returns the results.
 static func sim_league_week(st: CareerState, week: int, include_user: bool = false) -> Array:
+	RosterExpect.refresh(st)      # the roster-expected model is recalibrated from the season so far, before every game week
 	var s: Standings = standings(st)
 	var ut: String = user_team_id(st)
 	var out: Array = []
@@ -91,13 +152,22 @@ static func sim_league_week(st: CareerState, week: int, include_user: bool = fal
 		if int(pg["week"]) == week:
 			played[String(pg["home"])] = true
 			played[String(pg["away"])] = true
+	var todo: Array = []
+	var jobs: Array = []
 	for g in schedule(st).games_of_week(week):
 		if not include_user and user_plays_league and (g["home"] == ut or g["away"] == ut):
 			continue
 		if played.has(String(g["home"])) or played.has(String(g["away"])):
 			continue      # never record a game twice (the user got hurt in his game: his team must not play it again)
-		var res: Dictionary = GameRunner.play(st.players, st.rosters[g["home"]], st.rosters[g["away"]], pb(), game_seed(st, week, String(g["home"])), false)
+		todo.append(g)
+		jobs.append({"book": st.players, "home": st.rosters[g["home"]], "away": st.rosters[g["away"]], "pb": pb(), "seed": game_seed(st, week, String(g["home"]))})
+	# the games are independent (a team plays once a week): played on up to 4 threads, then recorded in schedule order
+	var results: Array = GameRunner.play_many(jobs, 4)
+	for gi in todo.size():
+		var g: Dictionary = todo[gi]
+		var res: Dictionary = results[gi]
 		s.add_game(st.league, week, String(g["home"]), String(g["away"]), int(res["home_score"]), int(res["away_score"]), bool(res["ot"]))
+		note_team_stats(st, week, String(g["home"]), String(g["away"]), res["team_stats"])
 		GameLedger.merge_lines(st.ledger, res["lines"])
 		Contracts.note_grades(st, res["lines"])
 		InjuryCare.apply_events(st, res["injuries"])
@@ -278,6 +348,10 @@ static func finish_user_game(st: CareerState, setup: Dictionary) -> Dictionary:
 		var away_score: int = them if bool(info["is_home"]) else us
 		var s: Standings = standings(st)
 		s.add_game(st.league, week, String(info["home"]), String(info["away"]), home_score, away_score, gs.ended_in_ot)
+		var tstats: Dictionary = {}
+		for tm in [gs.user_team, gs.opp_team]:
+			tstats[String((tm as Team).id)] = gs.tracker.teams[(tm as Team).id]
+		note_team_stats(st, week, String(info["home"]), String(info["away"]), tstats)
 		_save_standings(st, s)
 		var ledger: GameLedger = setup["ledger"]
 		ledger.absorb_box(gs)

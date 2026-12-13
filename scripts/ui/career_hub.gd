@@ -220,6 +220,8 @@ func _build_sidebar() -> Control:
 	v.add_child(_gap(10))
 	v.add_child(_section("LEAGUE"))
 	_nav(v, "League leaders", _show_overlay.bind("leaders"))
+	_nav(v, "Team EPA and DVOA", _show_overlay.bind("epa"))
+	_nav(v, "Roster vs results", _show_overlay.bind("roster"))
 	_nav(v, "Player stats", func() -> void: open_stats.emit())
 	_nav(v, "Season wrap-up", func() -> void:
 		CareerSeasonEnd.complete_row(state)
@@ -774,6 +776,10 @@ func _show_overlay(kind: String) -> void:
 		_summary_panel(false)
 	elif kind == "deals":
 		_deals_panel()
+	elif kind == "epa":
+		_epa_panel()
+	elif kind == "roster":
+		_roster_panel()
 	else:
 		_leaders_panel()
 	var b := Button.new()
@@ -803,6 +809,234 @@ func _deals_panel() -> void:
 		var col: String = "#ffd54d" if kind == "trade" else ("#e07070" if kind == "cut" else "#9ad0a0")
 		tb.append_text(UiTheme.bb("[color=%s]%d%s[/color]  %s\n" % [col, int(t["season"]), (" wk%d" % int(t["week"])) if int(t["week"]) > 0 else "", String(t["text"])]))
 	action_box.add_child(tb)
+
+
+## Every team's expected points added (EPA) per play this season. Offense: what its passes and rushes added per play. Defense: what the
+## opposing offenses added per play against it (lower is better). Net = offense minus defense. A click on a column sorts by it.
+var epa_sort: String = "net"
+var epa_desc: bool = true
+var epa_tree: Tree
+var epa_note: Label
+var _epa_rows: Array = []
+
+
+const EPA_COLS: Array = [["TEAM", "id", 70, "t"], ["REC", "rec", 70, "c"], ["GP", "games", 44, "n"], ["OFFENSE", "off_all", 92, "e"], ["PASS", "off_pass", 78, "e"], ["RUSH", "off_rush", 78, "e"],
+		["DEFENSE", "def_all", 92, "e"], ["NET", "net", 78, "e"], ["SUCCESS", "succ", 84, "p"],
+		["OFF DVOA", "dv_off", 90, "d"], ["DEF DVOA", "dv_def", 90, "d"], ["DVOA", "dv_total", 80, "d"]]
+
+
+func _epa_panel() -> void:
+	action_box.add_child(_label("TEAM EPA AND DVOA, %d" % int(state.season.get("year", 0)), 22))
+	action_box.add_child(_label("EPA is the expected points added per play, against what an average team gets from the same down, distance and spot. Offense: passes and rushes. Defense: what offenses got against it (lower is better). Net = offense minus defense. Success = the share of plays that added points.", 13, MUTED))
+	action_box.add_child(_label("DVOA is a percentage: how much more (or less) a team earns per play than an average team from the same situations, adjusted for the opponents it has faced. Offense: higher is better. Defense: lower is better. DVOA = offense minus defense. A simplified version of the real metric.", 13, MUTED))
+	epa_note = _label("", 12, MUTED)
+	epa_tree = Tree.new()
+	epa_tree.custom_minimum_size = Vector2(0, 460)
+	epa_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	epa_tree.hide_root = true
+	epa_tree.column_titles_visible = true
+	epa_tree.select_mode = Tree.SELECT_ROW
+	epa_tree.add_theme_font_size_override("font_size", UiTheme.fs(14))
+	epa_tree.column_title_clicked.connect(func(col: int, _btn: int) -> void:
+		var key: String = String(EPA_COLS[col][1])
+		if epa_sort == key:
+			epa_desc = not epa_desc
+		else:
+			epa_sort = key
+			epa_desc = key != "def_all" and key != "dv_def" and key != "id"      # (lower is better on defense; teams A to Z)
+		_epa_fill())
+	action_box.add_child(epa_tree)
+	action_box.add_child(epa_note)
+	var s: Standings = CareerSeason.standings(state)
+	var tab: Dictionary = CareerSeason.epa_table(state)
+	var dv: Dictionary = CareerSeason.dvoa_table(state)
+	_epa_rows.clear()
+	for tid in tab:
+		var t: Dictionary = (tab[tid] as Dictionary).duplicate()
+		t["id"] = String(tid)
+		var d: Dictionary = dv.get(tid, {})
+		t["dv_off"] = float(d.get("off", 0.0))
+		t["dv_def"] = float(d.get("def", 0.0))
+		t["dv_total"] = float(d.get("total", 0.0))
+		t["rec"] = s.record_text(String(tid)) if s.teams.has(tid) else ""
+		t["net"] = float(t["off_all"]) - float(t["def_all"])
+		_epa_rows.append(t)
+	_epa_fill()
+
+
+func _epa_fill() -> void:
+	var key: String = epa_sort
+	var desc: bool = epa_desc
+	_epa_rows.sort_custom(func(a, b) -> bool:
+		var va: Variant = a.get(key, 0)
+		var vb: Variant = b.get(key, 0)
+		if typeof(va) == TYPE_STRING or typeof(vb) == TYPE_STRING:
+			return String(va) > String(vb) if desc else String(va) < String(vb)
+		return float(va) > float(vb) if desc else float(va) < float(vb))
+	epa_tree.clear()
+	epa_tree.columns = EPA_COLS.size()
+	var sort_col: int = -1
+	for i in EPA_COLS.size():
+		if String(EPA_COLS[i][1]) == key:
+			sort_col = i
+		epa_tree.set_column_title(i, String(EPA_COLS[i][0]) + ((" v" if desc else " ^") if i == sort_col else ""))
+		epa_tree.set_column_custom_minimum_width(i, int(float(EPA_COLS[i][2]) * 1.25))
+	var root_item: TreeItem = epa_tree.create_item()
+	var mine: String = _user().team_id
+	var max_games: int = 0
+	for r in _epa_rows:
+		max_games = maxi(max_games, int(r["games"]))
+		var it: TreeItem = epa_tree.create_item(root_item)
+		for i2 in EPA_COLS.size():
+			var kind: String = String(EPA_COLS[i2][3])
+			var v: Variant = r.get(String(EPA_COLS[i2][1]), "")
+			match kind:
+				"e":
+					it.set_text(i2, "%+.3f" % float(v))
+					if (i2 == 6 and float(v) < -0.02) or (i2 != 6 and float(v) > 0.02):
+						it.set_custom_color(i2, UiTheme.col("good"))      # better than an average team
+					elif (i2 == 6 and float(v) > 0.02) or (i2 != 6 and float(v) < -0.02):
+						it.set_custom_color(i2, Color(1.0, 0.55, 0.55))
+				"p":
+					it.set_text(i2, "%d%%" % roundi(100.0 * float(v)))
+				"d":
+					it.set_text(i2, "%+.1f%%" % float(v))
+					var good: bool = float(v) < -2.0 if String(EPA_COLS[i2][1]) == "dv_def" else float(v) > 2.0
+					var bad: bool = float(v) > 2.0 if String(EPA_COLS[i2][1]) == "dv_def" else float(v) < -2.0
+					if good:
+						it.set_custom_color(i2, UiTheme.col("good"))
+					elif bad:
+						it.set_custom_color(i2, Color(1.0, 0.55, 0.55))
+				"n":
+					it.set_text(i2, str(int(v)))
+				_:
+					it.set_text(i2, String(v))
+			if kind != "t":
+				it.set_text_alignment(i2, HORIZONTAL_ALIGNMENT_CENTER if kind == "c" else HORIZONTAL_ALIGNMENT_RIGHT)
+			if i2 == sort_col:
+				it.set_custom_bg_color(i2, UiTheme.col("primary_soft"))
+		if String(r["id"]) == mine:
+			it.set_custom_color(0, UiTheme.col("accent"))
+			it.set_text(0, String(r["id"]) + " (you)")
+	if _epa_rows.is_empty():
+		epa_note.text = "No games have been played yet."
+	else:
+		epa_note.text = "%d teams. Click a column to sort by it.%s" % [_epa_rows.size(), "  Only %d game%s so far: the numbers move a lot early in a season." % [max_games, "" if max_games == 1 else "s"] if max_games < 5 else ""]
+
+
+## Which teams are over- or under-achieving for their rosters: what the roster's ratings say a team should earn (expected net EPA per play and
+## DVOA) against what it has earned, and its record against the Pythagorean one (what its points scored and allowed deserve).
+var rx_sort: String = "over"
+var rx_desc: bool = true
+var rx_tree: Tree
+var rx_note: Label
+var _rx_rows: Array = []
+
+const RX_COLS: Array = [["TEAM", "id", 78, "t"], ["REC", "rec", 70, "c"], ["GP", "games", 44, "n"], ["EXPECTED EPA", "exp_net", 112, "e"], ["ACTUAL EPA", "act_net", 100, "e"], ["OVER / UNDER", "over", 104, "o"],
+		["EXPECTED DVOA", "exp_dvoa", 118, "d"], ["ACTUAL DVOA", "act_dvoa", 104, "d"], ["OVER / UNDER", "over_dvoa", 104, "od"], ["PYTH. WINS", "pyth_w", 90, "w"], ["WINS +/-", "luck", 82, "ow"]]
+
+
+func _roster_panel() -> void:
+	action_box.add_child(_label("ROSTER VS RESULTS, %d" % int(state.season.get("year", 0)), 22))
+	action_box.add_child(_label("Expected: what a team's roster (its offense, defense and coordinators, as they stand now) should earn per play, net of its defense, compared with the league. Actual: what it has earned. Over / under = actual minus expected: positive means the team is doing better than its roster says. The same for DVOA, in points. Pythagorean wins are the record its points scored and allowed deserve; WINS +/- is the record minus that (luck, close games).", 13, MUTED))
+	rx_note = _label("", 12, MUTED)
+	rx_tree = Tree.new()
+	rx_tree.custom_minimum_size = Vector2(0, 460)
+	rx_tree.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	rx_tree.hide_root = true
+	rx_tree.column_titles_visible = true
+	rx_tree.select_mode = Tree.SELECT_ROW
+	rx_tree.add_theme_font_size_override("font_size", UiTheme.fs(14))
+	rx_tree.column_title_clicked.connect(func(col: int, _btn: int) -> void:
+		var key: String = String(RX_COLS[col][1])
+		if rx_sort == key:
+			rx_desc = not rx_desc
+		else:
+			rx_sort = key
+			rx_desc = key != "id"
+		_rx_fill())
+	action_box.add_child(rx_tree)
+	action_box.add_child(rx_note)
+	var s: Standings = CareerSeason.standings(state)
+	var tab: Dictionary = RosterExpect.season_table(state)
+	_rx_rows.clear()
+	for tid in tab:
+		var r: Dictionary = (tab[tid] as Dictionary).duplicate()
+		r["id"] = String(tid)
+		r["rec"] = s.record_text(String(tid)) if s.teams.has(tid) else ""
+		_rx_rows.append(r)
+	_rx_fill()
+
+
+func _rx_fill() -> void:
+	var key: String = rx_sort
+	var desc: bool = rx_desc
+	_rx_rows.sort_custom(func(a, b) -> bool:
+		var va: Variant = a.get(key, 0)
+		var vb: Variant = b.get(key, 0)
+		if typeof(va) == TYPE_STRING or typeof(vb) == TYPE_STRING:
+			return String(va) > String(vb) if desc else String(va) < String(vb)
+		return float(va) > float(vb) if desc else float(va) < float(vb))
+	rx_tree.clear()
+	rx_tree.columns = RX_COLS.size()
+	var sort_col: int = -1
+	for i in RX_COLS.size():
+		if String(RX_COLS[i][1]) == key:
+			sort_col = i
+		rx_tree.set_column_title(i, String(RX_COLS[i][0]) + ((" v" if desc else " ^") if i == sort_col else ""))
+		rx_tree.set_column_custom_minimum_width(i, int(float(RX_COLS[i][2]) * 1.25))
+	var root_item: TreeItem = rx_tree.create_item()
+	var mine: String = _user().team_id
+	var max_games: int = 0
+	for r in _rx_rows:
+		max_games = maxi(max_games, int(r["games"]))
+		var it: TreeItem = rx_tree.create_item(root_item)
+		for i2 in RX_COLS.size():
+			var kind: String = String(RX_COLS[i2][3])
+			var v: Variant = r.get(String(RX_COLS[i2][1]), "")
+			var signed_v: float = 0.0
+			var thr: float = 0.0
+			match kind:
+				"e":
+					it.set_text(i2, "%+.3f" % float(v))
+				"o":
+					it.set_text(i2, "%+.3f" % float(v))
+					signed_v = float(v)
+					thr = 0.07
+				"d":
+					it.set_text(i2, "%+.1f%%" % float(v))
+				"od":
+					it.set_text(i2, "%+.1f" % float(v))
+					signed_v = float(v)
+					thr = 10.0
+				"w":
+					it.set_text(i2, "%.1f" % float(v))
+				"ow":
+					it.set_text(i2, "%+.1f" % float(v))
+					signed_v = float(v)
+					thr = 1.5
+				"n":
+					it.set_text(i2, str(int(v)))
+				_:
+					it.set_text(i2, String(v))
+			if thr > 0.0:
+				if signed_v > thr:
+					it.set_custom_color(i2, UiTheme.col("good"))
+				elif signed_v < -thr:
+					it.set_custom_color(i2, Color(1.0, 0.55, 0.55))
+			if kind != "t":
+				it.set_text_alignment(i2, HORIZONTAL_ALIGNMENT_CENTER if kind == "c" else HORIZONTAL_ALIGNMENT_RIGHT)
+			if i2 == sort_col:
+				it.set_custom_bg_color(i2, UiTheme.col("primary_soft"))
+		if String(r["id"]) == mine:
+			it.set_custom_color(0, UiTheme.col("accent"))
+			it.set_text(0, String(r["id"]) + " (you)")
+	if _rx_rows.is_empty():
+		rx_note.text = "No games have been played yet."
+	else:
+		var nm: Dictionary = state.season.get("norm", {})
+		var league_txt: String = ("  League average EPA per play: pass %+.3f, rush %+.3f." % [float(nm["epa_pass"]), float(nm["epa_rush"])]) if nm.has("epa_pass") else ""
+		rx_note.text = "%d teams.%s Green: clearly better than the roster says; red: clearly worse (about one season's typical spread). Rosters are as they stand now, so trades and injuries since the early weeks show up as over / under.%s" % [_rx_rows.size(), league_txt, ("  Only %d game%s so far: mostly noise." % [max_games, "" if max_games == 1 else "s"]) if max_games < 8 else ""]
 
 
 func _leaders_panel() -> void:
@@ -1030,7 +1264,7 @@ func _on_block(game_week: bool) -> void:
 	else:
 		res = CareerSeason.offseason_block(state, picked_option, picked_cluster)
 	state.log_event("practice", String(res["text"]))
-	CareerSave.save(state, SLOT)
+	CareerSave.save_async(state, SLOT)
 	_refresh()
 
 

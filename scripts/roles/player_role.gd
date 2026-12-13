@@ -19,6 +19,7 @@ var cv_yards: int = 0
 var cv_target: String = ""
 var cv_td: bool = false
 var cv_defended: String = ""
+var light: bool = false               # a shadow role grading an AI player: skips the choice / read bookkeeping (it never reaches the grade)
 var strict_snaps: bool = false        # career: a snap only counts when his slot is in the personnel / package on the field
 
 
@@ -118,6 +119,18 @@ func primary_matchup(ctx: PlayContext) -> Matchup:
 		if _my_slot(m) == slot:
 			return m
 	return null
+
+
+## The rep the result line should show once the snap is over. A zone defender can own the routes of two receivers; the card
+## shows the first before the snap, but when the ball went to the other one, that rep decided the play (and is the one that
+## counts as his target), so the line must be about it.
+func decisive_matchup(ctx: PlayContext, res: PlayResult, shown: Matchup) -> Matchup:
+	if side != "defense" or shown == null or res.target_slot == "" or shown.off_slot == res.target_slot:
+		return shown
+	for x in ctx.matchups:
+		if x.def_slot == slot and x.rolled and x.off_slot == res.target_slot and (x.role == "route" or x.role == "route_rep"):
+			return x
+	return shown
 
 
 func your_player(m: Matchup) -> Player:

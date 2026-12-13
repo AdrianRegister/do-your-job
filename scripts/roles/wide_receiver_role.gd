@@ -81,7 +81,7 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 		return
 	tally["snaps"] += 1
 	var m: Matchup = primary_matchup(ctx)
-	if m != null:
+	if m != null and not light:      # (light: a ledger shadow role skips the choice bookkeeping, which never reaches the grade)
 		var counts: Dictionary = tally["choices"]
 		for g in choice_groups(ctx, m):
 			var gid: String = String(g["id"])

@@ -1579,6 +1579,7 @@ func _snap() -> void:
 	var res: PlayResult = game.execute(ctx)
 	var anim: Dictionary = PlayAnimator.build(ctx, res, role)
 	var events: Array = game.apply_result(ctx, res)
+	m = role.decisive_matchup(ctx, res, m)      # (the rep that decided the play, when the ball went to another of his receivers)
 
 	# Compose the result text now, but only reveal it when the animation ends.
 	var out: String = "\n[color=#7fa6d6][b]%s[/b][/color]\n" % header

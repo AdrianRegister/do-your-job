@@ -238,7 +238,63 @@ static func build(ctx: PlayContext, res: PlayResult, role: PlayerRole = null) ->
 	_sort_callouts(a)
 	if not ctx.motion.is_empty():
 		_apply_motion_preroll(a, ctx)
+	_limit_speeds(a, ctx)
 	return a
+
+
+## No defender moves faster than a player can run: a path with a jump in it (the last keyframes snapping a man to his tackle spot, a
+## re-routed chase) is re-timed so he starts the move earlier (a backward pass from where he ends up) and never outruns his speed
+## (a forward pass from where he starts). Tracks that are already fine are left alone.
+static var dbg_limit: bool = true      # (the motion audit switches these off to compare)
+static var dbg_smooth: bool = true
+
+
+static func _limit_speeds(a: Dictionary, ctx: PlayContext) -> void:
+	if not dbg_limit:
+		return
+	var dur: float = maxf(float(a["duration"]), 0.5)
+	var n: int = 150
+	var dt: float = dur / float(n)
+	for key in (a["tracks"] as Dictionary).keys():
+		var ks: String = String(key)
+		if not ks.begins_with("d:"):
+			continue
+		var pl: Player = ctx.def_team.player_at(ks.substr(2))
+		if pl == null:
+			continue
+		var vmax: float = speed_of(pl) * 1.1
+		var step: float = vmax * dt
+		var tr: Array = a["tracks"][key]
+		var pts: Array = []
+		var bad: bool = false
+		for i in range(n + 1):
+			pts.append(sample(tr, float(i) / float(n)))
+			if i > 0 and (pts[i] as Vector2).distance_to(pts[i - 1]) > step * 1.15:
+				bad = true
+		if bad:
+			for i in range(n - 1, -1, -1):      # backward: be within reach of where he ends up
+				var nxt: Vector2 = pts[i + 1]
+				pts[i] = nxt + ((pts[i] as Vector2) - nxt).limit_length(step)
+			pts[0] = tr[0][1] if not tr.is_empty() else pts[0]
+			for i in range(1, n + 1):           # forward: never faster than he can run from where he starts
+				var prv: Vector2 = pts[i - 1]
+				pts[i] = prv + ((pts[i] as Vector2) - prv).limit_length(step)
+		# the small back-and-forth wobble of chase legs and separation pushes (the dot shimmying on the spot) is smoothed out
+		for _pass in (2 if dbg_smooth else 0):
+			var sm: Array = pts.duplicate()
+			for i in range(1, n):
+				var half: int = mini(3, mini(i, n - i))      # (a symmetric window that shrinks at the ends: a lopsided one speeds the first and last steps up)
+				var lo: int = i - half
+				var hi: int = i + half
+				var acc: Vector2 = Vector2.ZERO
+				for j in range(lo, hi + 1):
+					acc += pts[j] as Vector2
+				sm[i] = acc / float(hi - lo + 1)
+			pts = sm
+		var nt: Array = []
+		for i in range(n + 1):
+			nt.append([float(i) / float(n), pts[i]])
+		a["tracks"][key] = nt
 
 
 ## A point pulled back inside a zone: a zone defender works his own area (up to `k` landmark units from its middle) and leaves the
@@ -1754,10 +1810,11 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 		var vh: float = speed_of(ctx.def_team.player_at(String(hm.def_slot)))
 		var prev_ph: Vector2 = sample(_tr(a, dkh), 0.0)
 		var prev_th: float = 0.0
-		# He won his deep-help rep, yet the receiver he was over the top of still takes it the distance: he cannot stay
-		# ahead of him like a lead blocker. Either he slips (gray, down) or takes a bad angle and ends up trailing.
-		var burned: bool = res.outcome == "complete" and res.explosive and not hm.won and String(hm.off_slot) == res.target_slot
-		var slips: bool = burned and ((res.yards + String(hm.def_slot).length()) % 3 != 2)
+		# He lost his deep-help rep and the receiver he was over the top of takes it the distance: he cannot stay ahead of him.
+		# On a bad loss he may slip (gray, down); otherwise he takes a bad angle and ends up trailing. A safety who won never does.
+		# (a matchup's `won` means the OFFENSE won: the safety lost his rep when it is true)
+		var burned: bool = res.outcome == "complete" and res.explosive and hm.won and String(hm.off_slot) == res.target_slot
+		var slips: bool = burned and hm.grade == "DOMINANT WIN" and ((res.yards + String(hm.def_slot).length()) % 3 != 2)      # only a bad loss makes him fall
 		var trail: bool = hm.won or (burned and not slips)
 		for tth in [0.2, 0.4, 0.6, 0.8, 1.0]:
 			var rp: Vector2 = sample(_tr(a, okh), tth)

@@ -43,11 +43,40 @@ static func _ensure_dir() -> void:
 
 ## Returns {ok, error, path, bytes}.
 static func save(state: CareerState, slot: String) -> Dictionary:
+	flush()
+	return _write(state.to_dict(), state.summary(), slot)
+
+
+## Saves without making the player wait: the state is copied now (about a tenth of a second) and the slow part (rounding,
+## checksum, text, file) runs on a background thread. Every other save and load waits for it first (flush), so they never overlap.
+static var _bg: Thread = null
+static var _bg_result: Dictionary = {"ok": true, "error": ""}
+
+
+static func save_async(state: CareerState, slot: String) -> void:
+	flush()
+	var snap: Dictionary = state.to_dict().duplicate(true)      # (isolated from the game, which goes on changing)
+	var meta: Dictionary = state.summary()
+	_bg = Thread.new()
+	_bg.start(func() -> Dictionary: return _write(snap, meta, slot))
+
+
+## Waits for a background save to finish; returns its result.
+static func flush() -> Dictionary:
+	if _bg != null:
+		_bg_result = _bg.wait_to_finish()
+		_bg = null
+		if not bool(_bg_result.get("ok", true)):
+			push_error("background save failed: %s" % String(_bg_result.get("error", "")))
+	return _bg_result
+
+
+static func _write(raw_state: Dictionary, meta: Dictionary, slot: String) -> Dictionary:
 	_ensure_dir()
-	var state_dict: Dictionary = CareerJson.tidy(state.to_dict())
+	var state_dict: Dictionary = CareerJson.tidy(raw_state)
 	var payload: Dictionary = {
 		"format": FORMAT, "version": CareerState.SAVE_VERSION, "saved_at": int(Time.get_unix_time_from_system()),
-		"meta": state.summary(), "checksum": CareerJson.canon(state_dict).sha256_text(), "state": state_dict,
+		"meta": meta, "checksum": CareerJson.canon(state_dict).sha256_text(), "state": state_dict,
 	}
 	var text: String = JSON.stringify(payload, "", true, true)
 	var main: String = path_for(slot)
@@ -72,6 +101,7 @@ static func save(state: CareerState, slot: String) -> Dictionary:
 
 ## Returns {ok, state, error, source ("main" | "temp" | "backup"), recovered (bool), migrated_from (int)}.
 static func load_slot(slot: String) -> Dictionary:
+	flush()
 	var tried: Array = []
 	for pair in [["main", "json"], ["temp", "tmp"], ["backup", "bak"]]:
 		var path: String = path_for(slot, String(pair[1]))
@@ -138,6 +168,7 @@ static func _read(path: String) -> Dictionary:
 
 ## [{slot, label, when, player, position, team, season, saved_at, version, league}] newest first.
 static func list_slots() -> Array:
+	flush()
 	var out: Array = []
 	var dir := DirAccess.open(DIR)
 	if dir == null:
@@ -163,6 +194,7 @@ static func list_slots() -> Array:
 
 
 static func delete_slot(slot: String) -> void:
+	flush()
 	for ext in ["json", "tmp", "bak"]:
 		var p: String = path_for(slot, ext)
 		if FileAccess.file_exists(p):

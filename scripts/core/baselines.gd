@@ -10,8 +10,9 @@ var data: Dictionary = {}
 
 static func shared() -> Baselines:
 	if _shared == null:
-		_shared = Baselines.new()
-		_shared.data = DataLoader.load_json("res://data/baselines.json")
+		var b := Baselines.new()
+		b.data = DataLoader.load_json("res://data/baselines.json")
+		_shared = b      # (published only when complete: games run on several threads)
 	return _shared
 
 

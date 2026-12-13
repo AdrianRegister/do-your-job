@@ -25,6 +25,7 @@ var defended_by: String = ""     # defensive slot credited with the pass defense
 var forced_by: String = ""       # defender credited with the forced fumble
 var recovered_by: String = ""    # defender who recovered a fumble the defense took
 var blame_slot: String = ""      # blocker blamed for a sack
+var epa: float = 0.0               # scrimmage plays: expected points added (see EpModel)
 var explosive: bool = false      # run of 10+ / pass of 20+ that came from a breakaway or big route win
 var explosive_kind: String = ""  # "breakaway" | "deep" | "yac"
 var air_yards: int = 0           # completions: where the ball was caught (yards past the line)

@@ -7,6 +7,57 @@ extends RefCounted
 const MAX_PLAYS: int = 900
 
 
+## Plays several independent games at once on at most `max_threads` worker threads (never more than the machine can spare) and
+## returns their results in the order of the jobs, so the outcome is the same as playing them one after another. A job is
+## {book, home, away, pb, seed, playoff?}. The games must not share a team (each team plays once a week): they only read the
+## shared data, which is loaded before the threads start.
+static func play_many(jobs: Array, max_threads: int = 4) -> Array:
+	var n: int = jobs.size()
+	var out: Array = []
+	out.resize(n)
+	var workers: int = mini(mini(max_threads, maxi(1, OS.get_processor_count() - 1)), n)
+	if workers <= 1:
+		for i in n:
+			out[i] = _play_job(jobs[i])
+		return out
+	warm_up()
+	var state: Dictionary = {"next": 0}
+	var lock := Mutex.new()
+	var work: Callable = func() -> void:
+		while true:
+			lock.lock()
+			var i: int = int(state["next"])
+			state["next"] = i + 1
+			lock.unlock()
+			if i >= n:
+				return
+			out[i] = _play_job(jobs[i])      # (each worker writes only its own slot)
+	var threads: Array = []
+	for w in workers:
+		var t := Thread.new()
+		t.start(work)
+		threads.append(t)
+	for t in threads:
+		(t as Thread).wait_to_finish()
+	return out
+
+
+static func _play_job(j: Dictionary) -> Dictionary:
+	return play(j["book"], j["home"], j["away"], j["pb"], int(j["seed"]), bool(j.get("playoff", false)))
+
+
+## Loads every lazily built table a game reads, so the worker threads only ever read them.
+static func warm_up() -> void:
+	ChoiceBook.shared()
+	Baselines.shared()
+	Stadiums.cfg()
+	Weather.cfg()
+	InjuryModel.data()
+	SpecialTeams.average_fg(40)
+	EpModel.model()
+	DvoaModel.model()
+
+
 ## Returns {home, away, home_score, away_score, ot, plays, winner ("" = tie), lines (uid -> counters), team_stats}.
 static func play(book: Dictionary, home: TeamRoster, away: TeamRoster, pb: Playbook, game_seed: int, playoff: bool = false,
 		quarter_seconds: int = 810, track: bool = true, injuries: bool = true, site: String = "") -> Dictionary:

@@ -822,6 +822,11 @@ func apply_result(ctx: PlayContext, res: PlayResult) -> Array:
 	var pre_off: Team = offense
 	var pre_diff: int = score_diff()
 	var pre_clock: int = clock
+	var pre_down: int = down
+	var pre_to_go: int = to_go
+	var pre_ball: int = ball_on
+	var pre_sc_off: int = int(score[offense.id])
+	var pre_sc_def: int = int(score[defense().id])
 	plays_run += 1
 	if observer.is_valid():
 		observer.call(ctx, res)   # career mode: the league ledger watches every play (empty in Quick Game)
@@ -927,9 +932,29 @@ func apply_result(ctx: PlayContext, res: PlayResult) -> Array:
 			ev.append_array(_injure(inj))
 	res.seconds = _clock_seconds(pre_off, pre_diff, pre_clock, ctx, res, ev)
 	clock -= res.seconds
+	if ctx.kind == "scrimmage" or ctx.kind == "punt" or ctx.kind == "field_goal":
+		res.epa = _play_epa(pre_off, pre_down, pre_to_go, pre_ball, pre_sc_off, pre_sc_def)
+		tracker.record_epa(pre_off.id, ctx, res, pre_down)
 	if clock <= 0 and not game_over and kick_queue.is_empty():
 		_end_quarter(ev)       # (a human kicker's extra point and kickoff come first)
 	return ev
+
+
+## Expected points added by the play that was just applied (scrimmage plays, punts and field goals) (the state is already updated; the clock has been run).
+## A touchdown is worth 7 and a safety 2 (not the kickoff that follows); a possession change flips the sign of the value after;
+## a play that ends the half or the game leaves nothing more to be scored.
+func _play_epa(pre_off: Team, pre_down: int, pre_to_go: int, pre_ball: int, pre_sc_off: int, pre_sc_def: int) -> float:
+	var ep0: float = EpModel.ep(pre_down, pre_to_go, pre_ball)
+	var d_off: int = int(score[pre_off.id]) - pre_sc_off
+	var d_def: int = int(score[other(pre_off).id]) - pre_sc_def
+	if d_def > 0:
+		return -(EpModel.SAFETY_VALUE if d_def == 2 else EpModel.TD_VALUE) - ep0
+	if d_off > 0:
+		return (EpModel.TD_VALUE if d_off >= 6 else float(d_off)) - ep0      # (a field goal is 3)
+	if clock <= 0 and (quarter == 2 or quarter >= 4):
+		return -ep0
+	var ep1: float = EpModel.ep(down, to_go, ball_on)
+	return (ep1 if offense == pre_off else -ep1) - ep0
 
 
 ## Hurry-up, timeouts and clock-killing: the seconds a snap really takes near the end of a half.

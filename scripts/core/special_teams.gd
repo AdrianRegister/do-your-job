@@ -70,11 +70,13 @@ static var _avg_ls: Player
 
 ## What an average kicker (and snapper) makes of a field goal from `dist`: the baseline a human kicker's grade is measured against.
 static func average_fg(dist: int) -> float:
-	if _avg_k == null:
-		_avg_k = Player.new()
-		_avg_k.stats = {"kick_power": AVERAGE, "kick_accuracy": AVERAGE, "kickoff": AVERAGE}
-		_avg_ls = Player.new()
-		_avg_ls.stats = {"snap_accuracy": AVERAGE, "snap_speed": AVERAGE, "blocking": 70.0}
+	if _avg_k == null or _avg_ls == null:
+		var k := Player.new()
+		k.stats = {"kick_power": AVERAGE, "kick_accuracy": AVERAGE, "kickoff": AVERAGE}
+		var ls := Player.new()
+		ls.stats = {"snap_accuracy": AVERAGE, "snap_speed": AVERAGE, "blocking": 70.0}
+		_avg_ls = ls
+		_avg_k = k      # (both are complete before either is visible: games run on several threads)
 	return fg_chance(_avg_k, _avg_ls, float(dist))
 
 

@@ -12,6 +12,8 @@ func _init(ids: Array) -> void:
 			"plays": 0, "rush_att": 0, "rush_yds": 0, "pass_att": 0, "pass_comp": 0,
 			"pass_yds": 0, "sacks_taken": 0, "sack_yds": 0, "ints": 0, "fumbles_lost": 0,
 			"penalties": 0, "pen_yds": 0, "first_downs": 0, "explosive": 0,
+			"n_pass": 0, "epa_pass": 0.0, "succ_pass": 0, "n_rush": 0, "epa_rush": 0.0, "succ_rush": 0, "epa_pen": 0.0, "n_st": 0, "epa_st": 0.0,
+			"sp_pass": 0.0, "e_pass": 0.0, "sp_rush": 0.0, "e_rush": 0.0,
 		}
 
 
@@ -175,6 +177,27 @@ func bump(team_id: String, key: String, n: int = 1) -> void:
 	teams[team_id][key] = int(teams[team_id][key]) + n
 
 
+## Expected points added by a snap, kept by kind (sacks count as passes; penalties are kept apart). A play is a success when
+## it added points.
+func record_epa(off_id: String, ctx: PlayContext, res: PlayResult, _down: int) -> void:
+	var t: Dictionary = teams[off_id]
+	if ctx.kind != "scrimmage":      # punts and field goals: kept apart (they are not passes or rushes), so that all plays together average out
+		t["n_st"] = int(t["n_st"]) + 1
+		t["epa_st"] = float(t["epa_st"]) + res.epa
+		return
+	if res.outcome == "penalty":
+		t["epa_pen"] = float(t["epa_pen"]) + res.epa
+		return
+	var k: String = "rush" if String(ctx.off_call["type"]) == "run" else "pass"
+	t["n_" + k] = int(t["n_" + k]) + 1
+	t["epa_" + k] = float(t["epa_" + k]) + res.epa
+	if res.epa > 0.0:
+		t["succ_" + k] = int(t["succ_" + k]) + 1
+	# the DVOA-style value of the play and what an average team earns from the same down and distance (see DvoaModel)
+	t["sp_" + k] = float(t["sp_" + k]) + DvoaModel.play_value(ctx.down, ctx.to_go, res.outcome, res.yards, res.touchdown)
+	t["e_" + k] = float(t["e_" + k]) + DvoaModel.expected(k, ctx.down, ctx.to_go)
+
+
 func record(off_id: String, ctx: PlayContext, res: PlayResult) -> void:
 	if ctx.kind != "scrimmage":
 		return
@@ -230,7 +253,15 @@ func team_rows(a: Team, b: Team, score: Dictionary) -> Array:
 	rows.append(["Fumbles lost", str(sa["fumbles_lost"]), str(sb["fumbles_lost"])])
 	rows.append(["Penalties", "%d-%d" % [sa["penalties"], sa["pen_yds"]],
 			"%d-%d" % [sb["penalties"], sb["pen_yds"]]])
+	rows.append(["EPA per play (pass / rush / all)", _epa_text(sa), _epa_text(sb)])
 	return rows
+
+
+func _epa_text(s: Dictionary) -> String:
+	var np: int = int(s["n_pass"])
+	var nr: int = int(s["n_rush"])
+	return "%+.2f / %+.2f / %+.2f" % [float(s["epa_pass"]) / float(maxi(np, 1)), float(s["epa_rush"]) / float(maxi(nr, 1)),
+			(float(s["epa_pass"]) + float(s["epa_rush"])) / float(maxi(np + nr, 1))]
 
 
 func _total(s: Dictionary) -> int:
