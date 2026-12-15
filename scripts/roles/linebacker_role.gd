@@ -184,12 +184,6 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 	tally["energy_min"] = minf(float(tally["energy_min"]), me.energy)
 	var is_run: bool = String(ctx.off_call["type"]) == "run"
 	# every rep of his on this snap
-	var was_tied_up: bool = false   # a defender the offense had blocked cannot be blamed for a missed tackle
-	for tx in ctx.matchups:
-		if tx.def_slot == slot and (tx.role == "block" or (tx.role == "wr_block" and tx.won)):
-			was_tied_up = true
-	var carries: Array = ctx.matchups.filter(func(x): return x.role == "carry")
-	var support_m: Matchup = carries[1] if carries.size() > 1 else null
 	var carry_seen: int = 0
 	for rm in ctx.matchups:
 		if rm.def_slot != slot or not rm.rolled:
@@ -202,13 +196,6 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			tally["fit_wins"] += 1 if won else 0
 			if won and res.yards <= 3 and res.outcome == "run":
 				tally["stops"] += 1
-		elif rm.role == "carry":
-			# a missed tackle: a clean whiff, or losing the support contest after the runner got past the first man
-			if (rm.grade == "DOMINANT WIN" or (rm == support_m and not won)) and not was_tied_up and _led_to_gain(res, false):
-				tally["missed"] += 1
-		elif rm.role == "yac":
-			if rm.grade == "DOMINANT WIN" and _led_to_gain(res, true):
-				tally["missed"] += 1
 		elif _is_cover(rm):
 			tally["cov_snaps"] += 1
 			tally["cov_wins"] += 1 if won else 0
@@ -242,6 +229,8 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 		if not _hit_by_route_owner(res):
 			tally["pbu"] += 1
 	apply_defense_credit(ctx, res)   # tackles, assists, sacks, forced fumbles, recoveries (NFL-style)
+	if res.broken.has(slot):
+		tally["missed"] += res.broken.count(slot)      # the carrier / receiver broke his tackle (tackling against elusiveness)
 	if res.lines.has("FUMBLE!") and res.forced_by == slot and ctx.run_fx.has("lb_tackle") and float(ctx.run_fx["lb_tackle"].get("fumble", 0.0)) > 0.0:
 		tally["forced_fumbles"] += 1
 	if res.outcome == "sack":
@@ -278,14 +267,15 @@ func run_grade() -> float:
 	var g: float = 65.0
 	var fr: int = int(tally["fit_reps"])
 	if fr > 0:
-		g += (float(tally["fit_wins"]) / float(fr) - _base("run_stop_win_rate_" + slot, "average", _base("run_stop_win_rate", "average", 0.39))) * 100.0
+		# a gentler slope with a cap: winning half your fits is good, not elite (the old slope of 100 put 53% at +23 and >80% at the ceiling)
+		g += clampf((float(tally["fit_wins"]) / float(fr) - _base("run_stop_win_rate_" + slot, "average", _base("run_stop_win_rate", "average", 0.39))) * 60.0, -25.0, 28.0)
 	var att: int = int(tally["tackles"]) + int(tally["missed"])
 	if att > 0:
 		var avg: float = _base("missed_tackle_rate_" + slot, "average", _base("missed_tackle_rate", "average", 0.2))
 		var elite: float = _base("missed_tackle_rate_" + slot, "elite", _base("missed_tackle_rate", "elite", 0.08))
 		# capped, and scaled by the number of attempts: with a handful of attempts "no misses" is the usual outcome, not elite play
 		g += clampf((avg - float(tally["missed"]) / float(att)) * (25.0 / (avg - elite)), -30.0, 30.0) * float(att) / (float(att) + 10.0)
-	g += minf(float(tally["tfl"]) * 1.5, 8.0)
+	g += minf(float(tally["tfl"]) * 1.5, 8.0) + minf(float(tally["stops"]) * 0.5, 5.0)      # plays he actually stopped count
 	g = 65.0 + (g - 65.0) * float(reps) / (float(reps) + SAMPLE)
 	return clampf(g, 20.0, 99.0)
 

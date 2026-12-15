@@ -19,7 +19,7 @@ func _init(t: Team, s: String) -> void:
 	tally = {
 		"snaps": 0, "bench_snaps": 0,
 		"rush_reps": 0, "rush_wins": 0, "sacks": 0.0, "dominant": 0,
-		"run_reps": 0, "run_wins": 0, "tfl": 0.0, "stuffs": 0, "tackles": 0, "solo": 0, "assists": 0, "ff": 0, "fr": 0,
+		"run_reps": 0, "run_wins": 0, "tfl": 0.0, "stuffs": 0, "tackles": 0, "solo": 0, "assists": 0, "missed": 0, "ff": 0, "fr": 0,
 		"free_reps": 0, "free_wins": 0, "offside": 0,
 		"team_sacks": 0, "team_run_att": 0, "team_run_yds": 0, "team_pass_att": 0, "team_pass_yds": 0,
 		"energy_sum": 0.0, "energy_min": 100.0,
@@ -156,6 +156,8 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			tally["free_reps"] += 1
 			tally["free_wins"] += 1 if won else 0
 	apply_defense_credit(ctx, res)   # tackles, assists, sacks (halves too), forced fumbles, recoveries
+	if res.broken.has(slot):
+		tally["missed"] += res.broken.count(slot)      # the back broke his tackle at the line (tackling against elusiveness)
 	if res.penalty_def == slot:
 		tally["offside"] += 1
 	if res.outcome == "sack":
@@ -195,7 +197,15 @@ func run_grade() -> float:
 	if n == 0:
 		return -1.0
 	var win: float = float(tally["run_wins"]) / float(n)
-	var g: float = 65.0 + (win - _base("run_stop_win_rate", "average", 0.39)) * 150.0 + minf(float(tally["tfl"]) * 1.5, 8.0)
+	# slope 90 with a cap (it was 150: a 60% win rate was +24 and 80% far past the ceiling); stuffs count on top of the tackles for loss
+	var g: float = 65.0 + clampf((win - _base("run_stop_win_rate", "average", 0.39)) * 90.0, -28.0, 28.0) \
+			+ minf(float(tally["tfl"]) * 1.5, 8.0) + minf(float(tally["stuffs"]) * 0.5, 5.0)
+	# finishing the play: tackling counts in run defense (a miss at the line lets the back through), scaled by the number of attempts
+	var att: int = int(tally["tackles"]) + int(tally["missed"])
+	if att > 0:
+		var avg: float = _base("missed_tackle_rate", "average", 0.21)
+		var elite: float = _base("missed_tackle_rate", "elite", 0.1)
+		g += clampf((avg - float(tally["missed"]) / float(att)) * (25.0 / (avg - elite)), -20.0, 20.0) * float(att) / (float(att) + 10.0)
 	g = 65.0 + (g - 65.0) * float(n) / (float(n) + SAMPLE)
 	return clampf(g, 20.0, 99.0)
 
@@ -209,9 +219,10 @@ func grade() -> float:
 	var rn: int = int(tally["run_reps"])
 	if pn + rn == 0:
 		return -1.0
-	var wp: float = 1.2 * float(pn)
-	var wr: float = float(rn)
-	var g: float = (maxf(rush_grade(), 0.0) * wp + maxf(run_grade(), 0.0) * wr) / (wp + wr)
+	# the run game counts as much as the pass game (each grade already shrinks toward average with few reps)
+	var pg: float = rush_grade()
+	var rg: float = run_grade()
+	var g: float = (pg + rg) * 0.5 if (pg >= 0.0 and rg >= 0.0) else maxf(pg, rg)
 	g -= float(tally["offside"]) * OFFSIDE_PENALTY
 	return clampf(g, 20.0, 99.0)
 
@@ -243,6 +254,7 @@ func recap_rows() -> Array:
 	rows.append(["Dominant rushes (you beat him cleanly)", str(tally["dominant"])])
 	rows.append(["Run-stop wins", _pct(int(tally["run_wins"]), int(tally["run_reps"]))])
 	rows.append(["Tackles", "%d  (%d solo, %d assists)" % [int(tally["tackles"]), int(tally["solo"]), int(tally["assists"])]])
+	rows.append(["Missed tackles", str(tally["missed"])])
 	rows.append(["Tackles for loss", "%.1f" % float(tally["tfl"])])
 	rows.append(["Forced fumbles / recoveries", "%d / %d" % [int(tally["ff"]), int(tally["fr"])]])
 	rows.append(["Run stuffs (0 or fewer yards)", str(tally["stuffs"])])

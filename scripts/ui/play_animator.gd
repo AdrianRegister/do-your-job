@@ -137,13 +137,7 @@ static func build(ctx: PlayContext, res: PlayResult, role: PlayerRole = null) ->
 	var a: Dictionary = {"tracks": {}, "ball": [], "duration": 2.0, "callouts": [], "down": {}, "flag": [], "focus": ""}
 	a["mine"] = role.primary_matchup(ctx) if role != null else null
 	if ctx.kind == "punt":
-		a["duration"] = 2.6
-		var kick_x: float = float(res.yards)
-		a["ball"] = [[0.0, Vector2(0.0, 0.0)], [0.12, Vector2(-13.0, 0.0)], [0.3, Vector2(-13.0, 0.0)],
-				[0.9, Vector2(kick_x, 0.0)]]
-		_say(a, 0.15, "Snap to the punter", C_NEUTRAL)
-		_say(a, 0.85, ("FAKE: %s" % ("first down!" if res.outcome.ends_with("good") else "stopped short")) if res.outcome.begins_with("fake") else "Punt: %d yards" % res.yards, C_NEUTRAL)
-		return a
+		return KickAnimator.punt(ctx, res)
 	if ctx.kind == "kneel" or ctx.kind == "spike":
 		a["duration"] = 2.0
 		a["focus"] = "o:QB"
@@ -198,29 +192,10 @@ static func build(ctx: PlayContext, res: PlayResult, role: PlayerRole = null) ->
 		_say(a, 0.8, "CAUGHT! Touchdown!" if res.touchdown else ("Intercepted!" if res.outcome == "interception" else "Knocked down"),
 				C_GOOD if res.touchdown else C_BAD)
 		return a
-	if ctx.kind == "field_goal":
-		a["duration"] = 2.6
-		var goal_x: float = float(100 - ctx.ball_on) + 10.0
-		var good: bool = res.outcome == "field_goal_good"
-		a["ball"] = [[0.0, Vector2(-6.0, 0.0)], [0.3, Vector2(-6.0, 0.0)], [0.9, Vector2(goal_x, 0.0 if good else 3.5)]]
-		_say(a, 0.15, "Snap and hold", C_NEUTRAL)
-		_say(a, 0.85, ("FAKE: %s" % ("first down!" if res.outcome.ends_with("good") else "stopped short")) if res.outcome.begins_with("fake") else ("The kick is GOOD!" if good else "The kick is NO GOOD"), C_GOOD if good else C_BAD)
-		return a
-	if ctx.kind == "xp":
-		a["duration"] = 2.2
-		var xgood: bool = res.outcome == "xp_good"
-		a["ball"] = [[0.0, Vector2(-6.0, 0.0)], [0.3, Vector2(-6.0, 0.0)], [0.9, Vector2(float(100 - ctx.ball_on) + 10.0, 0.0 if xgood else 3.5)]]
-		_say(a, 0.15, "Snap and hold", C_NEUTRAL)
-		_say(a, 0.85, "The extra point is good" if xgood else "The extra point is NO GOOD", C_GOOD if xgood else C_BAD)
-		return a
+	if ctx.kind == "field_goal" or ctx.kind == "xp":
+		return KickAnimator.field_goal(ctx, res)
 	if ctx.kind == "kickoff":
-		a["duration"] = 2.4
-		var flight: float = float(res.special.get("flight", 60))
-		a["ball"] = [[0.0, Vector2(0.0, 0.0)], [0.3, Vector2(0.0, 0.0)], [0.95, Vector2(flight, 0.0)]]
-		_say(a, 0.15, "The kickoff", C_NEUTRAL)
-		_say(a, 0.9, {"touchback": "Touchback", "out": "Out of bounds", "short": "Short of the landing zone", "td": "Returned for a touchdown",
-				"onside_won": "Onside kick: recovered!", "onside_lost": "Onside kick: lost"}.get(String(res.special.get("kind", "")), "Returned"), C_NEUTRAL)
-		return a
+		return KickAnimator.kickoff(res.special)
 	_init_tracks(a)
 	if res.outcome == "penalty":
 		_penalty(a, ctx, res)
@@ -1012,6 +987,30 @@ static func _chase(a: Dictionary, key: String, carrier_key: String, start: Vecto
 		t_prev = t
 
 
+## A defender chasing a carrier who is going to score: he closes on him at his own speed (leading him), and the moment he is in reach he is
+## beaten: he stumbles for a beat, then trails the carrier at full speed. One who starts behind the carrier simply runs him down in vain.
+static func _td_chase(a: Dictionary, key: String, carrier_key: String, start: Vector2, v: float, t_start: float, dur: float, side: float) -> void:
+	var pos: Vector2 = start
+	var t_prev: float = t_start
+	var engaged: float = -1.0
+	_k(a, key, t_start, pos)
+	for n in range(1, 15):
+		var t: float = t_start + (1.0 - t_start) * float(n) / 14.0
+		var ctrack: Array = _tr(a, carrier_key)
+		var cp: Vector2 = _track_at(ctrack, t)
+		var speed: float = v
+		var target: Vector2 = _track_at(ctrack, minf(t + 0.08, 1.0))
+		if engaged >= 0.0:
+			target = cp + Vector2(-1.5, side * 0.9)
+			if (t - engaged) * dur < 0.35:
+				speed = v * 0.35      # lunges and misses, off balance for a beat
+		elif pos.distance_to(cp) < 1.1:
+			engaged = t
+		pos += (target - pos).limit_length(speed * (t - t_prev) * dur)
+		_k(a, key, t, pos)
+		t_prev = t
+
+
 static var late_pursuit: bool = true      # (a test switch: off = the old behaviour, every free chaser is at the ball when it ends)
 
 
@@ -1433,6 +1432,7 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 
 	# --- pass rush vs protection (and scripted screen blocks)
 	var rushing: Dictionary = {}
+	var screen_shed: bool = false      # the tackler beat his screen block: his run to the carrier is already planned
 	var any_beaten: bool = false
 	for m in ctx.matchups:
 		if m.role == "route" or m.role == "carry" or m.role == "yac" or m.role == "route_rep" or m.role == "wr_block" or m.role == "pursuit" or m.role == "help":
@@ -1463,7 +1463,16 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 			_k(a, okey_s, tm, meet)
 			_k(a, okey_s, 1.0, meet + Vector2(1.5 if m.won else -0.5, 0.0))
 			_k(a, dkey, tm, meet + Vector2(0.9, 0.0))
-			_k(a, dkey, 1.0, meet + Vector2(2.2 if m.won else 0.3, 0.0))
+			if not m.won and dkey == tackler_key and res.outcome == "complete":
+				# he beat the block: he sheds it and runs the ball carrier down (at his own speed), not stays hooked up with the blocker
+				var shed_from: Vector2 = meet + Vector2(0.9, 0.0)
+				var reach: Vector2 = shed_from + (tackle_goal - shed_from).limit_length(0.9 * maxf(v_def, 5.0) * (1.0 - tm - 0.04) * dur)
+				var t_run: float = clampf(tm + 0.04 + shed_from.distance_to(reach) / (0.9 * maxf(v_def, 5.0)) / dur, tm + 0.08, 1.0)
+				_k(a, dkey, t_run, reach)
+				_k(a, dkey, 1.0, reach)
+				screen_shed = true
+			else:
+				_k(a, dkey, 1.0, meet + Vector2(2.2 if m.won else 0.3, 0.0))
 			_block_callout(a, m, minf(tm + 0.03, 0.95), role, true)
 			continue
 		var is_qb_escape: bool = m.off_slot == "QB"
@@ -1639,7 +1648,7 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 
 	# --- coverage and zone drops (the target's defender is assigned first so the
 	# play always has the right man near the catch / tackle)
-	if tackler_key != "" and tackler_key != "d:" + ctx.cover_def(res.target_slot):
+	if tackler_key != "" and not screen_shed and tackler_key != "d:" + ctx.cover_def(res.target_slot):
 		# the defender best placed to run him down breaks toward the spot
 		var tk_start: Vector2 = sample(_tr(a, tackler_key), 0.0)
 		_k(a, tackler_key, 0.3 / dur, tk_start)
@@ -1681,6 +1690,8 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 				dk = _free_helper(a, sample(_tr(a, "o:" + s), 0.8))
 				if dk == "":
 					continue
+			if screen_shed and dk == tackler_key:
+				continue      # he already beat his screen block and is running the carrier down
 			var offs: Vector2 = Vector2(-1.2, 0.8)
 			if rm2 != null and rm2.rolled:
 				offs = Vector2(-1.9, 0.9) if rm2.won else Vector2(0.4, 0.5)
@@ -1861,6 +1872,21 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 		else:
 			# Not blocked and not blitzing from the line: this lineman drops into a hook zone.
 			_k(a, dk2, 0.6, Vector2(d1.x + 2.5, d1.y * 0.8))
+
+	# a completion that goes the distance: nobody stands and watches. Every defensive back and backer not tied up in a block breaks on
+	# the carrier at his own real speed once he has the ball (the man he beat trails him, the rest run to cut him off).
+	if res.outcome == "complete" and res.touchdown and res.target_slot != "" and (a["tracks"] as Dictionary).has("o:" + res.target_slot):
+		var td_key: String = "o:" + res.target_slot
+		for s in DEF_ALIGN:
+			if rushing.has(s) or not (s.begins_with("S_") or s.begins_with("CB") or s.begins_with("LB")):
+				continue
+			var dk_td: String = "d:" + String(s)
+			if not (a["tracks"] as Dictionary).has(dk_td):
+				continue
+			var td_from: Vector2 = sample(_tr(a, dk_td), t_catch)
+			_truncate(a, dk_td, t_catch)
+			var side_td: float = 1.0 if (DEF_ALIGN[s] as Vector2).y >= sample(_tr(a, td_key), t_catch).y else -1.0
+			_td_chase(a, dk_td, td_key, td_from, speed_of(ctx.def_team.player_at(String(s))), t_catch, dur, side_td)
 
 	# --- ball and result captions
 	var ball: Array = [[0.0, Vector2(0.3, 0.0)], [0.08, sample(qb_hold, 0.08)]]

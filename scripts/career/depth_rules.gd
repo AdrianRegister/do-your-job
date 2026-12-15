@@ -53,8 +53,8 @@ const WEIGHTS: Dictionary = {
 	"OL_T": {"pass_block": 0.35, "run_block": 0.2, "zone_block": 0.1, "gap_block": 0.1, "strength": 0.1, "awareness": 0.1, "speed": 0.05},
 	"OL_G": {"run_block": 0.25, "pass_block": 0.2, "zone_block": 0.15, "gap_block": 0.15, "strength": 0.15, "awareness": 0.1},
 	"OL_C": {"run_block": 0.2, "pass_block": 0.2, "zone_block": 0.15, "gap_block": 0.15, "strength": 0.1, "awareness": 0.2},
-	"DE": {"pass_rush": 0.4, "run_defense": 0.2, "block_shed": 0.15, "speed": 0.1, "strength": 0.1, "tackling": 0.05},
-	"DT": {"run_defense": 0.3, "block_shed": 0.25, "strength": 0.2, "pass_rush": 0.2, "tackling": 0.05},
+	"DE": {"pass_rush": 0.35, "speed": 0.1, "run_defense": 0.2, "block_shed": 0.15, "tackling": 0.1, "strength": 0.1},   # the pass and run sides count equally (0.45 each)
+	"DT": {"pass_rush": 0.35, "speed": 0.05, "run_defense": 0.2, "block_shed": 0.15, "tackling": 0.05, "strength": 0.2},   # (0.40 each, the rest is strength)
 	"LB": {"run_defense": 0.2, "tackling": 0.2, "block_shed": 0.1, "zone_coverage": 0.15, "man_coverage": 0.1, "pass_rush": 0.05, "speed": 0.1, "awareness": 0.1},
 	"CB": {"man_coverage": 0.3, "zone_coverage": 0.25, "speed": 0.15, "ball_skills": 0.1, "awareness": 0.1, "tackling": 0.05, "run_defense": 0.05},
 	"S": {"zone_coverage": 0.25, "man_coverage": 0.15, "tackling": 0.15, "run_defense": 0.15, "ball_skills": 0.1, "speed": 0.1, "awareness": 0.1},

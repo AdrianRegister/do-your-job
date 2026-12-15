@@ -27,7 +27,23 @@ var reinjury_mult: float = 1.0  # career: extra injury risk for the first games 
 var injury_text: String = ""    # hurt in THIS game: what it is ("" = healthy)
 
 
+## A back runs routes worse than a receiver with the same hands and speed (a flat or a swing, not a route tree).
+const RB_ROUTE_DISCOUNT: float = 15.0
+
+
 func stat(key: String) -> float:
+	if key == "ball_skills" and pos == "LB" and not stats.has(key):
+		# a linebacker has no ball skills of his own: how he tracks the ball and reads the throw is his awareness and his zone coverage
+		return 0.5 * float(stats.get("awareness", 50.0)) + 0.5 * float(stats.get("zone_coverage", 50.0))
+	if pos == "DL" and not stats.has(key) and (key == "zone_coverage" or key == "man_coverage" or key == "ball_skills"):
+		# a lineman who drops into coverage (a zone blitz) has no coverage stats: he reads and gets there with his awareness and his speed
+		return 0.5 * float(stats.get("awareness", 50.0)) + 0.5 * float(stats.get("speed", 50.0))
+	if pos == "RB" and not stats.has(key):
+		# a back has no route stats of his own: in the flat or on a swing he runs them with his hands and his reads (zone), his quickness and speed (man)
+		if key == "route_zone":
+			return 0.5 * float(stats.get("hands", 50.0)) + 0.5 * float(stats.get("vision", 50.0)) - RB_ROUTE_DISCOUNT
+		if key == "route_man":
+			return 0.5 * float(stats.get("elusiveness", 50.0)) + 0.5 * float(stats.get("speed", 50.0)) - RB_ROUTE_DISCOUNT
 	return float(stats.get(key, 50.0))
 
 

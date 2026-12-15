@@ -176,12 +176,6 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 	tally["energy_sum"] += me.energy
 	tally["energy_min"] = minf(float(tally["energy_min"]), me.energy)
 	var is_run: bool = String(ctx.off_call["type"]) == "run"
-	var was_tied_up: bool = false   # a defender the offense had blocked cannot be blamed for a missed tackle
-	for tx in ctx.matchups:
-		if tx.def_slot == slot and (tx.role == "block" or (tx.role == "wr_block" and tx.won)):
-			was_tied_up = true
-	var carries: Array = ctx.matchups.filter(func(x): return x.role == "carry")
-	var support_m: Matchup = carries[1] if carries.size() > 1 else null
 	_missed_now = false
 	for rm in ctx.matchups:
 		if rm.def_slot != slot or not rm.rolled:
@@ -227,11 +221,9 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 		elif rm.role == "block" or rm.role == "pursuit":
 			tally["run_reps"] += 1
 			tally["run_wins"] += 1 if won else 0
-		elif rm.role == "carry" or rm.role == "yac":
-			# a missed tackle: a clean whiff, or losing the support contest after the runner got past the first man
-			if (rm.grade == "DOMINANT WIN" or (rm == support_m and not won)) and not was_tied_up and _led_to_gain(res, rm.role == "yac"):
-				tally["missed"] += 1
-				_missed_now = true
+	if res.broken.has(slot):
+		tally["missed"] += res.broken.count(slot)      # the carrier / receiver broke his tackle (tackling against elusiveness)
+		_missed_now = true
 	if _window_int(res):
 		tally["ints"] += 1
 	if res.big_hit == slot:

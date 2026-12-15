@@ -75,7 +75,7 @@ static func release(st: CareerState, rec: PlayerRecord, why: String) -> void:
 
 
 static func _log(st: CareerState, kind: String, text: String, a: String, b: String, pid: String) -> void:
-	st.transactions.append({"season": st.calendar.year(), "week": 0, "kind": kind, "a": a, "b": b, "player": pid, "text": text})
+	st.transactions.append({"season": st.calendar.year(), "week": st.calendar.week(), "kind": kind, "a": a, "b": b, "player": pid, "text": text})
 	var lim: int = int(TradeEngine.cfg()["log_limit"])
 	if st.transactions.size() > lim:
 		st.transactions = st.transactions.slice(st.transactions.size() - lim)

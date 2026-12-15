@@ -31,16 +31,13 @@ var week_blocks: int:                # blocks done this game week (kept in the c
 var week_setup: Dictionary = {}    # the prepared game of this week (after the blocks)
 var last_result: Dictionary = {}
 var header: Label
-var status_box: VBoxContainer
-var standings_box: VBoxContainer
-var news_box: RichTextLabel
 var action_box: VBoxContainer
 var busy_label: Label
 var spinner: Spinner
 var team_btn: Button
-var sum_btn: Button
 var end_btn: Button
 var end_dialog: ConfirmationDialog
+var other_page: PlayerPageScreen     # a player's page opened from the hub (the league leaders)
 
 
 ## A spinning arc shown while a week is simulated.
@@ -126,49 +123,16 @@ func _ready() -> void:
 	busy_label = _label("", 16, GOLD, false)
 	busy_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	busy_row.add_child(busy_label)
-	# the side column: who you are, how the league stands, what happened
-	var side_col := VBoxContainer.new()
-	side_col.custom_minimum_size = Vector2(430, 0)
-	side_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	side_col.add_theme_constant_override("separation", UiTheme.sp(10))
-	cols.add_child(side_col)
-	var status_card := UiTheme.card()
-	side_col.add_child(status_card)
-	status_box = VBoxContainer.new()
-	status_box.add_theme_constant_override("separation", UiTheme.sp(3))
-	status_card.add_child(status_box)
-	var stand_card := UiTheme.card()
-	side_col.add_child(stand_card)
-	var sv := VBoxContainer.new()
-	stand_card.add_child(sv)
-	standings_title = _section("")
-	sv.add_child(standings_title)
-	standings_box = VBoxContainer.new()
-	standings_box.add_theme_constant_override("separation", UiTheme.sp(1))
-	sv.add_child(standings_box)
-	var news_card := UiTheme.card()
-	news_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	side_col.add_child(news_card)
-	var nv := VBoxContainer.new()
-	news_card.add_child(nv)
-	nv.add_child(_section("NEWS"))
-	news_box = RichTextLabel.new()
-	news_box.bbcode_enabled = true
-	news_box.custom_minimum_size = Vector2(0, 120)
-	news_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	nv.add_child(news_box)
 	end_dialog = ConfirmationDialog.new()
 	end_dialog.title = "End your career?"
 	end_dialog.ok_button_text = "Yes, end his career"
 	end_dialog.cancel_button_text = "Keep playing"
 	end_dialog.confirmed.connect(_end_career)
 	add_child(end_dialog)
-	standings_title.text = "STANDINGS" if state.league.team_count() <= 8 else ("STANDINGS (%s)" % (state.league.division_of(state.user_player().team_id) if state.league.team_count() > 16 else state.league.conference_of(state.user_player().team_id)))
 	CareerSeason.begin(state)
 	_refresh()
 
 
-var standings_title: Label
 var nav_home: Button
 
 
@@ -212,13 +176,13 @@ func _build_sidebar() -> Control:
 	v.add_child(_gap(10))
 	v.add_child(_section("ME"))
 	_nav(v, "My player", func() -> void: open_my_player.emit())
-	sum_btn = _nav(v, "Career so far", _show_overlay.bind("summary"))
 	v.add_child(_gap(10))
 	v.add_child(_section("TEAM"))
 	team_btn = _nav(v, "My team", func() -> void: open_team.emit())
-	_nav(v, "Deals and front office", _show_overlay.bind("deals"))
+	_nav(v, "Trades", _show_overlay.bind("trades"))
 	v.add_child(_gap(10))
 	v.add_child(_section("LEAGUE"))
+	_nav(v, "Division standings", _show_overlay.bind("standings"))
 	_nav(v, "League leaders", _show_overlay.bind("leaders"))
 	_nav(v, "Team EPA and DVOA", _show_overlay.bind("epa"))
 	_nav(v, "Roster vs results", _show_overlay.bind("roster"))
@@ -291,76 +255,19 @@ func _refresh() -> void:
 	var rec: PlayerRecord = _user()
 	var on_team: bool = rec.team_id != "" and state.rosters.has(rec.team_id)
 	team_btn.disabled = not on_team
-	sum_btn.disabled = not on_team
 	end_btn.disabled = rec.status == "prospect"
 	if rec.status == "prospect":
 		# a new player waiting for his draft: the league plays on without him
 		header.text = "%s    Draft prospect" % state.calendar.describe()
-		_clear(status_box)
-		status_box.add_child(_label("%s  #%d  %s, age %d" % [rec.name, rec.number, DepthRules.detail_of(rec), rec.age], 18))
-		status_box.add_child(_label("Draft prospect (the %d draft)  |  overall %d  |  potential %s" % [int(rec.draft.get("season", 0)), roundi(CareerProgression.overall(rec)), String(rec.potential["letter"])], 15, GOLD))
-		_clear(standings_box)
-		news_box.clear()
-		for e0 in state.log.slice(maxi(0, state.log.size() - 7)):
-			news_box.append_text(UiTheme.bb("[color=#9aa7b8]%s[/color]\n" % String(e0["text"])))
 		_build_action()
 		return
 	if not on_team:
 		# released: a free agent until he picks an offer
 		header.text = "%s    Free agent" % state.calendar.describe()
-		_clear(status_box)
-		status_box.add_child(_label("%s  #%d  %s, age %d" % [rec.name, rec.number, DepthRules.detail_of(rec), rec.age], 18))
-		status_box.add_child(_label("Free agent  |  overall %d  |  potential %s" % [roundi(CareerProgression.overall(rec)), String(rec.potential["letter"])], 15, GOLD))
-		_clear(standings_box)
-		news_box.clear()
-		for e in state.log.slice(maxi(0, state.log.size() - 7)):
-			news_box.append_text(UiTheme.bb("[color=#9aa7b8]%s[/color]\n" % String(e["text"])))
 		_build_action()
 		return
 	var team: TeamRoster = state.rosters[rec.team_id]
 	header.text = "%s    %s" % [state.calendar.describe(), team.display_name()]
-	_clear(status_box)
-	status_box.add_child(_label("%s  #%d  %s, age %d" % [rec.name, rec.number, DepthRules.detail_of(rec), rec.age], 18))
-	var ev: Dictionary = CoachEval.evaluate(rec, state.players, team)
-	var tier: String = TIER_TEXT.get(rec.squad_tier, rec.squad_tier)
-	status_box.add_child(_label("%s%s  |  overall %d  |  potential %s" % [tier, (" at %s" % Slots.label(rec.slot)) if rec.status == "active" and rec.slot != "" and team.depth.values().has(rec.id) else "", roundi(CareerProgression.overall(rec)), String(rec.potential["letter"])], 15, GOLD))
-	var p: Dictionary = Practice.prep_of(rec)
-	status_box.add_child(_label("Scheme mastery %d / 100   Coach trust %d / 100   Experience banked %d" % [roundi(rec.scheme_mastery), roundi(rec.coach_trust), roundi(rec.xp_bank)], 13, MUTED))
-	if Contracts.has_deal(rec):
-		var ctr: Dictionary = rec.contract
-		status_box.add_child(_label("Contract: %s a year, %d year%s left (%s)   |   GM %s   |   Team cap space %s" % [Contracts.money(int(ctr["salary_k"])), int(ctr["years"]), "" if int(ctr["years"]) == 1 else "s", "rookie deal" if String(ctr.get("level", "")) == "rookie" else "veteran deal",
-				String(GeneralManager.of(state, rec.team_id)["name"]), Contracts.money(Contracts.cap_space_k(state, rec.team_id))], 13, MUTED))
-	var ahead_txt: String = ("Man ahead of you: %s (%d)." % [String(ev["ahead_name"]), roundi(float(ev["gap"]) * -1.0 + CareerProgression.overall(rec))]) if String(ev["ahead_name"]) != "" else "Nobody at your position is rated above you."
-	status_box.add_child(_label("The coaches' evaluation: %d.  %s" % [roundi(float(ev["score"])), ahead_txt], 13, MUTED))
-	_clear(standings_box)
-	var s: Standings = CareerSeason.standings(state)
-	var shown_teams: Array = state.league.team_ids()
-	if state.league.team_count() > 16:      # the full league: your division
-		shown_teams = state.league.teams_in_division(state.league.division_of(rec.team_id))
-	elif state.league.team_count() > 8:     # a mid-size league: your conference
-		shown_teams = state.league.teams_in_conference(state.league.conference_of(rec.team_id))
-	var sg := GridContainer.new()
-	sg.columns = 4
-	sg.add_theme_constant_override("h_separation", UiTheme.sp(18))
-	sg.add_theme_constant_override("v_separation", UiTheme.sp(3))
-	standings_box.add_child(sg)
-	for hd in ["", "REC", "PF", "PA"]:
-		var hl := _label(hd, 12, MUTED, false)
-		hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT if hd != "" else HORIZONTAL_ALIGNMENT_LEFT
-		sg.add_child(hl)
-	for t in s.order(shown_teams):
-		var r: Dictionary = s.teams[t]
-		var mine: bool = t == rec.team_id
-		var vals: Array = [str(t), s.record_text(t), str(int(r["pf"])), str(int(r["pa"]))]
-		for vi in 4:
-			var cl := _label(String(vals[vi]), 14, GOLD if mine else "text", false)
-			cl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT if vi == 0 else HORIZONTAL_ALIGNMENT_RIGHT
-			sg.add_child(cl)
-	news_box.clear()
-	var shown: Array = state.log.slice(maxi(0, state.log.size() - 7))
-	shown.reverse()
-	for e in shown:
-		news_box.append_text(UiTheme.bb("[color=#9aa7b8]%s[/color]\n" % String(e["text"])))
 	_build_action()
 
 
@@ -742,44 +649,16 @@ func _on_pass_continue() -> void:
 	_refresh()
 
 
-## The career summary: the seasons, the accolades, the Hall of Fame verdict. `final` is true when the career is over.
-func _summary_panel(final: bool) -> void:
-	var rec: PlayerRecord = _user()
-	var sm: Dictionary = CareerSeasonEnd.summary(state, rec)
-	action_box.add_child(_label(("CAREER OVER: %s" % rec.name) if final else ("CAREER SO FAR: %s" % rec.name), 22))
-	var tb := RichTextLabel.new()
-	tb.custom_minimum_size = Vector2(0, 220)
-	tb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	for e in sm["seasons"]:
-		var row: Dictionary = e["row"]
-		var bits: Array = []
-		for k in row:
-			if not ["team", "age", "games", "snaps", "ovr", "rating"].has(k):
-				bits.append("%s %s" % [k, str(roundi(float(row[k])))])
-		tb.append_text(UiTheme.bb("%d  %s  age %d  ovr %d  %d games, %d snaps%s  %s\n" % [int(e["year"]), String(row["team"]), int(row["age"]), int(row["ovr"]), int(row["games"]), int(row["snaps"]),
-				(", avg game rating %.1f" % float(row["rating"])) if row.has("rating") else "", ", ".join(bits)]))
-	action_box.add_child(tb)
-	var counts: Dictionary = sm["accolades"]
-	var acc: Array = []
-	for k2 in counts:
-		acc.append("%s x%d" % [k2, int(counts[k2])])
-	action_box.add_child(_label("Accolades: " + (", ".join(acc) if not acc.is_empty() else "none"), 15, GOLD))
-	var hof: Dictionary = sm["hof"]
-	action_box.add_child(_label("Hall of Fame score %s: %s (a first ballot would give about %d%% of the votes, %d%% elects)" % [str(hof["score"]), String(hof["verdict"]), roundi(100.0 * float(hof["share"])), roundi(100.0 * float(HallOfFame.cfg()["elect_share"]))], 16, GREEN if String(hof["verdict"]) == "Hall of Famer" else MUTED))
-	if final:
-		action_box.add_child(_label("Retired players are on the ballot from five seasons after they retire.", 12, MUTED))
-
-
 func _show_overlay(kind: String) -> void:
 	_clear(action_box)
-	if kind == "summary":
-		_summary_panel(false)
-	elif kind == "deals":
-		_deals_panel()
+	if kind == "trades":
+		_trades_panel()
 	elif kind == "epa":
 		_epa_panel()
 	elif kind == "roster":
 		_roster_panel()
+	elif kind == "standings":
+		_standings_panel()
 	else:
 		_leaders_panel()
 	var b := Button.new()
@@ -788,27 +667,179 @@ func _show_overlay(kind: String) -> void:
 	action_box.add_child(b)
 
 
-## Trades, signings and cuts around the league (the front offices run it all), and your own front office.
-func _deals_panel() -> void:
+## Every division of the league, grouped by conference, each in standings order (the league's tiebreakers). Your team's row
+## is highlighted.
+func _standings_panel() -> void:
+	var mine_id: String = _user().team_id
+	var s: Standings = CareerSeason.standings(state)
+	action_box.add_child(_label("DIVISION STANDINGS", 22))
+	action_box.add_child(_label("%d season.  Record W-L(-T), points for and against, point differential. Divisions in standings order." % int(state.season.get("year", 0)), 13, MUTED))
+	for c in state.league.conferences:
+		# one card per conference, its divisions two by two inside it
+		var conf_card := UiTheme.card()
+		conf_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		action_box.add_child(conf_card)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", UiTheme.sp(8))
+		conf_card.add_child(cv)
+		cv.add_child(_section(String(c.get("label", c["id"])).to_upper()))
+		var grid := GridContainer.new()
+		grid.columns = 2
+		grid.add_theme_constant_override("h_separation", UiTheme.sp(12))
+		grid.add_theme_constant_override("v_separation", UiTheme.sp(12))
+		grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cv.add_child(grid)
+		for d in c["divisions"]:
+			grid.add_child(_division_table(String(d.get("label", d["id"])), d["teams"] as Array, s, mine_id))
+
+
+func _division_table(title: String, team_ids: Array, s: Standings, mine_id: String) -> Control:
+	var card := UiTheme.card("soft")
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", UiTheme.sp(2))
+	card.add_child(v)
+	v.add_child(_label(title, 15, GOLD, false))
+	var heads: Array = ["", "W-L", "PF", "PA", "DIFF"]
+	v.add_child(_standings_row(heads, true, false))
+	var ids: Array = []
+	for t in team_ids:
+		ids.append(String(t))
+	for t in s.order(ids):
+		var r: Dictionary = s.teams.get(t, {})
+		var pf: int = int(r.get("pf", 0))
+		var pa: int = int(r.get("pa", 0))
+		var tname: String = "%s  %s" % [t, String(state.league.teams.get(t, {}).get("nickname", ""))]
+		var vals: Array = [tname, s.record_text(t), str(pf), str(pa), ("%+d" % (pf - pa)) if pf != pa else "0"]
+		v.add_child(_standings_row(vals, false, t == mine_id))
+	return card
+
+
+## One standings line: a team column that stretches, then fixed-width number columns. `mine` puts an accent band behind it.
+func _standings_row(vals: Array, head: bool, mine: bool) -> Control:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 6)
+	for i in vals.size():
+		var col_role: String = MUTED if head else (GOLD if mine else "text")
+		var lb := _label(String(vals[i]), 12 if head else 14, col_role, false)
+		if i == 0:
+			lb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			lb.custom_minimum_size = Vector2(128, 0)
+			lb.clip_text = true
+			lb.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		else:
+			lb.custom_minimum_size = Vector2(46, 0)
+			lb.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		h.add_child(lb)
+	if not mine:
+		var pad := MarginContainer.new()
+		pad.add_theme_constant_override("margin_left", UiTheme.sp(6))
+		pad.add_theme_constant_override("margin_right", UiTheme.sp(6))
+		pad.add_theme_constant_override("margin_top", UiTheme.sp(3))
+		pad.add_theme_constant_override("margin_bottom", UiTheme.sp(3))
+		pad.add_child(h)
+		return pad
+	var band := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	var acc: Color = UiTheme.col("accent")
+	sb.bg_color = Color(acc.r, acc.g, acc.b, 0.35)
+	sb.border_color = acc
+	sb.border_width_left = 4
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = UiTheme.sp(6)
+	sb.content_margin_right = UiTheme.sp(6)
+	sb.content_margin_top = UiTheme.sp(3)
+	sb.content_margin_bottom = UiTheme.sp(3)
+	band.add_theme_stylebox_override("panel", sb)
+	band.add_child(h)
+	return band
+
+
+## Every trade, signing and cut of this season around the league (the front offices run it all), grouped by game week, the
+## latest week first; deals made outside the regular season (week 0) come last. Deals that involve your team are highlighted.
+var trades_filter: String = "all"      # all | trade | signing | cut
+
+
+func _trades_panel() -> void:
 	var tid: String = _user().team_id
-	action_box.add_child(_label("FRONT OFFICES AND DEALS", 22))
-	if state.gms.has(tid):
-		var g: Dictionary = state.gms[tid]
-		action_box.add_child(_label("Your GM: %s (%s).  Scouting %d, negotiation %d, cap management %d, aggression %d.  Cap space %s of %s.  Trade deadline: week %d." % [String(g["name"]), String(g["philosophy"]).replace("_", " "), int(g["scouting"]), int(g["negotiation"]), int(g["cap"]), int(g["aggression"]),
-				Contracts.money(Contracts.cap_space_k(state, tid)), Contracts.money(Contracts.cap_k(state.calendar.year())), TradeEngine.deadline_week()], 13, MUTED))
-	var tb := RichTextLabel.new()
-	tb.bbcode_enabled = true
-	tb.custom_minimum_size = Vector2(0, 260)
-	tb.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var rows: Array = state.transactions.slice(maxi(0, state.transactions.size() - 40))
-	rows.reverse()
-	if rows.is_empty():
-		tb.append_text(UiTheme.bb("[color=#9aa7b8]Nothing yet.[/color]"))
-	for t in rows:
-		var kind: String = String(t["kind"])
-		var col: String = "#ffd54d" if kind == "trade" else ("#e07070" if kind == "cut" else "#9ad0a0")
-		tb.append_text(UiTheme.bb("[color=%s]%d%s[/color]  %s\n" % [col, int(t["season"]), (" wk%d" % int(t["week"])) if int(t["week"]) > 0 else "", String(t["text"])]))
-	action_box.add_child(tb)
+	var year: int = state.calendar.year()
+	action_box.add_child(_label("TRADES AND SIGNINGS", 22))
+	action_box.add_child(_label("The %d season, the latest week first.  Trade deadline: week %d.  Deals involving your team are highlighted." % [year, TradeEngine.deadline_week()], 13, MUTED))
+	var frow := HBoxContainer.new()
+	frow.add_theme_constant_override("separation", UiTheme.sp(6))
+	action_box.add_child(frow)
+	var fg := ButtonGroup.new()
+	for f in [["all", "All"], ["trade", "Trades"], ["signing", "Signings"], ["cut", "Cuts"]]:
+		var fb := Button.new()
+		fb.text = String(f[1])
+		fb.toggle_mode = true
+		fb.button_group = fg
+		fb.button_pressed = trades_filter == String(f[0])
+		var fk: String = String(f[0])
+		fb.pressed.connect(func() -> void:
+			trades_filter = fk
+			_show_overlay("trades"))
+		frow.add_child(fb)
+	# this season's deals, newest first, bucketed by week
+	var by_week: Dictionary = {}
+	for i in range(state.transactions.size() - 1, -1, -1):
+		var t: Dictionary = state.transactions[i]
+		if int(t.get("season", 0)) != year:
+			continue
+		var kind: String = String(t.get("kind", ""))
+		var group: String = "trade" if kind == "trade" else ("cut" if kind == "cut" else "signing")
+		if trades_filter != "all" and group != trades_filter:
+			continue
+		var wk: int = int(t.get("week", 0))
+		if not by_week.has(wk):
+			by_week[wk] = []
+		(by_week[wk] as Array).append(t)
+	if by_week.is_empty():
+		action_box.add_child(_label("No deals yet this season.", 14, MUTED))
+		return
+	var weeks: Array = by_week.keys()
+	weeks.sort_custom(func(a, b): return (int(a) if int(a) > 0 else -1) > (int(b) if int(b) > 0 else -1))
+	for wk in weeks:
+		var list: Array = by_week[wk]
+		action_box.add_child(_section(("WEEK %d" % int(wk)) if int(wk) > 0 else "OFFSEASON AND PRESEASON"))
+		var card := UiTheme.card("soft")
+		action_box.add_child(card)
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", UiTheme.sp(4))
+		card.add_child(v)
+		for t in list:
+			v.add_child(_deal_row(t, tid))
+
+
+func _deal_row(t: Dictionary, tid: String) -> Control:
+	var kind: String = String(t.get("kind", ""))
+	var tag: String = "TRADE" if kind == "trade" else ("CUT" if kind == "cut" else "SIGNING")
+	var tag_role: String = GOLD if kind == "trade" else ("bad" if kind == "cut" else "good")
+	var mine: bool = tid != "" and (String(t.get("a", "")) == tid or String(t.get("b", "")) == tid)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", UiTheme.sp(10))
+	var tl := _label(tag, 12, tag_role, false)
+	tl.custom_minimum_size = Vector2(70, 0)
+	h.add_child(tl)
+	var body := _label(String(t.get("text", "")), 13, GOLD if mine else "text")
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	h.add_child(body)
+	if not mine:
+		return h
+	var band := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	var acc: Color = UiTheme.col("accent")
+	sb.bg_color = Color(acc.r, acc.g, acc.b, 0.35)
+	sb.border_color = acc
+	sb.border_width_left = 4
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	band.add_theme_stylebox_override("panel", sb)
+	band.add_child(h)
+	return band
 
 
 ## Every team's expected points added (EPA) per play this season. Offense: what its passes and rushes added per play. Defense: what the
@@ -1040,14 +1071,24 @@ func _rx_fill() -> void:
 
 
 func _leaders_panel() -> void:
-	action_box.add_child(_label("LEAGUE LEADERS, %d" % int(state.season.get("year", 0)), 22))
-	var rows: Array = [["pass_yds", "Passing yards"], ["rush_yds", "Rushing yards"], ["rec_yds", "Receiving yards"], ["sacks", "Sacks"], ["def_ints", "Interceptions"], ["tackles", "Tackles"], ["pd", "Passes defensed"]]
-	for r in rows:
-		var parts: Array = []
-		for e in CareerAwards.leaders(state, String(r[0]), 3):
-			var p: PlayerRecord = state.players[e["id"]]
-			parts.append("%s (%s) %d" % [p.name, p.team_id, roundi(float(e["value"]))])
-		action_box.add_child(_label("%s: %s" % [String(r[1]), ", ".join(parts)], 13))
+	var lp := LeadersPanel.new()
+	lp.state = state
+	lp.open_player.connect(_open_player_page.bind("Back to league leaders"))
+	action_box.add_child(lp)
+
+
+## Any player's page over the hub (from the league leaders); its back button returns to where it was opened.
+func _open_player_page(id: String, back: String) -> void:
+	if other_page != null or not state.players.has(id):
+		return
+	other_page = PlayerPageScreen.new()
+	other_page.state = state
+	other_page.player_id = id
+	other_page.back_text = back
+	other_page.closed.connect(func() -> void:
+		other_page.queue_free()
+		other_page = null)
+	add_child(other_page)
 
 
 func _practice_panel(title: String, opponent_note: String, game_week: bool = false) -> void:
@@ -1253,17 +1294,15 @@ func _result_panel() -> void:
 
 func _on_block(game_week: bool) -> void:
 	var cal: CareerCalendar = state.calendar
-	var res: Dictionary
 	if cal.is_phase("regular_season"):
 		if _rehab_week():
 			# rehabilitation is the only thing an injured player can do: one click does the rest of the week's sessions
 			var left: int = Practice.blocks_per_week() - CareerSeason.blocks_done(state)
 			for i in left - 1:
-				state.log_event("practice", String(CareerSeason.do_block(state, picked_option, picked_cluster)["text"]))
-		res = CareerSeason.do_block(state, picked_option, picked_cluster)
+				CareerSeason.do_block(state, picked_option, picked_cluster)
+		CareerSeason.do_block(state, picked_option, picked_cluster)
 	else:
-		res = CareerSeason.offseason_block(state, picked_option, picked_cluster)
-	state.log_event("practice", String(res["text"]))
+		CareerSeason.offseason_block(state, picked_option, picked_cluster)
 	CareerSave.save_async(state, SLOT)
 	_refresh()
 

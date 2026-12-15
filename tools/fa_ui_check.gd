@@ -64,7 +64,7 @@ func _process(_d: float) -> bool:
 	ok(hub.header.text.contains("Free agent"), "the cut hub says free agent")
 	hub._on_fa_pick(0)
 	ok(rec.team_id != "", "signed after the cut")
-	hub._show_overlay("deals")
+	hub._show_overlay("trades")
 	ok(_count_buttons(hub.action_box) >= 1, "the deals page builds")
 	print("DONE fails=%d" % fails)
 	quit(1 if fails > 0 else 0)

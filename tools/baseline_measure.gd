@@ -2,7 +2,7 @@ extends SceneTree
 ## Measures the sums behind the model-based grading baselines (data/baselines.json, confidence "model").
 ## Plays full games with one role attached (the player never chooses), for every team and each slot, and prints the
 ## summed tallies as one JSON line per slot: {"group", "slot", "games", "tally": {...}}.
-## godot --headless --path . --script res://tools/baseline_measure.gd -- <group> <slot,slot,...> [games per team]
+## godot --headless --path . --script res://tools/baseline_measure.gd -- <group> <slot,slot,...> [games per team] [first game index]
 ## then tools/baseline_apply.py turns the lines into baseline values.
 
 
@@ -11,6 +11,7 @@ func _initialize() -> void:
 	var group: String = args[0] if args.size() > 0 else "LB"
 	var slots: PackedStringArray = (args[1] if args.size() > 1 else "LB_L,LB_M,LB_R").split(",")
 	var games: int = int(args[2]) if args.size() > 2 else 4
+	var first: int = int(args[3]) if args.size() > 3 else 0   # first game index (the opponent rotation), to split a long run over processes
 	var teams: Dictionary = DataLoader.load_teams()
 	var pb: Playbook = Playbook.from_file()
 	var ids: Array = teams.keys()
@@ -20,7 +21,7 @@ func _initialize() -> void:
 		var n_games: int = 0
 		for i in ids.size():
 			var tid: String = ids[i]
-			for g in games:
+			for g in range(first, first + games):
 				var oid: String = ids[(i + 1 + g) % ids.size()]
 				if oid == tid:
 					oid = ids[(i + 2 + g) % ids.size()]

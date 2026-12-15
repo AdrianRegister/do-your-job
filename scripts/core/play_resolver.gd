@@ -13,6 +13,9 @@ var playbook: Playbook
 var rng: RandomNumberGenerator
 
 
+var _broken_excl: Dictionary = {}      # defenders who just missed a tackle this play: they are out of the play for the next tackler
+
+
 func _init(pb: Playbook, r: RandomNumberGenerator) -> void:
 	playbook = pb
 	rng = r
@@ -332,6 +335,21 @@ func _near_blitz(ctx: PlayContext, blocker: String, blitz_y: float) -> bool:
 const _BASE_SPOT := {"WR1": Vector2(-0.5, -21.0), "WR2": Vector2(-0.5, 21.0), "WR3": Vector2(-0.8, 12.0), "TE": Vector2(0.0, 6.75), "RB": Vector2(-7.0, 0.0)}
 
 
+## A defensive back has no block_shed, strength or pass_rush (they would read as a constant 50): when he is put in a contest
+## that weights them (a block to shed, a blitz), each is moved onto the stats he does have (rules.db_remap).
+func _db_weights(w: Dictionary) -> Dictionary:
+	var remap: Dictionary = playbook.rules.get("db_remap", {})
+	var out: Dictionary = {}
+	for k in w:
+		if remap.has(k):
+			var parts: Dictionary = remap[k]
+			for t in parts:
+				out[t] = float(out.get(t, 0.0)) + float(w[k]) * float(parts[t])
+		else:
+			out[k] = float(out.get(k, 0.0)) + float(w[k])
+	return out
+
+
 func _make(ctx: PlayContext, kind: String, off_slot: String, def_slot: String, role: String,
 		text: String = "", off_bonus: float = 0.0, def_bonus: float = 0.0) -> Matchup:
 	off_slot = ctx.real_o(off_slot)
@@ -346,7 +364,7 @@ func _make(ctx: PlayContext, kind: String, off_slot: String, def_slot: String, r
 	m.off_player = ctx.off_team.player_at(off_slot)
 	m.def_player = ctx.def_team.player_at(def_slot)
 	m.off_weights = kd["off"]
-	m.def_weights = kd["def"]
+	m.def_weights = _db_weights(kd["def"]) if (def_slot.begins_with("S_") or def_slot.begins_with("CB")) else kd["def"]
 	m.edge = float(kd.get("edge", 0.0))
 	m.max_p = float(kd.get("max_p", Matchup.MAX_P))
 	m.dom_share = float(kd.get("dominant_share", 0.35))
@@ -1100,6 +1118,7 @@ func ai_protection(ctx: PlayContext, center: Player) -> String:
 # --------------------------------------------------------------- resolving
 
 func resolve(ctx: PlayContext) -> PlayResult:
+	_broken_excl = {}
 	for ex in ctx.matchups:
 		if ex.role == "route_rep" or ex.role == "wr_block" or ex.role == "pursuit" or ex.role == "help":
 			ex.do_roll(rng)
@@ -1139,6 +1158,10 @@ func _holding(ctx: PlayContext, res: PlayResult) -> bool:
 			res.penalty_slot = m.off_slot
 			res.lines.append("FLAG! Offensive holding on #%d %s. 10-yard penalty, replay the down." %
 					[m.off_player.number, m.off_player.full_name])
+			# the flagged rep is the one that decided the snap: it goes first, so the rusher / defender who beat his blocker gets it
+			# as his rep (a won rep, not a pressure) even when he had more than one man on him
+			ctx.matchups.erase(m)
+			ctx.matchups.push_front(m)
 			res.matchups = ctx.matchups
 			return true
 	return false
@@ -1399,7 +1422,7 @@ func _resolve_run(ctx: PlayContext) -> PlayResult:
 		if carry.won:
 			carry_won = true
 			y += 1.0 + (0.8 if carry.grade == "DOMINANT WIN" else 0.0)
-			var support: Matchup = _make(ctx, String(cdata.get("kind", "rb_run")), cslot, String(cdata.get("support", defc["run_support"])), "carry",
+			var support: Matchup = _make(ctx, "rb_open" if String(cdata.get("kind", "rb_run")) == "rb_run" else String(cdata.get("kind")), cslot, String(cdata.get("support", defc["run_support"])), "carry",
 					"Open field.")
 			if support != null:
 				support.do_roll(rng)
@@ -1434,6 +1457,8 @@ func _resolve_run(ctx: PlayContext) -> PlayResult:
 	y = _graded_carry_limits(ctx, res, y)
 	res.yards = maxi(roundi(y), -4)
 	res.tackler_slot = _run_tackler(ctx, res)
+	if not res.explosive:
+		_break_tackles(ctx, res, rb, "run", func() -> String: return _run_tackler(ctx, res))
 	_add_assists(ctx, res, true, [])
 	_credit_dominant_chasers(ctx, res)
 	res.carrier_slot = ctx.real_o(cslot)
@@ -1532,13 +1557,14 @@ func _run_tackler(ctx: PlayContext, res: PlayResult) -> String:
 	var pool: Dictionary = {}
 	for bs in bw:
 		var rs: String = ctx.real_d(String(bs))
-		if not beaten.has(rs) and not knocked.has(rs):
-			pool[rs] = float(pool.get(rs, 0.0)) + float(bw[bs]) * (_tied_factor(rs) if tied_up.has(rs) else 1.0)
+		# a defender who lost his block rep did not get free of it in time: he cannot make the tackle
+		if not beaten.has(rs) and not knocked.has(rs) and not tied_up.has(rs):
+			pool[rs] = float(pool.get(rs, 0.0)) + float(bw[bs])
 	if pool.is_empty():
 		for bs2 in bw:
 			var rs2: String = ctx.real_d(String(bs2))
 			if not knocked.has(rs2):
-				pool[rs2] = float(pool.get(rs2, 0.0)) + float(bw[bs2])
+				pool[rs2] = float(pool.get(rs2, 0.0)) + float(bw[bs2]) * (_tied_factor(rs2) if tied_up.has(rs2) else 1.0)
 	return _weighted_slot(pool)
 
 
@@ -1575,6 +1601,8 @@ func _knocked(ctx: PlayContext) -> Dictionary:
 	for bm in ctx.matchups:
 		if (bm.role == "block" or bm.role == "wr_block") and bm.rolled and bm.won and bm.grade == "DOMINANT WIN":
 			out[String(bm.def_slot)] = true
+	for bk in _broken_excl:
+		out[String(bk)] = true      # a man whose tackle was just broken is behind the play
 	return out
 
 
@@ -1630,7 +1658,7 @@ func _add_assists(ctx: PlayContext, res: PlayResult, run: bool, exclude: Array, 
 	var near_y: float = _catch_y(ctx, target) if (not run and target != null) else 0.0
 	for bs in bwa:
 		var rs: String = ctx.real_d(String(bs))
-		if not beaten.has(rs) and (run or target == null or _near(ctx, rs, near_y) > 0.0):
+		if not beaten.has(rs) and not (run and tied.has(rs)) and (run or target == null or _near(ctx, rs, near_y) > 0.0):
 			weights[rs] = float(weights.get(rs, 0.0)) + float(bwa[bs]) * (_tied_factor(rs) if tied.has(rs) else 1.0) * (_near(ctx, rs, near_y) if (not run and target != null) else 1.0)
 	if not run and target != null:
 		# on a pass the men rushing or covering somebody else are not chasing this catch (a linebacker on the back by the
@@ -1685,13 +1713,31 @@ func _near(ctx: PlayContext, real_slot: String, catch_y: float) -> float:
 ## After a completion: the man who covered the target tackles him, unless the receiver beat him after the catch,
 ## then the nearest free defender does.
 func _completion_tackler(ctx: PlayContext, res: PlayResult, target: Matchup, yac_receiver_won: bool, hook_m: Matchup = null) -> void:
+	var tk: String = _completion_pick(ctx, res, target, yac_receiver_won, hook_m)
+	res.tackler_slot = tk
+	if not res.explosive:
+		var recv: Player = target.off_player
+		_break_tackles(ctx, res, recv, "catch", func() -> String: return _completion_pick(ctx, res, target, true, null))
+		tk = res.tackler_slot
+	var skip: Array = [String(target.def_slot)] if (tk != String(target.def_slot) and hook_m == null) else []
+	for bk in res.broken:
+		skip.append(String(bk))
+	_add_assists(ctx, res, false, skip, target)
+	_credit_dominant_chasers(ctx, res)
+
+
+## Who makes the tackle after a catch (nobody who already missed one on this play).
+func _completion_pick(ctx: PlayContext, res: PlayResult, target: Matchup, yac_receiver_won: bool, hook_m: Matchup = null) -> String:
 	var busy: Dictionary = {}
 	for m in ctx.matchups:
 		if (m.role == "rush" and not bool(m.meta.get("dropping", false))) or m.role == "screen":
 			busy[String(m.def_slot)] = true      # (a linebacker dropping into his zone has a nominal rush rep only: he is free to close on the catch)
-		elif (m.role == "route" or m.role == "route_rep" or m.role == "help") and m.def_slot != target.def_slot 				and not bool(m.meta.get("hook", false)):
+		elif (m.role == "route" or m.role == "route_rep" or m.role == "help") and m.def_slot != target.def_slot \
+				and not bool(m.meta.get("hook", false)):
 			busy[String(m.def_slot)] = true   # covering or helping on someone else: he does not leave his man
 			# (a linebacker in a hook zone has no man to stay with: he closes on the catch)
+	for bx in _broken_excl:
+		busy[String(bx)] = true
 	var tk: String = String(target.def_slot)
 	if yac_receiver_won or busy.has(tk):
 		var cw: Dictionary = {}
@@ -1707,13 +1753,13 @@ func _completion_tackler(ctx: PlayContext, res: PlayResult, target: Matchup, yac
 	if hook_m != null and not yac_receiver_won:
 		tk = String(hook_m.def_slot)   # the hook defender who won his rep is the man right there
 	var cy2: float = _catch_y(ctx, target)
-	if _near(ctx, tk, cy2) <= 0.0:
+	if _near(ctx, tk, cy2) <= 0.0 or _broken_excl.has(tk):
 		# the man who owns the route is on the far side of the field from where it was caught: whoever lines up near it makes the tackle
 		var near_w: Dictionary = {}
 		var bwn: Dictionary = _band_weights(maxi(res.yards, 4))
 		for bn in bwn:
 			var rn: String = ctx.real_d(String(bn))
-			var rushing: bool = false
+			var rushing: bool = _broken_excl.has(rn)
 			for m3 in ctx.matchups:
 				if ((m3.role == "rush" and not bool(m3.meta.get("dropping", false))) or m3.role == "screen") and String(m3.def_slot) == rn:
 					rushing = true
@@ -1723,10 +1769,58 @@ func _completion_tackler(ctx: PlayContext, res: PlayResult, target: Matchup, yac
 		var alt: String = _weighted_slot(near_w)
 		if alt != "":
 			tk = alt
-	res.tackler_slot = tk
-	var skip: Array = [String(target.def_slot)] if (tk != String(target.def_slot) and hook_m == null) else []
-	_add_assists(ctx, res, false, skip, target)
-	_credit_dominant_chasers(ctx, res)
+	return tk
+
+
+## The ball carrier (or receiver after the catch) against the man making the tackle: the tackler's tackling against the carrier's
+## elusiveness (a back's power too). A broken tackle is a missed tackle for that defender, gains yards, and the next man is the
+## tackler (a longer gain brings the safeties and corners in): the same contest, a bit harder for the carrier the second time.
+## kind: "run" | "catch". `repick` returns the next tackler (the men who missed are excluded through _broken_excl).
+func _break_tackles(ctx: PlayContext, res: PlayResult, carrier: Player, kind: String, repick: Callable) -> void:
+	var cfg: Dictionary = playbook.rules.get("tackle_break", {})
+	if cfg.is_empty() or carrier == null or res.tackler_slot == "" or res.touchdown:
+		return
+	var skill: float = carrier.stat("elusiveness")
+	if carrier.pos == "QB":
+		skill = carrier.stat("mobility")
+	elif carrier.pos == "RB" or carrier.pos == "FB":
+		skill = skill * (1.0 - float(cfg["power_share"])) + carrier.stat("power") * float(cfg["power_share"])
+	var k: Dictionary = cfg[kind]
+	var n: int = 0
+	while n < int(cfg["max_breaks"]) and res.tackler_slot != "":
+		var tk: Player = ctx.def_team.player_at(res.tackler_slot)
+		if tk == null:
+			break
+		var p: float = float(k["base"]) + float(cfg["per_point"]) * (skill - tk.stat("tackling"))
+		p *= float((cfg["group"] as Dictionary).get(_tackle_group(res.tackler_slot), 1.0))
+		if n > 0:
+			p *= float(cfg["second_mult"])
+		p = clampf(p, float(cfg["min"]), float(cfg["max"]))
+		if rng.randf() >= p:
+			break
+		var bump: Array = k["bump"] if n == 0 else k["bump2"]
+		res.broken.append(res.tackler_slot)
+		_broken_excl[res.tackler_slot] = true
+		res.lines.append("%s breaks %s's tackle%s." % [carrier.full_name, tk.full_name, " at the line" if (kind == "run" and n == 0 and _tackle_group(res.tackler_slot) == "DL") else ""])
+		res.yards += roundi(rng.randf_range(float(bump[0]), float(bump[1])))
+		if kind == "catch":
+			res.yac_yards = res.yards - res.air_yards
+		n += 1
+		var nxt: String = String(repick.call())
+		if nxt == "" or _broken_excl.has(nxt):
+			break
+		res.tackler_slot = nxt
+
+
+## The tackle group of a defensive slot, for the break chance's multiplier.
+func _tackle_group(slot: String) -> String:
+	if slot.begins_with("DE") or slot.begins_with("DT"):
+		return "DL"
+	if slot.begins_with("LB"):
+		return "LB"
+	if slot.begins_with("CB"):
+		return "CB"
+	return "S"
 
 
 ## A safety or corner who DOMINANTLY won a chase or tackle rep is in on the tackle: a dominant carry / after-the-catch
@@ -2254,14 +2348,16 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 	var credited: String = ""
 	if not target.won:
 		credited = String(target.def_slot)
-	elif target.grade == "WIN" and rng.randf() < float(playbook.rules.get("breakup_p", 0.0)):
-		credited = String(target.def_slot)    # a contested catch he got a hand in on
+	elif target.grade == "WIN" and rng.randf() < _breakup_chance(ctx.def_team.player_at(String(target.def_slot))):
+		credited = String(target.def_slot)    # a contested catch he got a hand in on (better ball skills, more often)
 	else:
 		for hm2 in ctx.matchups:
-			# the second man (deep help, hook) only gets the breakup when he clearly won his own rep, not for merely being in the area
-			if hm2.role == "help" and hm2.rolled and not hm2.won and hm2.grade == "BEATEN BADLY" and hm2.off_slot == target.off_slot:
-				credited = String(hm2.def_slot)
-		if credited == "" and hook_state == 1 and hook_m != null and hook_m.grade == "BEATEN BADLY":
+			# the second man (deep help, hook) gets the breakup when he clearly won his own rep; a lesser win still gives him a
+			# chance by his ball skills (he tracks the throw and sticks an arm out even while running backwards)
+			if hm2.role == "help" and hm2.rolled and not hm2.won and hm2.off_slot == target.off_slot:
+				if hm2.grade == "BEATEN BADLY" or rng.randf() < _help_breakup_chance(ctx.def_team.player_at(String(hm2.def_slot))):
+					credited = String(hm2.def_slot)
+		if credited == "" and hook_state == 1 and hook_m != null and (hook_m.grade == "BEATEN BADLY" or (not hook_m.won and rng.randf() < _help_breakup_chance(hook_m.def_player))):
 			credited = String(hook_m.def_slot)
 	if credited != "" and not _can_reach_ball(ctx, credited, target):
 		# nobody gets a breakup for a ball he could not have been near (a back's check-down, a screen, a far-side safety): the man
@@ -2286,6 +2382,18 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 			_:
 				res.lines.append("%s throws wide of %s. Incomplete." % [qb.full_name, recv.full_name])
 	return res
+
+
+## Chance the man on the receiver gets a hand in on a contested catch: rules.breakup_p, moved by his ball skills.
+func _breakup_chance(d: Player) -> float:
+	var r: Dictionary = playbook.rules
+	return clampf(float(r.get("breakup_p", 0.0)) + (d.stat("ball_skills") - 70.0) * float(r.get("breakup_per_ball", 0.0)), 0.1, 0.9)
+
+
+## Chance a second man (deep help, hook) who won his own rep still gets to the ball: rules.help_breakup_p plus his ball skills.
+func _help_breakup_chance(d: Player) -> float:
+	var r: Dictionary = playbook.rules
+	return clampf(float(r.get("help_breakup_p", 0.0)) + (d.stat("ball_skills") - 70.0) * float(r.get("help_breakup_per_ball", 0.0)), 0.0, 0.6)
 
 
 ## Why a pass the defense did not break up fell incomplete: pressure on the quarterback, a drop (worse hands drop more),

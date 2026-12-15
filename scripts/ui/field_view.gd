@@ -31,6 +31,7 @@ var anim_t: float = 0.0:
 		anim_t = v
 		queue_redraw()
 
+var static_dots: Array = []        # the pre-snap picture of a kick (KickAnimator.formation)
 var _anim: Dictionary = {}
 var _ypx: float = 8.0
 var _cam_ready: bool = false
@@ -55,6 +56,7 @@ func set_state(s: Dictionary) -> void:
 	you_on_offense = bool(s.get("you_on_offense", true))
 	foe_slot = String(s.get("foe_slot", ""))
 	snow = bool(s.get("snow", false))
+	static_dots = s.get("dots", [])
 	if snow and _flakes.is_empty():
 		var rng := RandomNumberGenerator.new()
 		rng.seed = 424242
@@ -204,6 +206,13 @@ func _draw() -> void:
 			_draw_player(_pt(los_abs + dir * op.x, dir * op.y), off_color, String(PlayAnimator.LABELS[s]),
 					is_you_o, is_foe_o, downs.has(okey) and anim_t >= float(downs[okey]), focus == okey)
 
+	# the two units of a kick (special teams animations carry their own men)
+	for dd in _anim.get("dots", static_dots):
+		var dpos: Vector2 = PlayAnimator.sample(dd["track"], anim_t)
+		var dcol: Color = off_color if String(dd["side"]) == "off" else def_color
+		var dlive: bool = float(dd.get("down", -1.0)) >= 0.0 and anim_t >= float(dd["down"])
+		_draw_player(_pt(los_abs + dir * dpos.x, dir * dpos.y), dcol, String(dd["label"]), false, false, dlive, false)
+
 	# penalty flag
 	var flag: Array = _anim.get("flag", [])
 	if flag.size() == 2 and anim_t >= float(flag[0]):
@@ -215,7 +224,15 @@ func _draw() -> void:
 	# ball
 	var bp: Vector2 = _ball_play_pos()
 	var ball_pos: Vector2 = _pt(los_abs + dir * bp.x, dir * bp.y)
-	_draw_football(ball_pos, _ball_heading(), maxf(16.0, _ypx * 1.9))
+	var ball_len: float = maxf(16.0, _ypx * 1.9)
+	if _anim.has("ball_h") and not (_anim["ball_h"] as Array).is_empty():
+		# a kick in the air: a shadow on the grass, the ball above it and a little bigger
+		var bh: float = PlayAnimator.sample(_anim["ball_h"], anim_t).x
+		if bh > 0.2:
+			draw_circle(ball_pos + Vector2(0.0, 2.0), ball_len * 0.28, Color(0, 0, 0, 0.35))
+			ball_pos += Vector2(0.0, -bh * _ypx * 0.45)
+			ball_len *= 1.0 + minf(bh, 30.0) * 0.012
+	_draw_football(ball_pos, _ball_heading(), ball_len)
 
 	if snow:
 		# falling snow, over everything but the captions

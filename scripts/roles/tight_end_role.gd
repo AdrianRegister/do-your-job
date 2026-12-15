@@ -17,7 +17,7 @@ func _init(t: Team, s: String) -> void:
 		"route_reps": 0, "route_wins": 0, "read_routes": 0,
 		"block_reps": 0, "block_wins": 0, "run_block_reps": 0, "run_block_wins": 0,
 		"pass_block_reps": 0, "pass_block_wins": 0, "pancakes": 0, "pressures": 0, "holds": 0,
-		"targets": 0, "catches": 0, "rec_yards": 0, "tds": 0, "ints": 0, "explosive": 0,
+		"targets": 0, "catches": 0, "rec_yards": 0, "tds": 0, "ints": 0, "explosive": 0, "broken_tackles": 0,
 		"team_att": 0, "team_yds": 0,
 		"energy_sum": 0.0, "energy_min": 100.0,
 		"calls_made": 0, "calls_best": 0, "reads_right": 0, "choices": {},
@@ -129,6 +129,7 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			"complete":
 				tally["catches"] += 1
 				tally["rec_yards"] += res.yards
+				tally["broken_tackles"] += res.broken.size()      # tackles he broke after the catch (elusiveness against the tackler's tackling)
 				if res.touchdown:
 					tally["tds"] += 1
 				if res.explosive:
@@ -197,6 +198,8 @@ func live_stat_lines() -> Array:
 	var out: Array = []
 	out.append("Receiving: %d/%d targets, %d yds%s" % [int(tally["catches"]), int(tally["targets"]), int(tally["rec_yards"]),
 			(", %d TD" % int(tally["tds"])) if int(tally["tds"]) > 0 else ""])
+	if int(tally["broken_tackles"]) > 0:
+		out.append("Broken tackles: %d" % int(tally["broken_tackles"]))
 	out.append("Routes won: %d/%d" % [int(tally["route_wins"]), int(tally["route_reps"])])
 	out.append("Blocks won: %d/%d" % [int(tally["block_wins"]), int(tally["block_reps"])])
 	if int(tally["ints"]) > 0:
@@ -220,6 +223,7 @@ func recap_rows() -> Array:
 	var t: int = int(tally["targets"])
 	rows.append(["Catch rate", "n/a" if t == 0 else "%.0f%%  (NFL: elite ~82%%, typical ~72%%)" % (100.0 * float(tally["catches"]) / float(t))])
 	rows.append(["Receiving yards", "%d  (%d TD)" % [int(tally["rec_yards"]), int(tally["tds"])]])
+	rows.append(["Broken tackles (after the catch)", str(tally["broken_tackles"])])
 	rows.append(["Yards per route run", "n/a" if rn == 0 else "%.2f  (NFL: elite 2.4, typical ~1.6)" % (float(tally["rec_yards"]) / float(rn))])
 	rows.append(["Interceptions when targeted", str(tally["ints"])])
 	rows.append(["Route wins", _pct(int(tally["route_wins"]), rn)])

@@ -945,6 +945,7 @@ func _start_game() -> void:
 	game = GameState.new()
 	recap_ledger = GameLedger.new()
 	game.observer = Callable(recap_ledger, "observe")
+	game.record_kicks = true
 	game.start(user_team, opp_team, playbook)
 	game.set_stadium(user_team.id)      # (a quick game is played at your team's home field)
 	stance = "balanced"
@@ -987,6 +988,7 @@ func start_career_game(setup: Dictionary, done: Callable, speed: int = 1) -> voi
 	Engine.time_scale = _base_scale * float(GAME_SPEEDS[speed_opt.selected])
 	speed_row.visible = true
 	game = setup["gs"]
+	game.record_kicks = true
 	role = setup["role"]
 	recap_ledger = setup["ledger"]
 	if not game.observer.is_valid():
@@ -1056,6 +1058,9 @@ func _on_action() -> void:
 
 func _next_call() -> void:
 	ctx = game.prepare_play()
+	if not game.kick_log.is_empty():
+		_play_kick_log()
+		return
 	_present_call()
 
 
@@ -1130,6 +1135,7 @@ func _skip_to_my_snap() -> void:
 		action_btn.text = "See the recap"
 		skip_btn.visible = false
 		return
+	game.kick_log.clear()      # (the kickoffs of the skipped stretch are not animated)
 	_present_call()
 
 
@@ -1154,7 +1160,7 @@ func _field_state(with_players: bool, m: Matchup) -> Dictionary:
 	var los: float = float(game.ball_on) if user_has_ball else float(100 - game.ball_on)
 	var fd: float = clampf(los + direction * float(game.to_go), 0.0, 100.0)
 	var foe: String = role.their_slot(m) if (m != null and not role.hides_play()) else ""
-	return {
+	var st: Dictionary = {
 		"los_abs": los, "dir": direction, "first_down_abs": fd,
 		"left_color": game.user_team.color, "right_color": game.opp_team.color,
 		"left_name": game.user_team.nickname.to_upper(), "right_name": game.opp_team.nickname.to_upper(),
@@ -1165,6 +1171,51 @@ func _field_state(with_players: bool, m: Matchup) -> Dictionary:
 		"you_on_offense": role.side == "offense",
 		"foe_slot": foe,
 	}
+	if ctx != null and ["punt", "field_goal", "xp", "kickoff"].has(ctx.kind):
+		# a kick: the spot and the direction come from the kick itself (a kickoff or an extra point is not at the ball's old spot)
+		_kick_field(st, ctx.off_team, float(ctx.ball_on), ctx.kind)
+		st["off_color"] = ctx.off_team.color
+		st["def_color"] = ctx.def_team.color
+	return st
+
+
+## The field for a kick by `kicking` from `spot` (yards from its own goal line): the spot, the direction and the two units.
+func _kick_field(st: Dictionary, kicking: Team, spot: float, kind: String) -> void:
+	var user_kicks: bool = kicking == game.user_team
+	st["dir"] = 1.0 if user_kicks else -1.0
+	st["los_abs"] = spot if user_kicks else 100.0 - spot
+	st["first_down_abs"] = -60.0
+	st["show_players"] = false
+	st["dots"] = KickAnimator.formation(kind)
+
+
+## Kickoffs the computer takes (the opening kickoff, the kick after a score) play before the next call.
+func _play_kick_log() -> void:
+	var e: Dictionary = game.kick_log.pop_front()
+	var recv: Team = e["team"]
+	var kicking: Team = game.other(recv)
+	var st: Dictionary = {
+		"left_color": game.user_team.color, "right_color": game.opp_team.color,
+		"left_name": game.user_team.nickname.to_upper(), "right_name": game.opp_team.nickname.to_upper(),
+		"snow": bool(career_setup.get("snow", false)),
+		"off_color": kicking.color, "def_color": recv.color, "you_on_offense": true,
+	}
+	_kick_field(st, kicking, 35.0, "kickoff")
+	field.set_state(st)
+	phase = "kick_anim"
+	busy = true
+	action_btn.disabled = true
+	var ko: Dictionary = (e["ko"] as Dictionary).duplicate()
+	ko["call"] = String(e.get("call", "deep"))
+	field.play(KickAnimator.kickoff(ko), _after_kick_log)
+
+
+func _after_kick_log() -> void:
+	busy = false
+	if not game.kick_log.is_empty():
+		_play_kick_log()
+		return
+	_present_call()
 
 
 func _refresh_presnap() -> void:

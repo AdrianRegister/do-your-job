@@ -107,8 +107,6 @@ func _process(_d: float) -> bool:
 	elif cal.is_phase("otas"):
 		ok(seen.has("playoffs") and seen.has("awards") and seen.has("review") and seen.has("ai_draft") and seen.has("free_agency"), "every postseason step was shown on the way to the next season")
 		ok(hub.state.calendar.season == 2, "season 2 has begun")
-		hub.call("_show_overlay", "summary")
-		_shot("hub_summary")
 		hub.call("_show_overlay", "leaders")
 		_shot("hub_leaders")
 		var back: Dictionary = CareerSave.load_slot(CareerSave.main_slot())

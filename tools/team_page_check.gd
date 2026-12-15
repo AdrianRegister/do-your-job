@@ -57,6 +57,7 @@ func _initialize() -> void:
 	screen = StatsTableScreen.new()
 	screen.state = st
 	screen.my_team = true
+	screen.theme = UiTheme.theme()
 	root.size = Vector2i(1600, 900)
 	root.add_child(screen)
 
@@ -69,6 +70,11 @@ func _process(_d: float) -> bool:
 		ok(screen.tree.get_root().get_child_count() == (st.rosters[st.user_player().team_id] as TeamRoster).active_ids.size(), "the page opens on the roster overview (%d rows)" % screen.tree.get_root().get_child_count())
 		if shot_dir != "":
 			root.get_texture().get_image().save_png("%s/team_roster.png" % shot_dir)
+			for c in screen.find_children("*", "ScrollContainer", true, false):
+				(c as ScrollContainer).scroll_vertical = 100000
+	if frames == 4:
+		if shot_dir != "":
+			root.get_texture().get_image().save_png("%s/team_bottom.png" % shot_dir)
 		screen.squad = "practice"
 		screen.call("_refresh")
 	if frames == 5:
@@ -76,6 +82,8 @@ func _process(_d: float) -> bool:
 		screen.call("_pick_category", "defense")
 	if frames == 7:
 		ok(screen.tree.get_root().get_child_count() > 3, "a stats category lists the squad (%d rows)" % screen.tree.get_root().get_child_count())
+		if shot_dir != "":
+			root.get_texture().get_image().save_png("%s/team_defense.png" % shot_dir)
 		print("passed %d, failed %d" % [passed, failed])
 		quit(1 if failed > 0 else 0)
 		return true

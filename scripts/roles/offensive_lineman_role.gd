@@ -156,15 +156,16 @@ func run_grade() -> float:
 	return clampf(g, 20.0, 99.0)
 
 
-## Overall grade: pass protection counts a bit more than run blocking (like PFF's weighting).
+## Overall grade: pass protection and run blocking count equally.
 func grade() -> float:
 	var pn: int = int(tally["pass_reps"])
 	var rn: int = int(tally["run_reps"])
 	if pn + rn == 0:
 		return -1.0
-	var wp: float = 1.2 * float(pn)
-	var wr: float = float(rn)
-	var g: float = (maxf(pass_grade(), 0.0) * wp + maxf(run_grade(), 0.0) * wr) / (wp + wr)
+	# run blocking counts as much as pass protection (each grade already shrinks toward average with few reps)
+	var pg: float = pass_grade()
+	var rg: float = run_grade()
+	var g: float = (pg + rg) * 0.5 if (pg >= 0.0 and rg >= 0.0) else maxf(pg, rg)
 	g -= float(tally["holds"]) * 4.0
 	return clampf(g, 20.0, 99.0)
 

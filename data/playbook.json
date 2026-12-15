@@ -161,7 +161,16 @@
     "win_grade_dominant": 0.08,
     "win_grade_contested": -0.13,
     "_win_grade": "Graded wins: a receiver who beat his man dominantly is wide open (easier catch), one who merely won is open but contested (harder catch).",
+    "conversion_def_bonus": 6.0,
     "breakup_p": 0.5,
+    "breakup_per_ball": 0.010,
+    "help_breakup_p": 0.08,
+    "help_breakup_per_ball": 0.008,
+    "db_remap": {
+      "block_shed": {"run_defense": 0.5, "tackling": 0.3, "speed": 0.2},
+      "strength": {"tackling": 0.6, "run_defense": 0.4},
+      "pass_rush": {"speed": 0.5, "tackling": 0.25, "run_defense": 0.25}
+    },
     "_breakup_p": "Chance a contested (merely won) throw that falls incomplete is credited to the covering defender as a pass breakup.",
     "throw_away_scale": 0.35,
     "_throw_away_scale": "Multiplies the chance a QB throws it away when no read is open (fewer throwaways = more throws into coverage).",
@@ -175,11 +184,23 @@
     "_comp_pos_shift": "Added to the completion chance of throws to this receiver position (open and contested throws; screens exempt).",
     "_int_scale": "Multiplies the interception chance on an incomplete pass (more throws into coverage means more incompletions; this keeps the league interception rate near 2.2-2.5%).",
     "_pass_comp_shift": "League calibration: added to every completion probability (the old calibration leaned on a screen share of ~15% of snaps; screens complete ~50%).",
-    "run_shift": 1.48,
+    "tackle_break": {
+      "_note": "A broken tackle: the tackler's tackling against the carrier's (or receiver's) elusiveness, a back's power too. p = base + per_point x (carrier skill - tackling), times the tackler group's factor (and second_mult for the second man), clamped to min..max. A break is a missed tackle for that defender, adds the bump in yards, and the next man (nearer the play as it lengthens: safeties and corners) is the tackler; up to max_breaks per play. No roll on an explosive play (it already is one).",
+      "per_point": 0.004,
+      "power_share": 0.3,
+      "second_mult": 0.8,
+      "max_breaks": 2,
+      "min": 0.02,
+      "max": 0.35,
+      "group": {"DL": 1.15, "LB": 1.15, "S": 1.45, "CB": 0.95},
+      "run": {"base": 0.16, "bump": [0.5, 2.5], "bump2": [1.5, 4.0]},
+      "catch": {"base": 0.16, "bump": [1.0, 3.5], "bump2": [2.0, 6.0]}
+    },
+    "run_shift": 1.73,
     "sack_shift": -0.016,
     "_sack_shift": "League calibration: added to the sack probability once a rusher has beaten his man (fewer screens in the call mix means more sacks per dropback).",
     "open_find_scale": 0.7,
-    "pass_yards_scale": 0.945,
+    "pass_yards_scale": 0.906,
     "_pass_yards_scale": "League calibration: multiplies air yards + yards after the catch on completions (screens exempt). The wider pass playbook has more medium-depth reads than the original seven concepts."
   },
   "zone_model": {
@@ -272,7 +293,7 @@
     },
     "rb_pass_block": {
       "label": "RB pickup",
-      "edge": 26,
+      "edge": -8,
       "off": {
         "pass_block": 0.7,
         "power": 0.3
@@ -285,7 +306,7 @@
     },
     "te_pass_block": {
       "label": "TE pickup",
-      "edge": 26,
+      "edge": 5,
       "off": {
         "pass_block": 0.8,
         "speed": 0.2
@@ -360,14 +381,30 @@
       "edge": 0,
       "off": {
         "vision": 0.35,
-        "elusiveness": 0.3,
-        "power": 0.2,
-        "speed": 0.15
+        "power": 0.3,
+        "elusiveness": 0.25,
+        "speed": 0.1
       },
       "def": {
         "tackling": 0.5,
         "speed": 0.2,
         "run_defense": 0.3
+      },
+      "max_p": 0.78
+    },
+    "rb_open": {
+      "label": "Back in the open field",
+      "edge": 0,
+      "off": {
+        "speed": 0.4,
+        "elusiveness": 0.3,
+        "vision": 0.2,
+        "power": 0.1
+      },
+      "def": {
+        "tackling": 0.4,
+        "speed": 0.35,
+        "run_defense": 0.25
       },
       "max_p": 0.78
     },

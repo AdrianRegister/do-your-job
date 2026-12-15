@@ -15,7 +15,7 @@ func _init(t: Team, s: String) -> void:
 	group_label = "Running Back"
 	tally = {
 		"snaps": 0, "bench_snaps": 0,
-		"carries": 0, "rush_yds": 0, "rush_tds": 0, "carry_wins": 0, "broken": 0, "explosive": 0, "tfl": 0,
+		"carries": 0, "rush_yds": 0, "rush_tds": 0, "carry_wins": 0, "broken": 0, "broken_tackles": 0, "explosive": 0, "tfl": 0,
 		"fumbles": 0, "fumbles_lost": 0, "first_downs": 0,
 		"route_reps": 0, "route_wins": 0, "targets": 0, "catches": 0, "rec_yards": 0, "rec_tds": 0,
 		"pickup_reps": 0, "pickup_wins": 0, "pressures": 0, "lead_reps": 0, "lead_wins": 0,
@@ -125,6 +125,7 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			tally["rush_tds"] += 1
 		if res.explosive:
 			tally["explosive"] += 1
+		tally["broken_tackles"] += res.broken.size()      # tackles he broke (his elusiveness / power against the tackler's tackling)
 		if res.yards < 0:
 			tally["tfl"] += 1
 		if res.yards >= ctx.to_go:
@@ -141,6 +142,7 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 		if res.outcome == "complete":
 			tally["catches"] += 1
 			tally["rec_yards"] += res.yards
+			tally["broken_tackles"] += res.broken.size()
 			if res.touchdown:
 				tally["rec_tds"] += 1
 
@@ -217,7 +219,7 @@ func live_stat_lines() -> Array:
 			(" (%.1f ypc)" % (float(tally["rush_yds"]) / float(n))) if n > 0 else "",
 			(", %d TD" % int(tally["rush_tds"])) if int(tally["rush_tds"]) > 0 else ""])
 	out.append("Receiving: %d/%d tgt, %d yds" % [int(tally["catches"]), int(tally["targets"]), int(tally["rec_yards"])])
-	out.append("Broken tackles %d, explosive runs %d" % [int(tally["broken"]), int(tally["explosive"])])
+	out.append("Broken tackles %d, explosive runs %d" % [int(tally["broken_tackles"]), int(tally["explosive"])])
 	if int(tally["fumbles"]) > 0:
 		out.append("Fumbles: %d (%d lost)" % [int(tally["fumbles"]), int(tally["fumbles_lost"])])
 	if int(tally["pickup_reps"]) > 0:
@@ -242,7 +244,8 @@ func recap_rows() -> Array:
 	rows.append(["Touchdowns (rushing / receiving)", "%d / %d" % [int(tally["rush_tds"]), int(tally["rec_tds"])]])
 	rows.append(["First downs rushing", str(tally["first_downs"])])
 	rows.append(["Carries that beat the first tackler", _pct(int(tally["carry_wins"]), n)])
-	rows.append(["Broken tackles (second-level wins)", str(tally["broken"])])
+	rows.append(["Broken tackles", str(tally["broken_tackles"])])
+	rows.append(["Second-level wins (past the first tackler)", str(tally["broken"])])
 	rows.append(["Explosive runs (10+ yds)", str(tally["explosive"])])
 	rows.append(["Tackles for loss", str(tally["tfl"])])
 	rows.append(["Fumbles (lost)", "%d (%d)" % [int(tally["fumbles"]), int(tally["fumbles_lost"])]])

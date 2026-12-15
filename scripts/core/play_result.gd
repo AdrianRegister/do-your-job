@@ -14,6 +14,7 @@ var penalty_slot: String = ""
 var penalty_kind: String = ""     # "offside" | "pi" for defensive penalties
 var penalty_def: String = ""      # defensive slot flagged (offside)
 var tackler_slot: String = ""   # defender who ended a run (stats and animation agree on him); "" if not decided
+var broken: Array = []           # defenders whose tackle the carrier / receiver broke (missed tackles), in order; each one added yards
 var assist_slots: Array = []     # defenders credited with an assist on the tackle (NFL-style: with a partner nobody gets a solo)
 var sack_credits: Dictionary = {}  # defensive slot -> sack share (1.0, or 0.5 each when two rushers share it)
 var miss_reason: String = ""     # incomplete and nobody broke it up: "hurried", "dropped", "overthrown", "underthrown" or "wide"

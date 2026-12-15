@@ -220,7 +220,8 @@ static func punt(p: Player, ls: Player, ret: Player, ball_on: int, rng: RandomNu
 
 # ------------------------------------------------------------------ kickoffs
 
-## The standard deep kickoff from the 35 (the dynamic kickoff). Returns
+## The standard deep kickoff from the 35 (the dynamic kickoff). The kicker aims to land it just short of the goal line (a touchback now starts at the 35,
+## so a kick into the end zone hands the receivers a free 35): an average kicker's ball comes down about 1.5 yards short, and a long one runs through. Returns
 ## {kind: "touchback" | "return" | "short" | "out" | "td", flight, catch (yards from the receiving team's goal line, negative in the end zone),
 ##  ret, start (where their drive starts, yards from their own goal line)}.
 static func kickoff(k: Player, ret: Player, rng: RandomNumberGenerator, opts: Dictionary = {}) -> Dictionary:
@@ -238,7 +239,7 @@ static func kickoff(k: Player, ret: Player, rng: RandomNumberGenerator, opts: Di
 		var sc: int = 65 - sf
 		var sr: int = maxi(roundi(rng.randfn(13.0 + (rr - AVERAGE) * 0.08 + 1.5 * rdg - 1.5 * cov, 5.0)), 0)
 		return {"kind": "return", "flight": sf, "catch": sc, "ret": sr, "start": clampi(sc + sr, 1, 99), "call": "squib"}
-	var flight: int = roundi(rng.randfn(67.0 + (power - AVERAGE) * 0.18 + (k.stat("kickoff") - AVERAGE) * 0.06 - (4.0 if call == "directional" else 0.0) + float(opts.get("fshift", 0.0)), 4.8))
+	var flight: int = roundi(rng.randfn(63.5 + (power - AVERAGE) * 0.18 + (k.stat("kickoff") - AVERAGE) * 0.06 - (4.0 if call == "directional" else 0.0) + float(opts.get("fshift", 0.0)), 4.8))
 	var oob_p: float = clampf(0.02 + (AVERAGE - acc) * 0.0012 + (0.015 if call == "directional" else 0.0), 0.005, 0.08)
 	if rng.randf() < oob_p:
 		return {"kind": "out", "flight": flight, "catch": 0, "ret": 0, "start": 40}
@@ -249,7 +250,9 @@ static func kickoff(k: Player, ret: Player, rng: RandomNumberGenerator, opts: Di
 	if depth > 0:
 		if depth > 9:
 			return {"kind": "touchback", "flight": flight, "catch": -depth, "ret": 0, "start": 35}      # out the back of the end zone
-		var p_ret: float = clampf(0.46 - float(depth) * 0.06 + (rr - AVERAGE) * 0.006, 0.04, 0.85)
+		# a touchback is placed at the 35 (the 2025 rule): a returner who catches it in the end zone almost always kneels it, and only a ball he
+		# catches right at the back line is ever worth running out (a return of 21 from there starts at the 19)
+		var p_ret: float = clampf(0.10 - float(depth) * 0.03 + (rr - AVERAGE) * 0.003, 0.0, 0.3)
 		var zone: String = String(opts.get("zone", "smart"))
 		if zone == "out":
 			p_ret = 0.97
@@ -263,7 +266,7 @@ static func kickoff(k: Player, ret: Player, rng: RandomNumberGenerator, opts: Di
 		td_p *= 0.5
 	if rng.randf() < td_p:
 		return {"kind": "td", "flight": flight, "catch": catch_spot, "ret": 100 - catch_spot, "start": 100}
-	var mean_r: float = 21.0 + (rr - AVERAGE) * 0.22 + (AVERAGE - k.stat("kickoff")) * 0.03
+	var mean_r: float = 23.5 + (rr - AVERAGE) * 0.22 + (AVERAGE - k.stat("kickoff")) * 0.03
 	mean_r += 2.4 * rdg - 2.6 * cov       # the wall in front of him against the lanes the coverage keeps
 	if call == "directional":
 		mean_r -= 3.5

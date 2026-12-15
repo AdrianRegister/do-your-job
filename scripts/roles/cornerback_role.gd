@@ -191,9 +191,8 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 		elif rm.role == "wr_block":
 			tally["support_reps"] += 1
 			tally["support_wins"] += 1 if won else 0
-		elif rm.role == "yac":
-			if rm.grade == "DOMINANT WIN" and _led_to_gain(res, true):
-				tally["missed"] += 1
+	if res.broken.has(slot):
+		tally["missed"] += res.broken.count(slot)      # the carrier / receiver broke his tackle (tackling against elusiveness)
 	if res.penalty_kind == "pi" and res.penalty_def == slot:
 		pass
 	if _window_int(res):
@@ -249,7 +248,7 @@ func support_grade() -> float:
 	if n == 0:
 		return -1.0
 	var win: float = float(tally["support_wins"]) / float(n)
-	var g: float = 65.0 + (win - _base("wr_block_win_rate", "average", 0.5)) * 120.0 + minf(float(tally["tackles"]) * 1.0, 6.0) - float(tally["missed"]) * 2.0
+	var g: float = 65.0 + clampf((win - _base("wr_block_win_rate", "average", 0.5)) * 60.0, -25.0, 25.0) + minf(float(tally["tackles"]) * 1.0, 6.0) - float(tally["missed"]) * 2.0
 	g = 65.0 + (g - 65.0) * float(n) / (float(n) + SAMPLE)
 	return clampf(g, 20.0, 99.0)
 
@@ -259,7 +258,7 @@ static func grade_word(g: float) -> String:
 
 
 func grade() -> float:
-	var parts: Array = [[coverage_grade(), 1.2 * float(tally["cov_snaps"])], [support_grade(), 0.8 * float(tally["support_reps"])]]
+	var parts: Array = [[coverage_grade(), 1.2 * float(tally["cov_snaps"])], [support_grade(), 0.15 * float(tally["support_reps"])]]
 	var total: float = 0.0
 	var wsum: float = 0.0
 	for p in parts:

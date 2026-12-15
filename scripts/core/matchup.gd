@@ -72,7 +72,7 @@ func do_roll(rng: RandomNumberGenerator) -> void:
 
 ## Ball carrier vs tackler contests (missed / broken tackles come from these).
 func is_tackle() -> bool:
-	return kind == "rb_run" or kind == "wr_carry" or kind == "qb_run" or kind == "yac"
+	return kind == "rb_run" or kind == "rb_open" or kind == "wr_carry" or kind == "qb_run" or kind == "yac"
 
 
 ## A pancake: a block won by a wide margin (the best 7% of the winning rolls; the NFL's rate is about one a game for a starter).

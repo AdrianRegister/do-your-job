@@ -36,6 +36,21 @@ var _pos_values: Array = []
 var _seasons: Array = []
 const MAX_ROWS: int = 250
 
+# ---- the team page (my_team)
+## The roster table's columns: [title, width, sort key ("" = not sortable)].
+const ROSTER_COLS: Array = [["", 50, ""], ["NO.", 46, "num"], ["NAME", 220, "name"], ["POS", 58, "pos"], ["AGE", 50, "age"],
+	["ABILITY", 108, "ovr"], ["OVR", 50, "ovr"], ["POTENTIAL", 108, "pot"], ["ROLE", 230, "role"], ["CONTRACT", 96, "salary"], ["YRS", 46, "yrs"],
+	["GP", 46, "gp"], ["RTG", 66, "rtg"], ["SNAPS", 72, "snaps"]]
+const C_NAME: int = 2
+const C_ROLE: int = 8
+const POS_ORDER: Array = ["QB", "RB", "FB", "WR", "TE", "OL", "DL", "LB", "CB", "S", "K", "P", "LS"]
+## The starting units shown on the team page, compared with every other team: [label, positions].
+const UNITS: Array = [["Quarterback", ["QB"]], ["Backs", ["RB", "FB"]], ["Receivers", ["WR"]], ["Tight ends", ["TE"]], ["Offensive line", ["OL"]],
+	["Defensive line", ["DL"]], ["Linebackers", ["LB"]], ["Cornerbacks", ["CB"]], ["Safeties", ["S"]], ["Specialists", ["K", "P"]]]
+const ROW_H: int = 30
+var chip_row: HBoxContainer
+var _chips: Array = []
+
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -47,13 +62,22 @@ func _ready() -> void:
 	add_child(margin)
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", UiTheme.sp(8))
+	if my_team:
+		# the team page scrolls as one page (header, tiles, the whole roster), like the player page
+		var scroll := ScrollContainer.new()
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		margin.add_child(scroll)
+		root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		root.add_theme_constant_override("separation", UiTheme.sp(10))
+		scroll.add_child(root)
+		_build_team(root)
+		_rebuild()
+		return
 	margin.add_child(root)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", UiTheme.sp(10))
 	root.add_child(top)
-	top.add_child(_label("MY TEAM" if my_team else "PLAYER STATS", 24))
-	if my_team:
-		category = "overview"
+	top.add_child(_label("PLAYER STATS", 24))
 	_seasons = StatsBoard.seasons(state)
 	season_opt = OptionButton.new()
 	for y in _seasons:
@@ -71,28 +95,10 @@ func _ready() -> void:
 	close.text = "Back to the hub"
 	close.pressed.connect(func() -> void: closed.emit())
 	top.add_child(close)
-	if my_team:
-		var squad_row := HBoxContainer.new()
-		squad_row.add_theme_constant_override("separation", UiTheme.sp(6))
-		root.add_child(squad_row)
-		var sq_group := ButtonGroup.new()
-		var tid0: String = state.user_player().team_id
-		var ros: TeamRoster = state.rosters.get(tid0)
-		for sq in [["active", "Roster (%d)" % (ros.active_ids.size() if ros != null else 0)], ["practice", "Practice squad (%d)" % (ros.practice_ids.size() if ros != null else 0)], ["ir", "Injured reserve (%d)" % (ros.ir_ids.size() if ros != null else 0)]]:
-			var sb := Button.new()
-			sb.text = String(sq[1])
-			sb.toggle_mode = true
-			sb.button_group = sq_group
-			sb.button_pressed = squad == String(sq[0])
-			var sqk: String = String(sq[0])
-			sb.pressed.connect(func() -> void:
-				squad = sqk
-				_refresh())
-			squad_row.add_child(sb)
 	var tabrow := HBoxContainer.new()
 	tabrow.add_theme_constant_override("separation", UiTheme.sp(6))
 	root.add_child(tabrow)
-	for c in (StatsBoard.ROSTER_CATEGORIES if my_team else StatsBoard.CATEGORIES):
+	for c in StatsBoard.CATEGORIES:
 		var b := Button.new()
 		b.text = String(c).capitalize()
 		b.toggle_mode = true
@@ -111,17 +117,16 @@ func _ready() -> void:
 	team_opt.add_item("All teams")
 	conf_opt = OptionButton.new()
 	conf_opt.add_item("Both")
-	if not my_team:
-		filters.add_child(_label("Team", 13, MUTED))
-		for t in state.league.team_ids():
-			team_opt.add_item(String(t))
-		team_opt.item_selected.connect(func(_i: int) -> void: _refresh())
-		filters.add_child(team_opt)
-		filters.add_child(_label("Conference", 13, MUTED))
-		for cf in state.league.conference_ids():
-			conf_opt.add_item(String(cf))
-		conf_opt.item_selected.connect(func(_i: int) -> void: _refresh())
-		filters.add_child(conf_opt)
+	filters.add_child(_label("Team", 13, MUTED))
+	for t in state.league.team_ids():
+		team_opt.add_item(String(t))
+	team_opt.item_selected.connect(func(_i: int) -> void: _refresh())
+	filters.add_child(team_opt)
+	filters.add_child(_label("Conference", 13, MUTED))
+	for cf in state.league.conference_ids():
+		conf_opt.add_item(String(cf))
+	conf_opt.item_selected.connect(func(_i: int) -> void: _refresh())
+	filters.add_child(conf_opt)
 	filters.add_child(_label("Min games", 13, MUTED))
 	min_gp = SpinBox.new()
 	min_gp.min_value = 0
@@ -187,6 +192,11 @@ func _rebuild() -> void:
 	for p in StatsBoard.POSITIONS[category]:
 		pos_opt.add_item(String(p))
 		_pos_values.append(String(p))
+	if my_team:
+		_build_chips()
+		if category == "overview":
+			_rebuild_roster()
+			return
 	var cols: Array = StatsBoard.columns(category)
 	tree.clear()
 	tree.columns = 3 + cols.size()
@@ -240,6 +250,8 @@ func open_player(id: String) -> void:
 	page = PlayerPageScreen.new()
 	page.state = state
 	page.player_id = id
+	if my_team:
+		page.back_text = "Back to my team"
 	page.closed.connect(_close_page)
 	add_child(page)
 
@@ -251,6 +263,16 @@ func _close_page() -> void:
 
 
 func _on_title(column: int, _button: int) -> void:
+	if my_team and category == "overview":
+		if String(ROSTER_COLS[column][2]) == "":
+			return
+		if sort_col == column:
+			descending = not descending
+		else:
+			sort_col = column
+			descending = true
+		_refresh()
+		return
 	if column < 3:
 		return
 	if sort_col == column - 3:
@@ -279,6 +301,9 @@ func filters() -> Dictionary:
 
 
 func _refresh() -> void:
+	if my_team and category == "overview":
+		_refresh_roster()
+		return
 	var cols: Array = StatsBoard.columns(category)
 	var rows: Array = StatsBoard.rows(state, category, filters(), sort_col, descending)
 	var sc: int = sort_col
@@ -300,11 +325,13 @@ func _refresh() -> void:
 		it.set_text(0, str(int(r["rank"])))
 		var tag: String = String(r["tag"])
 		var prec: PlayerRecord = state.players.get(String(r["id"]))
+		if my_team:
+			tag = (" (injured: %s)" % String(prec.injury.get("name", ""))) if prec != null and not prec.injury.is_empty() else ""
+		it.set_text(1, "%s%s" % [String(r["name"]), tag] if my_team else "%s  %s" % [String(r["name"]), String(r["team"])])
 		if my_team and prec != null and not prec.injury.is_empty():
-			tag = "INJURED: %s" % String(prec.injury.get("name", ""))
-		it.set_text(1, "%s  %s" % [String(r["name"]), ("(" + tag + ")") if my_team else String(r["team"])])
-		if my_team and prec != null and not prec.injury.is_empty():
-			it.set_custom_color(1, Color(1.0, 0.55, 0.55))
+			it.set_custom_color(1, UiTheme.col("bad"))
+		if my_team:
+			it.set_custom_minimum_height(ROW_H)
 		it.set_text(2, String(r["pos"]))
 		it.set_text_alignment(0, HORIZONTAL_ALIGNMENT_CENTER)
 		it.set_text_alignment(2, HORIZONTAL_ALIGNMENT_CENTER)
@@ -316,5 +343,600 @@ func _refresh() -> void:
 		if bool(r["is_user"]):
 			for c in 3 + cols.size():
 				it.set_custom_color(c, UiTheme.col(GOLD))
+				if my_team:
+					it.set_custom_bg_color(c, _soft(GOLD, 0.22))
 		shown += 1
 	info.text = "Showing %d of %d players. Click a column to sort by it; your player is highlighted." % [shown, rows.size()]
+	_fit_tree(shown)
+
+
+# ============================================================================================================ the team page
+# A dashboard in the style of the player page: a header strip (team badge, standing, next game), a row of tiles (the season,
+# the front office and the cap, the starting units against the league), then the squad: an overview table (ability and
+# potential stars, role, contract, grade) and every stats category.
+
+func _soft(role: String, alpha: float) -> Color:
+	var c: Color = UiTheme.col(role)
+	return Color(c.r, c.g, c.b, alpha)
+
+
+## The page scrolls as a whole: the table is as tall as its rows.
+func _fit_tree(n: int) -> void:
+	if not my_team:
+		return
+	tree.custom_minimum_size = Vector2(0, 60 + n * (ROW_H + tree.get_theme_constant("v_separation")))
+	_measure_tree.call_deferred()
+
+
+## After layout: the exact height of every row (the estimate above can be a few pixels short, which shows a scrollbar).
+func _measure_tree() -> void:
+	var r0: TreeItem = tree.get_root()
+	if r0 == null or r0.get_child_count() == 0:
+		return
+	var last: TreeItem = r0.get_child(r0.get_child_count() - 1)
+	var rect: Rect2 = tree.get_item_area_rect(last)
+	if rect.size.y <= 0.0:
+		return
+	tree.custom_minimum_size = Vector2(0, rect.end.y + tree.get_scroll().y + 24.0)
+
+
+func _head(text: String) -> Label:
+	var l := Label.new()
+	l.text = text
+	l.theme_type_variation = &"LabelSection"
+	return l
+
+
+## A card in a row that shares the width by `ratio`; returns the box to fill.
+func _card(parent: Control, title: String, ratio: float = 1.0) -> VBoxContainer:
+	var c := UiTheme.card()
+	c.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	c.size_flags_stretch_ratio = ratio
+	parent.add_child(c)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", UiTheme.sp(6))
+	c.add_child(v)
+	if title != "":
+		v.add_child(_head(title))
+	return v
+
+
+func _fact(grid: GridContainer, caption: String, value: String, role: String = "text") -> void:
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_child(_label(caption.to_upper(), 11, MUTED))
+	v.add_child(_label(value, 15, role))
+	grid.add_child(v)
+
+
+func _tinted(role: String, alpha: float) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = _soft(role, alpha)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 3
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+
+static func ordinal(n: int) -> String:
+	var suf: String = "th"
+	if n % 100 < 11 or n % 100 > 13:
+		suf = String(["th", "st", "nd", "rd", "th", "th", "th", "th", "th", "th"][n % 10])
+	return "%d%s" % [n, suf]
+
+
+## The division and conference of a team: {div, conf, teams (the division's ids)}.
+func _division(tid: String) -> Dictionary:
+	for c in state.league.conferences:
+		for d in c["divisions"]:
+			if (d["teams"] as Array).has(tid):
+				var ids: Array = []
+				for t in d["teams"]:
+					ids.append(String(t))
+				return {"div": String(d.get("label", d["id"])), "conf": String(c.get("label", c["id"])), "teams": ids}
+	return {"div": "", "conf": "", "teams": [tid]}
+
+
+func _standings() -> Standings:
+	if not state.standings.has(str(int(state.season.get("year", 0)))):
+		return null
+	return CareerSeason.standings(state)
+
+
+func _build_team(root: VBoxContainer) -> void:
+	category = "overview"
+	_seasons = StatsBoard.seasons(state)
+	if not _seasons.is_empty():
+		season = String(_seasons[0])
+	var tid: String = state.user_player().team_id
+	var ros: TeamRoster = state.rosters.get(tid)
+	var s: Standings = _standings()
+	if ros != null:
+		_team_header(root, tid, ros, s)
+		var tiles := HBoxContainer.new()
+		tiles.add_theme_constant_override("separation", UiTheme.sp(12))
+		root.add_child(tiles)
+		_season_tile(tiles, tid, s)
+		_office_tile(tiles, tid, ros)
+		_units_tile(tiles, tid)
+	else:
+		var top := HBoxContainer.new()
+		root.add_child(top)
+		var tl := _label("MY TEAM: not on a team", 24)
+		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top.add_child(tl)
+		var cb := UiTheme.button("Back to the hub")
+		cb.pressed.connect(func() -> void: closed.emit())
+		top.add_child(cb)
+	# ---- the squad
+	var pv := _card(root, "")
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", UiTheme.sp(8))
+	pv.add_child(head)
+	var ph := _head("PLAYERS")
+	ph.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	head.add_child(ph)
+	var sq_group := ButtonGroup.new()
+	for sq in [["active", "Roster (%d)" % (ros.active_ids.size() if ros != null else 0)], ["practice", "Practice squad (%d)" % (ros.practice_ids.size() if ros != null else 0)], ["ir", "Injured reserve (%d)" % (ros.ir_ids.size() if ros != null else 0)]]:
+		var sb := Button.new()
+		sb.text = String(sq[1])
+		sb.toggle_mode = true
+		sb.button_group = sq_group
+		sb.button_pressed = squad == String(sq[0])
+		var sqk: String = String(sq[0])
+		sb.pressed.connect(func() -> void:
+			squad = sqk
+			_refresh())
+		head.add_child(sb)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(sp)
+	season_opt = OptionButton.new()
+	for y in _seasons:
+		season_opt.add_item("%s season%s" % [y, " (current)" if y == str(int(state.season.get("year", 0))) else ""])
+	season_opt.item_selected.connect(func(i: int) -> void:
+		season = String(_seasons[i])
+		_refresh())
+	head.add_child(season_opt)
+	head.add_child(_label("Min games", 13, MUTED))
+	min_gp = SpinBox.new()
+	min_gp.min_value = 0
+	min_gp.max_value = 17
+	min_gp.value_changed.connect(func(_v: float) -> void: _refresh())
+	head.add_child(min_gp)
+	search = LineEdit.new()
+	search.placeholder_text = "Search the squad"
+	search.custom_minimum_size = Vector2(200, 0)
+	search.text_changed.connect(func(_t: String) -> void: _refresh())
+	head.add_child(search)
+	var tabrow := HBoxContainer.new()
+	tabrow.add_theme_constant_override("separation", UiTheme.sp(6))
+	pv.add_child(tabrow)
+	for c in StatsBoard.ROSTER_CATEGORIES:
+		var b := Button.new()
+		b.text = String(c).capitalize()
+		b.toggle_mode = true
+		b.button_pressed = c == category
+		b.pressed.connect(_pick_category.bind(String(c)))
+		tabrow.add_child(b)
+		tabs[c] = b
+	chip_row = HBoxContainer.new()
+	chip_row.add_theme_constant_override("separation", UiTheme.sp(4))
+	pv.add_child(chip_row)
+	# the filters the league table shows; here they stay hidden (the position is picked with the chips)
+	pos_opt = OptionButton.new()
+	team_opt = OptionButton.new()
+	team_opt.add_item("All teams")
+	conf_opt = OptionButton.new()
+	conf_opt.add_item("Both")
+	for o in [pos_opt, team_opt, conf_opt]:
+		(o as Control).visible = false
+		pv.add_child(o)
+	group_scroll = ScrollContainer.new()
+	group_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	group_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	group_scroll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pv.add_child(group_scroll)
+	group_row = HBoxContainer.new()
+	group_row.add_theme_constant_override("separation", 0)
+	group_scroll.add_child(group_row)
+	tree = Tree.new()
+	tree.hide_root = true
+	tree.column_titles_visible = true
+	tree.select_mode = Tree.SELECT_ROW
+	tree.add_theme_font_size_override("font_size", UiTheme.fs(14))
+	tree.column_title_clicked.connect(_on_title)
+	tree.item_selected.connect(_on_row)
+	pv.add_child(tree)
+	info = _label("", 12, MUTED)
+	info.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	pv.add_child(info)
+
+
+# ------------------------------------------------------------------------------------------------------------ header and tiles
+
+func _team_header(root: VBoxContainer, tid: String, ros: TeamRoster, s: Standings) -> void:
+	var hero := UiTheme.card()
+	root.add_child(hero)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", UiTheme.sp(18))
+	hero.add_child(h)
+	# the team badge in its colours
+	var badge := PanelContainer.new()
+	var bsb := StyleBoxFlat.new()
+	var tcol := Color(ros.color_hex)
+	bsb.bg_color = tcol
+	bsb.set_corner_radius_all(10)
+	bsb.border_color = Color(ros.alt_hex)
+	bsb.set_border_width_all(3)
+	badge.add_theme_stylebox_override("panel", bsb)
+	badge.custom_minimum_size = Vector2(118, 104)
+	var ab := Label.new()
+	ab.text = tid
+	ab.add_theme_font_size_override("font_size", UiTheme.fs(38))
+	ab.add_theme_color_override("font_color", Color.WHITE if tcol.get_luminance() < 0.55 else Color(0.08, 0.08, 0.1))
+	ab.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ab.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	badge.add_child(ab)
+	h.add_child(badge)
+	var info_v := VBoxContainer.new()
+	info_v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_v.add_theme_constant_override("separation", UiTheme.sp(2))
+	h.add_child(info_v)
+	var nm := _label(ros.display_name().to_upper(), 28)
+	nm.theme_type_variation = &"LabelTitle"
+	info_v.add_child(nm)
+	var dv: Dictionary = _division(tid)
+	info_v.add_child(_label("%s  ·  %s  ·  Head coach %s" % [dv["div"], dv["conf"], String(ros.coordinators.get("head_coach", "?"))], 16, MUTED))
+	if s != null and s.teams.has(tid):
+		var place: int = s.order(dv["teams"]).find(tid) + 1
+		info_v.add_child(_label("%s in the %s at %s" % [ordinal(place), dv["div"], s.record_text(tid)], 16, "good"))
+	info_v.add_child(_label(_next_game_text(s), 14, MUTED))
+	# the headline numbers, then the way back
+	var r: Dictionary = s.teams.get(tid, {}) if s != null else {}
+	var diff: int = int(r.get("pf", 0)) - int(r.get("pa", 0))
+	var space: int = Contracts.cap_space_k(state, tid)
+	for kv in [["RECORD", s.record_text(tid) if not r.is_empty() else "0-0", GOLD], ["POINT DIFF", ("%+d" % diff) if diff != 0 else "0", "good" if diff > 0 else ("bad" if diff < 0 else GOLD)],
+			["CAP SPACE", Contracts.money(space), GOLD if space >= 0 else "bad"]]:
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 0)
+		box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		box.custom_minimum_size = Vector2(120, 0)
+		var cap := _label(String(kv[0]), 11, MUTED)
+		cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(cap)
+		var val := _label(String(kv[1]), 30, String(kv[2]))
+		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(val)
+		h.add_child(box)
+	var back := UiTheme.button("Back to the hub")
+	back.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	back.pressed.connect(func() -> void: closed.emit())
+	h.add_child(back)
+
+
+func _next_game_text(s: Standings) -> String:
+	var wk: int = state.calendar.week()
+	if wk <= 0:
+		return state.calendar.describe()
+	var g: Dictionary = CareerSeason.user_game(state, wk)
+	if g.is_empty():
+		return "Week %d: bye week." % wk
+	var opp: String = String(g["opp"])
+	var orr: TeamRoster = state.rosters.get(opp)
+	return "Week %d: %s %s%s" % [wk, "vs" if bool(g["is_home"]) else "at", orr.display_name() if orr != null else opp, (" (%s)" % s.record_text(opp)) if s != null and s.teams.has(opp) else ""]
+
+
+func _season_tile(row: HBoxContainer, tid: String, s: Standings) -> void:
+	var v := _card(row, "SEASON", 1.0)
+	if s == null or not s.teams.has(tid) or s.games_played(tid) == 0:
+		v.add_child(_label("No games played yet this season.", 14, MUTED))
+		return
+	var r: Dictionary = s.teams[tid]
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", UiTheme.sp(16))
+	g.add_theme_constant_override("v_separation", UiTheme.sp(8))
+	v.add_child(g)
+	var dv: Dictionary = _division(tid)
+	_fact(g, "Record", s.record_text(tid), GOLD)
+	_fact(g, "Division", "%s of %d" % [ordinal(s.order(dv["teams"]).find(tid) + 1), (dv["teams"] as Array).size()])
+	_fact(g, "Points for", str(int(r["pf"])))
+	_fact(g, "Points against", str(int(r["pa"])))
+	_fact(g, "Home / away", "%d-%d / %d-%d" % [int(r["home_w"]), int(r["home_l"]), int(r["away_w"]), int(r["away_l"])])
+	_fact(g, "Division games", "%d-%d" % [int(r["dw"]), int(r["dl"])])
+	var stk: int = int(r["streak"])
+	_fact(g, "Streak", ("Won %d" % stk) if stk > 0 else (("Lost %d" % -stk) if stk < 0 else "-"), "good" if stk > 0 else ("bad" if stk < 0 else "text"))
+	# the last game
+	var last: Dictionary = {}
+	for gm in s.games:
+		if String(gm["home"]) == tid or String(gm["away"]) == tid:
+			last = gm
+	if not last.is_empty():
+		var home: bool = String(last["home"]) == tid
+		var us: int = int(last["home_score"] if home else last["away_score"])
+		var them: int = int(last["away_score"] if home else last["home_score"])
+		var res: String = "W" if us > them else ("L" if us < them else "T")
+		_fact(g, "Last game", "%s %d-%d %s %s" % [res, us, them, "vs" if home else "at", String(last["away"] if home else last["home"])], "good" if res == "W" else ("bad" if res == "L" else "text"))
+
+
+## A caption, a bar and its number.
+func _bar_row(parent: Control, caption: String, value: float, text: String) -> void:
+	var mh := HBoxContainer.new()
+	mh.add_theme_constant_override("separation", UiTheme.sp(8))
+	var ml := _label(caption, 13, MUTED)
+	ml.custom_minimum_size = Vector2(120, 0)
+	mh.add_child(ml)
+	var bar := ProgressBar.new()
+	bar.max_value = 100
+	bar.value = value
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(70, 10)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mh.add_child(bar)
+	mh.add_child(_label(text, 13))
+	parent.add_child(mh)
+
+
+func _office_tile(row: HBoxContainer, tid: String, ros: TeamRoster) -> void:
+	var v := _card(row, "FRONT OFFICE", 1.15)
+	var g: Dictionary = GeneralManager.of(state, tid)
+	v.add_child(_label("GM %s" % String(g.get("name", "?")), 16, GOLD))
+	v.add_child(_label("%s philosophy%s" % [String(g.get("philosophy", "balanced")).replace("_", " ").capitalize(), (", in charge since %d" % int(g["since"])) if g.has("since") else ""], 13, MUTED))
+	for kv in [["Scouting", "scouting"], ["Negotiation", "negotiation"], ["Cap management", "cap"], ["Aggression", "aggression"]]:
+		var n: int = int(g.get(String(kv[1]), 0))
+		_bar_row(v, String(kv[0]), float(n), str(n))
+	var cap: int = Contracts.cap_k(state.calendar.year())
+	var pay: int = Contracts.payroll_k(state, tid)
+	_bar_row(v, "Payroll", 100.0 * float(pay) / float(maxi(1, cap)), "%s of %s" % [Contracts.money(pay), Contracts.money(cap)])
+	var co: Dictionary = ros.coordinators
+	v.add_child(_label("Coordinators: %s (offense), %s (defense)" % [String((co.get("oc", {}) as Dictionary).get("name", "?")), String((co.get("dc", {}) as Dictionary).get("name", "?"))], 12, MUTED))
+
+
+## Every team's starting units: {team id: [average overall of the starters, one per UNITS entry (-1 when nobody)]}.
+func _unit_scores() -> Dictionary:
+	var out: Dictionary = {}
+	for t in state.rosters:
+		var r2: TeamRoster = state.rosters[t]
+		var ids: Array = r2.depth.values()
+		for job in ["K", "P"]:
+			if r2.specials.has(job) and not ids.has(r2.specials[job]):
+				ids.append(r2.specials[job])
+		var vals: Array = []
+		for u in UNITS:
+			var tot: float = 0.0
+			var n: int = 0
+			for id in ids:
+				var p: PlayerRecord = state.players.get(String(id))
+				if p != null and (u[1] as Array).has(p.position):
+					tot += CareerProgression.overall(p)
+					n += 1
+			vals.append(tot / float(n) if n > 0 else -1.0)
+		out[t] = vals
+	return out
+
+
+func _units_tile(row: HBoxContainer, tid: String) -> void:
+	var v := _card(row, "STARTING UNITS", 1.3)
+	var all: Dictionary = _unit_scores()
+	var n_teams: int = all.size()
+	v.add_child(_label("The starters' average overall, ranked against all %d teams." % n_teams, 12, MUTED))
+	var g := GridContainer.new()
+	g.columns = 2
+	g.add_theme_constant_override("h_separation", UiTheme.sp(10))
+	g.add_theme_constant_override("v_separation", 3)
+	v.add_child(g)
+	var mine: Array = all.get(tid, [])
+	for i in UNITS.size():
+		var val: float = float(mine[i]) if i < mine.size() else -1.0
+		var rank: int = 1
+		for t in all:
+			if t != tid and float(all[t][i]) > val:
+				rank += 1
+		var quarter: int = maxi(1, n_teams / 4)
+		var role: String = "good" if rank <= quarter else ("bad" if rank > n_teams - quarter else "muted")
+		var p := _tinted(role, 0.22 if role != "muted" else 0.06)
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var h := HBoxContainer.new()
+		p.add_child(h)
+		var nl := _label(String(UNITS[i][0]), 14)
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(nl)
+		var vl := _label(str(roundi(val)) if val >= 0.0 else "-", 14, role if role != "muted" else "text")
+		vl.custom_minimum_size = Vector2(30, 0)
+		vl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		h.add_child(vl)
+		var rl := _label(ordinal(rank) if val >= 0.0 else "", 12, MUTED)
+		rl.custom_minimum_size = Vector2(40, 0)
+		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		h.add_child(rl)
+		g.add_child(p)
+	v.add_child(_label("Green: top quarter of the league.  Red: bottom quarter.", 11, MUTED))
+
+
+# ------------------------------------------------------------------------------------------------------------ the squad table
+
+## The position chips (All, QB, RB, ...) for the current category.
+func _build_chips() -> void:
+	for c in _chips:
+		(c as Node).queue_free()
+	_chips.clear()
+	var grp := ButtonGroup.new()
+	for i in _pos_values.size():
+		var b := Button.new()
+		b.text = "All" if i == 0 else String(_pos_values[i])
+		b.toggle_mode = true
+		b.button_group = grp
+		b.button_pressed = i == 0
+		b.custom_minimum_size = Vector2(48, 0)
+		b.pressed.connect(func() -> void:
+			pos_opt.select(i)
+			_refresh())
+		chip_row.add_child(b)
+		_chips.append(b)
+	pos_opt.select(0)
+
+
+func _rebuild_roster() -> void:
+	tree.clear()
+	tree.columns = ROSTER_COLS.size()
+	for i in ROSTER_COLS.size():
+		tree.set_column_title(i, String(ROSTER_COLS[i][0]))
+		tree.set_column_custom_minimum_width(i, int(ROSTER_COLS[i][1]))
+		tree.set_column_expand(i, i == C_NAME)
+		tree.set_column_title_alignment(i, HORIZONTAL_ALIGNMENT_LEFT if i == C_NAME or i == C_ROLE else HORIZONTAL_ALIGNMENT_CENTER)
+	for c in group_row.get_children():
+		c.queue_free()
+	_refresh_roster()
+
+
+func _pot_letter(p: PlayerRecord) -> String:
+	if p.id == state.user_player_id:
+		return String(p.potential.get("letter", ""))
+	if p.age <= 24 and p.potential.has("scouted_letter"):
+		return String(p.potential["scouted_letter"])
+	return ""
+
+
+## His place on the team, and an order for sorting (starters first).
+func _role_of(p: PlayerRecord, ros: TeamRoster) -> Array:
+	if ros == null:
+		return ["-", 9]
+	if ros.ir_ids.has(p.id):
+		return ["Injured reserve", 5]
+	if ros.practice_ids.has(p.id):
+		return ["Practice squad", 4]
+	if ros.is_starter(p):
+		return [("Starter, %s" % Slots.label(p.slot)) if p.slot != "" else "Starter", 0]
+	for job in ["K", "P", "LS"]:
+		if String(ros.specials.get(job, "")) == p.id:
+			return ["Specialist", 0]
+	match p.squad_tier:
+		"role":
+			return ["Role player", 1]
+		"backup":
+			return ["Backup", 2]
+	return ["Reserve", 3]
+
+
+func _refresh_roster() -> void:
+	var rows: Array = StatsBoard.rows(state, "overview", filters(), 1, true)
+	var ros: TeamRoster = state.rosters.get(state.user_player().team_id)
+	var data: Array = []
+	for r in rows:
+		var p: PlayerRecord = state.players.get(String(r["id"]))
+		if p == null:
+			continue
+		var vals: Array = r["vals"]
+		var letter: String = _pot_letter(p)
+		var role: Array = _role_of(p, ros)
+		var yrs: int = int(p.contract.get("years", 0))
+		var pi: int = POS_ORDER.find(p.position)
+		data.append({"id": p.id, "rec": p, "num": p.number, "name": p.name, "pos": DepthRules.detail_of(p), "pos_i": pi if pi >= 0 else 99, "age": p.age,
+			"ovr": CareerProgression.overall(p), "pot": PlayerPageScreen.letter_stars(letter) if letter != "" else -1.0, "letter": letter,
+			"role": String(role[0]), "role_i": int(role[1]), "salary": int(p.contract.get("salary_k", 0)) if yrs > 0 else 0, "yrs": yrs,
+			"gp": float(vals[2]), "rtg": float(vals[3]), "snaps": float(vals[4]) + float(vals[5]), "user": bool(r["is_user"])})
+	if sort_col < 0:
+		data.sort_custom(func(a, b):
+			if int(a["pos_i"]) != int(b["pos_i"]):
+				return int(a["pos_i"]) < int(b["pos_i"])
+			if int(a["role_i"]) != int(b["role_i"]):
+				return int(a["role_i"]) < int(b["role_i"])
+			return float(a["ovr"]) > float(b["ovr"]))
+	else:
+		var key: String = String(ROSTER_COLS[sort_col][2])
+		var asc_first: bool = key in ["name", "pos", "role", "num"]
+		var desc: bool = descending != asc_first
+		var k2: String = String({"pos": "pos_i", "role": "role_i"}.get(key, key))
+		data.sort_custom(func(a, b): return (a[k2] > b[k2]) if desc else (a[k2] < b[k2]))
+	for i in ROSTER_COLS.size():
+		tree.set_column_title(i, String(ROSTER_COLS[i][0]) + (((" v" if descending else " ^") if i == sort_col else "")))
+	tree.clear()
+	var root_item: TreeItem = tree.create_item()
+	var shown: int = 0
+	for d in data:
+		if shown >= MAX_ROWS:
+			break
+		var p2: PlayerRecord = d["rec"]
+		var it: TreeItem = tree.create_item(root_item)
+		it.set_custom_minimum_height(ROW_H)
+		it.set_metadata(0, String(d["id"]))
+		var hurt: bool = not p2.injury.is_empty()
+		if hurt or bool(d["user"]):
+			it.set_cell_mode(0, TreeItem.CELL_MODE_CUSTOM)
+			it.set_custom_draw_callback(0, _draw_pill.bind("INJ" if hurt else "YOU", "bad" if hurt else GOLD, true))
+			if hurt:
+				it.set_tooltip_text(0, "Injured: " + InjuryCare.describe(p2))
+		it.set_text(1, str(int(d["num"])))
+		it.set_text(2, String(d["name"]))
+		if hurt:
+			it.set_custom_color(2, UiTheme.col("bad"))
+			it.set_tooltip_text(2, "Injured: " + InjuryCare.describe(p2))
+		it.set_text(3, String(d["pos"]))
+		it.set_text(4, str(int(d["age"])))
+		it.set_cell_mode(5, TreeItem.CELL_MODE_CUSTOM)
+		it.set_custom_draw_callback(5, _draw_stars.bind(PlayerPageScreen.ovr_stars(float(d["ovr"]))))
+		it.set_tooltip_text(5, PlayerPageScreen.ability_word(float(d["ovr"])))
+		it.set_text(6, str(roundi(float(d["ovr"]))))
+		if float(d["pot"]) >= 0.0:
+			it.set_cell_mode(7, TreeItem.CELL_MODE_CUSTOM)
+			it.set_custom_draw_callback(7, _draw_stars.bind(float(d["pot"])))
+			it.set_tooltip_text(7, "Potential %s%s" % [String(d["letter"]), "" if bool(d["user"]) else " (scouted)"])
+		else:
+			it.set_text(7, "-")
+			it.set_tooltip_text(7, "The scouts only grade the potential of players 24 and under.")
+		it.set_text(C_ROLE, String(d["role"]))
+		it.set_tooltip_text(C_ROLE, String(d["role"]))
+		if int(d["role_i"]) == 0:
+			it.set_custom_color(C_ROLE, UiTheme.col("good"))
+		it.set_text(9, Contracts.money(int(d["salary"])) if int(d["salary"]) > 0 else "-")
+		it.set_text(10, str(int(d["yrs"])) if int(d["yrs"]) > 0 else "-")
+		var gp: int = maxi(0, int(d["gp"]))
+		it.set_text(11, str(gp) if gp > 0 else "-")
+		if gp > 0 and float(d["rtg"]) > 0.0:
+			var rt: float = float(d["rtg"])
+			var rrole: String = "good" if rt >= 65.0 else ("bad" if rt < 50.0 else "muted")
+			it.set_cell_mode(12, TreeItem.CELL_MODE_CUSTOM)
+			it.set_custom_draw_callback(12, _draw_pill.bind("%.1f" % rt, rrole, rt >= 75.0))
+		else:
+			it.set_text(12, "-")
+		var snaps: int = maxi(0, roundi(float(d["snaps"])))
+		it.set_text(13, str(snaps) if snaps > 0 else "-")
+		for c in ROSTER_COLS.size():
+			if c != C_NAME and c != C_ROLE:
+				it.set_text_alignment(c, HORIZONTAL_ALIGNMENT_CENTER)
+			if bool(d["user"]):
+				it.set_custom_bg_color(c, _soft(GOLD, 0.22))
+				if c != 0 and c != C_ROLE:
+					it.set_custom_color(c, UiTheme.col(GOLD))
+		shown += 1
+	info.text = "%d players. Ability: stars from the overall (95+ is five). Potential: the letter (yours, or the scouts' for players 24 and under). RTG: average game grade (green 65+, solid green 75+, red under 50). Click a column to sort; click a player to open his page." % shown
+	_fit_tree(shown)
+
+
+func _draw_stars(_item: TreeItem, rect: Rect2, value: float) -> void:
+	PlayerPageScreen.Stars.paint(tree, Vector2(rect.position.x + 6.0, rect.get_center().y), value, 7.5)
+
+
+## A rounded tag in a cell: `strong` fills it with the colour, else a soft tint with coloured text.
+func _draw_pill(_item: TreeItem, rect: Rect2, text: String, role: String, strong: bool) -> void:
+	var font: Font = tree.get_theme_font("font")
+	var fsz: int = tree.get_theme_font_size("font_size")
+	var w: float = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz).x + 14.0
+	var hgt: float = float(fsz) + 8.0
+	var r := Rect2(rect.get_center().x - w / 2.0, rect.get_center().y - hgt / 2.0, w, hgt)
+	var sb := StyleBoxFlat.new()
+	var base: Color = UiTheme.col(role)
+	sb.bg_color = Color(base.r, base.g, base.b, 0.9 if strong else 0.25)
+	sb.set_corner_radius_all(5)
+	tree.draw_style_box(sb, r)
+	var tc: Color = UiTheme.col("text") if role == MUTED else base
+	if strong:
+		tc = Color.WHITE if base.get_luminance() < 0.6 else Color(0.08, 0.08, 0.1)
+	tree.draw_string(font, Vector2(r.position.x + 7.0, r.get_center().y + float(fsz) * 0.36), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz, tc)

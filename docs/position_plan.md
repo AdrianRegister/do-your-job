@@ -524,7 +524,7 @@ Data: `data/career/injuries.json` (rates, the 15 injuries, position weights, rec
 
 **Free agents:** cut-downs and unsigned prospects already left free agents in the pool; now they are used: when a team is short (injuries, IR) it promotes from its practice squad, then signs the best healthy free agent of the position, and if the pool has nobody a street free agent (about 55 overall) is created. The pool ages and develops once a year and is capped per position group (the worst retire) so the save does not grow without end.
 
-**My team page:** the career hub's "My team" (`StatsTableScreen` in `my_team` mode): roster, practice squad and injured reserve tabs, an overview (age, overall, games, snaps) and every stats category with the same filters and search as the league table; injured players show in red with the injury.
+**My team page:** the career hub's "My team" (`StatsTableScreen` in `my_team` mode), a dashboard in the style of the player page: a header (team badge, division place, next game, record, point differential, cap space), tiles for the season, the front office and payroll, and the starting units ranked against the league, then the squad: roster, practice squad and injured reserve toggles, position chips, an overview table (ability and potential stars, role, contract, games, grade pill, snaps) and every stats category; injured players are tagged and shown in red.
 
 Tools: `injury_check.gd` (rates by type, position and injury), `injury_career_check.gd` (a season of injuries: IR, upkeep, depth charts, recovery), `injury_user_check.gd` (the user's injury start to finish), `team_page_check.gd`.
 

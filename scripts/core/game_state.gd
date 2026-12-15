@@ -44,6 +44,10 @@ var momentum_events: Array = []   # lines about momentum swings, shown after the
 var injuries_on: bool = false     # career games: players can get hurt (Quick Game: no injuries)
 var injury_events: Array = []     # every injury of this game: {uid, name, team_id, pos, injury, type, weeks, series, snap, user}
 
+var record_kicks: bool = false     # the UI wants the kickoffs the computer takes (for their animation)
+var kick_log: Array = []          # those kickoffs, oldest first: {team (the receiving team), ko (the roll), call}
+var opening_pending: bool = false  # the opening kickoff has not been played yet (it is played by the first prepare_play, once the role and the site are set)
+var conv_team: Team = null        # the team that just scored and is going for two: the next snap is its try from the 2-yard line
 var kick_queue: Array = []        # kicks a HUMAN kicker takes, in order ({kind: "xp" | "kickoff", team}); empty in every game without a human kicker
 var wind_base: float = -1.0       # the game's wind speed in mph (a stadium's typical wind, or a random one for a human kicker); -1 = not drawn yet
 var site: Dictionary = {}         # where the game is played (Stadiums.effects): the wind, the cold and the altitude; {} = a neutral, calm site
@@ -98,8 +102,10 @@ func start(user: Team, opp: Team, pb: Playbook, options: Dictionary = {}) -> voi
 	plays_run = 0
 	st_lines = {}
 	kick_queue = []
+	kick_log = []
 	wind_base = -1.0
 	site = {}
+	opening_pending = bool(options.get("opening_kickoff", true))   # the user's team receives (the coin toss), so the drive starts from a real kickoff
 
 
 ## Applies one of the human's pre-snap choices (a button press). Safe to call again to change it.
@@ -183,6 +189,8 @@ func spot_text() -> String:
 
 
 func down_text() -> String:
+	if conv_team != null:
+		return "Two-point try"
 	var dist: String = "Goal" if ball_on + to_go >= 100 else str(to_go)
 	return "%s & %s" % [ordinal(down), dist]
 
@@ -436,6 +444,12 @@ func choose_kick(ctx: PlayContext, group_id: String, key: String) -> void:
 func prepare_play() -> PlayContext:
 	var def_team: Team = defense()
 	sub_log = []
+	if opening_pending:
+		opening_pending = false
+		var opening: Array = []
+		_kickoff_to(user_team, opening)
+		sub_log.append_array(opening)
+		def_team = defense()
 	if not kick_queue.is_empty():
 		return _queued_ctx()
 	for t in [user_team, opp_team]:
@@ -443,10 +457,10 @@ func prepare_play() -> PlayContext:
 		t.garbage_time = quarter == 4 and clock <= 300 and lead > 17
 	var ctx: PlayContext
 	var choice: String = "go"
-	var special: String = _clock_special()
+	var special: String = "" if conv_team != null else _clock_special()
 	if special != "":
 		choice = special
-	elif down == 4:
+	elif down == 4 and conv_team == null:
 		choice = _fourth_down_choice()
 	var calls: Dictionary = {}
 	if choice == "go":
@@ -480,6 +494,12 @@ func prepare_play() -> PlayContext:
 		ctx = resolver.build_context(offense, def_team, calls["play"], calls["call"], mom, String(calls["personnel"]), String(calls["package"]),
 				momentum if def_role else 0.0, String(calls.get("formation", "")), String(calls.get("front", "")),
 				String(calls.get("motion", "")), String(calls.get("shifted_from", "")), bool(calls.get("shift_caught", false)))
+		ctx.conversion = conv_team != null
+		if ctx.conversion:
+			# a try from the 2 is the defense's best case (the whole field is shortened): a flat edge on every rep, tuned to the NFL's ~48% conversion rate
+			var conv_edge: float = float(playbook.rules.get("conversion_def_bonus", 0.0))
+			for cm in ctx.matchups:
+				cm.def_bonus += conv_edge
 		ctx.down = down   # (the reads below are built from what is on the field, including the down and distance)
 		ctx.to_go = to_go
 		ctx.ball_on = ball_on
@@ -647,7 +667,7 @@ func execute(ctx: PlayContext) -> PlayResult:
 					res.air_yards = mini(res.air_yards, res.yards)
 					res.yac_yards = res.yards - res.air_yards
 				res.touchdown = true
-				res.lines.append("TOUCHDOWN!")
+				res.lines.append("TOUCHDOWN!" if conv_team == null else "It's in!")
 	return res
 
 
@@ -827,6 +847,12 @@ func apply_result(ctx: PlayContext, res: PlayResult) -> Array:
 	var pre_ball: int = ball_on
 	var pre_sc_off: int = int(score[offense.id])
 	var pre_sc_def: int = int(score[defense().id])
+	if conv_team != null and ctx.kind == "scrimmage":
+		# a two-point try: the human's reps still count, but it is not a play for the stats, the clock or the drive
+		if role != null:
+			role.record(ctx, res)
+		_tick_fatigue(ctx)
+		return _apply_conversion(ctx, res)
 	plays_run += 1
 	if observer.is_valid():
 		observer.call(ctx, res)   # career mode: the league ledger watches every play (empty in Quick Game)
@@ -935,8 +961,8 @@ func apply_result(ctx: PlayContext, res: PlayResult) -> Array:
 	if ctx.kind == "scrimmage" or ctx.kind == "punt" or ctx.kind == "field_goal":
 		res.epa = _play_epa(pre_off, pre_down, pre_to_go, pre_ball, pre_sc_off, pre_sc_def)
 		tracker.record_epa(pre_off.id, ctx, res, pre_down)
-	if clock <= 0 and not game_over and kick_queue.is_empty():
-		_end_quarter(ev)       # (a human kicker's extra point and kickoff come first)
+	if clock <= 0 and not game_over and kick_queue.is_empty() and conv_team == null:
+		_end_quarter(ev)       # (a human kicker's extra point and kickoff come first, and so does a two-point try)
 	return ev
 
 
@@ -1019,6 +1045,15 @@ func _touchdown(team: Team, ev: Array) -> void:
 		ev.append("TOUCHDOWN %s! They win it in overtime." % team.nickname)
 		ev.append("--- FINAL (overtime) ---")
 		return
+	if _go_for_two(team):
+		# the coach goes for two: a real snap from the 2-yard line (the next play), then the kickoff
+		conv_team = team
+		offense = team
+		ball_on = 98
+		down = 1
+		to_go = 2
+		ev.append("TOUCHDOWN %s! They are going for two." % team.nickname)
+		return
 	if (_human_kicks(team, "K") or _human_snaps(team)) and clock > 0:
 		kick_queue.append({"kind": "xp", "team": team})      # the human kicks it: the extra point is the next play
 		return
@@ -1031,6 +1066,41 @@ func _touchdown(team: Team, ev: Array) -> void:
 	else:
 		ev.append("TOUCHDOWN %s! The extra point is missed. (+6)" % team.nickname)
 	_kickoff_to(other(team), ev)
+
+
+## The coach's call after a touchdown (the scoring team has just been given its 6): go for two when the chart says two points
+## are worth more than one, i.e. when they tie it or make it a one-score game that the extra point would not. Late in the fourth quarter only.
+func _go_for_two(team: Team) -> bool:
+	if quarter != 4:
+		return false
+	var d: int = int(score[team.id]) - int(score[other(team).id])     # after the touchdown, before the try
+	if clock <= 0:
+		return d == -2                                                  # no time left: only a two that ties it
+	if clock > 600:
+		return d == -2 or d == -5                                       # early in the fourth: down 2 (tie it) or 5 (a field goal ties it)
+	return d == -2 or d == -5 or d == -8 or d == -10 or d == -13 or d == -16
+
+
+## The result of a two-point try (the snap was played like any scrimmage play, from the 2): good if it reached the end zone.
+## Nothing of it counts as a play for the statistics, and it takes no time. A turnover or a sack ends it.
+func _apply_conversion(ctx: PlayContext, res: PlayResult) -> Array:
+	var ev: Array = []
+	var team: Team = conv_team
+	if res.outcome == "penalty":
+		ev.append("Flag on the try: replay it from the 2.")
+		res.seconds = 0
+		return ev
+	conv_team = null
+	if res.touchdown and ["run", "complete"].has(res.outcome):
+		_add_score(team, 2)
+		ev.append("The two-point try is GOOD! %s +2. (+8)" % team.nickname)
+	else:
+		ev.append("The two-point try fails. (+6)")
+	res.seconds = 0
+	_kickoff_to(other(team), ev)
+	if clock <= 0 and not game_over and kick_queue.is_empty():
+		_end_quarter(ev)
+	return ev
 
 
 func _add_score(team: Team, pts: int) -> void:
@@ -1047,7 +1117,10 @@ func _kickoff_to(team: Team, ev: Array = []) -> void:
 		kick_queue.append({"kind": "kickoff", "team": team})      # the human kicks or returns it: the kickoff is the next play
 		return
 	var kcall: String = StCoordinator.kickoff_call(kicking, team, _kick_sit(kicking, team), rng)
-	_apply_kickoff(team, _roll_kickoff(team, kcall, null), kcall, ev)
+	var ko: Dictionary = _roll_kickoff(team, kcall, null)
+	if record_kicks:
+		kick_log.append({"team": team, "ko": ko.duplicate(), "call": kcall})
+	_apply_kickoff(team, ko, kcall, ev)
 
 
 ## Rolls a kickoff to `team` (with a human kicker's picks and the wind when there are any).

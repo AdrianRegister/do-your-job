@@ -61,7 +61,7 @@ func _process(_d: float) -> bool:
 			wait = 8
 		1:
 			_shot("2_hub")
-			main.hub_screen.call("_show_overlay", "deals")
+			main.hub_screen.call("_show_overlay", "trades")
 			stage = 2
 			wait = 4
 		2:
