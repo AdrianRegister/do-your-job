@@ -18,7 +18,6 @@ var phase: String = "menu"
 var busy: bool = false
 
 var _pending_log: String = ""
-var _pending_odds: String = ""
 
 # menu
 var menu_root: Control
@@ -31,22 +30,36 @@ var team_keys: Array = []
 var group_keys: Array = []
 var slot_keys: Array = []
 
-# game
+# game: a scoreboard card on top, the field, and one side panel with tabs that holds everything else
 var game_root: Control
 var recap_root: Control
-var score_label: Label
 var field: FieldView
-var rep_label: RichTextLabel         # result of your last rep (right column)
-# the pre-snap card (popup)
-var popup_root: Control
-var pop_title: Label
-var pop_calls: RichTextLabel
+var score_row: HBoxContainer          # the scoreboard card's contents (rebuilt for each game: the teams' badges)
+var sb: Dictionary = {}               # the scoreboard's live labels and bars
+var tab_bar: TabBar
+var pages: Array = []                 # the side panel's pages, in the order of TABS
+const TABS: Array = ["This play", "The look", "Matchup", "Play log", "Your game"]
+const TAB_PLAY := 0
+const TAB_LOOK := 1
+const TAB_MATCHUP := 2
+const TAB_LOG := 3
+const TAB_GAME := 4
+# "This play": before the snap your assignment, odds and choices; after it, the result
+var play_head: Label
+var note_box: RichTextLabel           # a snap you are not in (the sideline, the bench, special teams)
+var pre_box: VBoxContainer
 var pop_assign: RichTextLabel
-var pop_snap: Button
-var pop_hide: Button
-var _popup_hidden: bool = false
-var _pop_calls_text: String = ""
-var _pop_assign_text: String = ""
+var alerts_box: RichTextLabel         # motion, shifts, mismatches, audibles
+var odds_pct: Label
+var choices_wrap: VBoxContainer
+var res_box: VBoxContainer
+var rep_panel: PanelContainer
+var rep_title: Label
+var rep_sub: Label
+var rep_detail: Label
+var res_text: RichTextLabel
+var _pending_res: Dictionary = {}
+var pop_calls: RichTextLabel          # "The look": both calls, the coordinators, personnel and formation
 var log_box: RichTextLabel
 var action_btn: Button
 var you_panel: StatPanel
@@ -81,7 +94,6 @@ func _ready() -> void:
 
 	_build_menu()
 	_build_game()
-	_build_popup()
 	_show_menu()
 
 
@@ -667,56 +679,86 @@ func _build_game() -> void:
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	for side in ["left", "right", "top", "bottom"]:
-		margin.add_theme_constant_override("margin_" + side, UiTheme.sp(18))
+		margin.add_theme_constant_override("margin_" + side, UiTheme.sp(12))
 	add_child(margin)
 	game_root = margin
 
-	var hb := HBoxContainer.new()
-	hb.add_theme_constant_override("separation", UiTheme.sp(20))
-	margin.add_child(hb)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", UiTheme.sp(10))
+	margin.add_child(vb)
 
-	# left column: scoreboard, big field, play-by-play log, button
-	var left := VBoxContainer.new()
-	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.add_theme_constant_override("separation", UiTheme.sp(12))
-	hb.add_child(left)
+	# 1. the scoreboard card: the score, the clock, the down and you (built for each game: the badges are the teams')
+	var score_card := UiTheme.card()
+	vb.add_child(score_card)
+	score_row = HBoxContainer.new()
+	score_row.add_theme_constant_override("separation", UiTheme.sp(14))
+	score_card.add_child(score_row)
 
-	score_label = Label.new()
-	score_label.add_theme_font_size_override("font_size", UiTheme.fs(22))
-	score_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_wrap(score_label)
-	left.add_child(score_label)
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", UiTheme.sp(12))
+	vb.add_child(body)
 
+	# 2. the field
 	field = FieldView.new()
+	field.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	field.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	field.size_flags_stretch_ratio = 3.2
-	field.custom_minimum_size = Vector2(0, 320)
-	left.add_child(field)
+	field.custom_minimum_size = Vector2(480, 320)
+	body.add_child(field)
 
-	log_box = RichTextLabel.new()
-	log_box.bbcode_enabled = true
-	log_box.scroll_following = true
-	log_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	log_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	log_box.size_flags_stretch_ratio = 1.0
-	log_box.custom_minimum_size = Vector2(0, 150)
-	log_box.add_theme_font_size_override("normal_font_size", UiTheme.fs(16))
-	log_box.add_theme_font_size_override("bold_font_size", UiTheme.fs(16))
-	left.add_child(log_box)
+	# 3. the side panel: everything else, in tabs, with the one button at the bottom
+	var side_card := UiTheme.card()
+	side_card.custom_minimum_size = Vector2(UiTheme.sp(470), 0)
+	side_card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_child(side_card)
+	var sv := VBoxContainer.new()
+	sv.add_theme_constant_override("separation", UiTheme.sp(8))
+	side_card.add_child(sv)
+	tab_bar = TabBar.new()
+	tab_bar.clip_tabs = false
+	tab_bar.add_theme_font_size_override("font_size", UiTheme.fs(14))
+	for t in TABS:
+		tab_bar.add_tab(String(t))
+	tab_bar.tab_changed.connect(_show_tab)
+	sv.add_child(tab_bar)
+	var page_host := VBoxContainer.new()
+	page_host.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sv.add_child(page_host)
+	pages = []
+	for i in TABS.size():
+		var pg: Control
+		if i == TAB_LOG:
+			pg = VBoxContainer.new()
+		else:
+			var sc := ScrollContainer.new()
+			sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			pg = sc
+		pg.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		pg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		page_host.add_child(pg)
+		pages.append(pg)
+	_build_play_page(_page_box(TAB_PLAY))
+	_build_look_page(_page_box(TAB_LOOK))
+	_build_matchup_page(_page_box(TAB_MATCHUP))
+	_build_log_page(pages[TAB_LOG])
+	_build_game_page(_page_box(TAB_GAME))
 
+	sv.add_child(HSeparator.new())
 	action_btn = UiTheme.button("", "primary")
 	action_btn.custom_minimum_size = Vector2(0, 54)
 	action_btn.add_theme_font_size_override("font_size", UiTheme.fs(20))
 	action_btn.pressed.connect(_on_action)
-	left.add_child(action_btn)
-	speed_row = HBoxContainer.new()
+	sv.add_child(action_btn)
+	speed_row = HFlowContainer.new()
 	speed_row.visible = false
-	speed_row.add_theme_constant_override("separation", UiTheme.sp(8))
+	speed_row.add_theme_constant_override("h_separation", UiTheme.sp(8))
 	var spl := Label.new()
-	spl.text = "Game speed:"
+	spl.text = "Game speed"
 	spl.add_theme_font_size_override("font_size", UiTheme.fs(13))
+	UiTheme.role(spl, MUTED)
 	speed_row.add_child(spl)
 	speed_opt = OptionButton.new()
+	speed_opt.add_theme_font_size_override("font_size", UiTheme.fs(13))
 	for i in GAME_SPEEDS.size():
 		speed_opt.add_item(String(GAME_LABELS[i]))
 	speed_opt.item_selected.connect(func(i: int) -> void: Engine.time_scale = _base_scale * float(GAME_SPEEDS[i]))
@@ -737,53 +779,263 @@ func _build_game() -> void:
 	skip_btn.add_theme_font_size_override("font_size", UiTheme.fs(13))
 	skip_btn.pressed.connect(_skip_to_my_snap)
 	speed_row.add_child(skip_btn)
-	left.add_child(speed_row)
+	sv.add_child(speed_row)
+	_show_tab(TAB_PLAY)
 
-	# right column: your player, your last rep, momentum, the matchup, live stats
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(430, 0)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	hb.add_child(scroll)
-	var right := VBoxContainer.new()
-	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right.add_theme_constant_override("separation", UiTheme.sp(14))
-	scroll.add_child(right)
 
+## The content box of a scrolling page.
+func _page_box(i: int) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", UiTheme.sp(8))
+	(pages[i] as Control).add_child(v)
+	return v
+
+
+func _show_tab(i: int) -> void:
+	for k in pages.size():
+		(pages[k] as Control).visible = k == i
+	if tab_bar.current_tab != i:
+		tab_bar.current_tab = i
+
+
+func _build_play_page(v: VBoxContainer) -> void:
+	play_head = Label.new()
+	play_head.theme_type_variation = &"LabelSection"
+	v.add_child(play_head)
+	note_box = _card_text()
+	v.add_child(note_box)
+
+	pre_box = VBoxContainer.new()
+	pre_box.add_theme_constant_override("separation", UiTheme.sp(6))
+	v.add_child(pre_box)
+	pre_box.add_child(_section_head("YOUR ASSIGNMENT"))
+	pop_assign = _card_text()
+	pre_box.add_child(pop_assign)
+	alerts_box = _card_text()
+	alerts_box.add_theme_font_size_override("normal_font_size", UiTheme.fs(14))
+	alerts_box.add_theme_font_size_override("bold_font_size", UiTheme.fs(14))
+	alerts_box.add_theme_font_size_override("italics_font_size", UiTheme.fs(14))
+	pre_box.add_child(alerts_box)
+	# the odds: the win chance large beside its bar, the parts of it under
+	var odds_card := UiTheme.card("soft")
+	pre_box.add_child(odds_card)
+	var ov := VBoxContainer.new()
+	ov.add_theme_constant_override("separation", UiTheme.sp(4))
+	odds_card.add_child(ov)
+	var oh := HBoxContainer.new()
+	oh.add_theme_constant_override("separation", UiTheme.sp(12))
+	ov.add_child(oh)
+	var ol := VBoxContainer.new()
+	ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ol.add_theme_constant_override("separation", UiTheme.sp(4))
+	oh.add_child(ol)
+	ol.add_child(_section_head("WIN CHANCE"))
+	odds_bar = ProgressBar.new()
+	odds_bar.min_value = 0
+	odds_bar.max_value = 100
+	odds_bar.show_percentage = false
+	odds_bar.custom_minimum_size = Vector2(0, 12)
+	ol.add_child(odds_bar)
+	odds_pct = Label.new()
+	odds_pct.add_theme_font_size_override("font_size", UiTheme.fs(30))
+	UiTheme.role(odds_pct, GOLD)
+	oh.add_child(odds_pct)
+	odds_label = _card_text()
+	odds_label.tooltip_text = "Rating points on your rep. Game plan: your coordinator's call and the momentum. Preparation: scheme mastery, film study and readiness. Your choices: the picks below (a read-driven pick stays hidden)."
+	odds_label.add_theme_font_size_override("normal_font_size", UiTheme.fs(14))
+	odds_label.add_theme_font_size_override("bold_font_size", UiTheme.fs(14))
+	ov.add_child(odds_label)
+	choices_wrap = VBoxContainer.new()
+	choices_wrap.add_theme_constant_override("separation", UiTheme.sp(6))
+	pre_box.add_child(choices_wrap)
+	choices_wrap.add_child(_section_head("YOUR CHOICES"))
+	decision_box = VBoxContainer.new()
+	decision_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	decision_box.add_theme_constant_override("separation", UiTheme.sp(10))
+	decision_box.visible = false
+	choices_wrap.add_child(decision_box)
+
+	res_box = VBoxContainer.new()
+	res_box.add_theme_constant_override("separation", UiTheme.sp(8))
+	res_box.visible = false
+	v.add_child(res_box)
+	rep_panel = PanelContainer.new()
+	res_box.add_child(rep_panel)
+	var rv := VBoxContainer.new()
+	rv.add_theme_constant_override("separation", 0)
+	rep_panel.add_child(rv)
+	rep_title = Label.new()
+	rep_title.add_theme_font_size_override("font_size", UiTheme.fs(22))
+	rv.add_child(rep_title)
+	rep_sub = UiTheme.label("", 13, MUTED)
+	rv.add_child(rep_sub)
+	rep_detail = UiTheme.label("", 15, "text")
+	rv.add_child(rep_detail)
+	res_text = _card_text()
+	res_text.add_theme_font_size_override("normal_font_size", UiTheme.fs(15))
+	res_text.add_theme_font_size_override("bold_font_size", UiTheme.fs(15))
+	res_box.add_child(res_text)
+
+
+func _build_look_page(v: VBoxContainer) -> void:
+	v.add_child(_section_head("THE CALLS AND THE LOOK"))
+	pop_calls = _card_text()
+	pop_calls.add_theme_font_size_override("normal_font_size", UiTheme.fs(15))
+	pop_calls.add_theme_font_size_override("bold_font_size", UiTheme.fs(15))
+	pop_calls.add_theme_font_size_override("italics_font_size", UiTheme.fs(15))
+	v.add_child(pop_calls)
+
+
+func _build_matchup_page(v: VBoxContainer) -> void:
 	you_panel = StatPanel.new("YOU")
-	right.add_child(you_panel)
+	v.add_child(you_panel)
+	opp_panel = StatPanel.new("YOUR MATCHUP")
+	v.add_child(opp_panel)
 
-	rep_label = RichTextLabel.new()
-	rep_label.bbcode_enabled = true
-	rep_label.fit_content = true
-	rep_label.scroll_active = false
-	rep_label.custom_minimum_size = Vector2(0, 40)
-	right.add_child(rep_label)
 
+func _build_log_page(v: Control) -> void:
+	log_box = RichTextLabel.new()
+	log_box.bbcode_enabled = true
+	log_box.scroll_following = true
+	log_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	log_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	log_box.add_theme_font_size_override("normal_font_size", UiTheme.fs(14))
+	log_box.add_theme_font_size_override("bold_font_size", UiTheme.fs(14))
+	v.add_child(log_box)
+
+
+func _build_game_page(v: VBoxContainer) -> void:
+	v.add_child(_section_head("MOMENTUM"))
 	mom_label = Label.new()
-	mom_label.add_theme_font_size_override("font_size", UiTheme.fs(13))
-	UiTheme.role(mom_label, MUTED)
+	mom_label.add_theme_font_size_override("font_size", UiTheme.fs(14))
 	_wrap(mom_label)
-	right.add_child(mom_label)
+	v.add_child(mom_label)
 	mom_bar = ProgressBar.new()
 	mom_bar.min_value = -3
 	mom_bar.max_value = 3
 	mom_bar.show_percentage = false
 	mom_bar.custom_minimum_size = Vector2(0, 12)
-	right.add_child(mom_bar)
+	v.add_child(mom_bar)
 	flavor_lbl = Label.new()
 	flavor_lbl.add_theme_font_size_override("font_size", UiTheme.fs(13))
 	UiTheme.role(flavor_lbl, MUTED)
 	_wrap(flavor_lbl)
-	right.add_child(flavor_lbl)
+	v.add_child(flavor_lbl)
+	v.add_child(HSeparator.new())
+	live_box = _card_text()
+	live_box.add_theme_font_size_override("normal_font_size", UiTheme.fs(15))
+	live_box.add_theme_font_size_override("bold_font_size", UiTheme.fs(15))
+	v.add_child(live_box)
 
-	opp_panel = StatPanel.new("YOUR MATCHUP")
-	right.add_child(opp_panel)
-	live_box = RichTextLabel.new()
-	live_box.bbcode_enabled = true
-	live_box.fit_content = true
-	live_box.scroll_active = false
-	live_box.custom_minimum_size = Vector2(0, 120)
-	right.add_child(live_box)
+
+# ------------------------------------------------------------ the scoreboard
+
+## The scoreboard of this game: each team's badge, name, score, timeouts and the ball; the clock and the down in the middle;
+## your player at the right.
+func _setup_scoreboard() -> void:
+	_clear_children(score_row)
+	sb = {}
+	for side in [[game.user_team, true], [game.opp_team, false]]:
+		var t: Team = side[0]
+		var mine: bool = side[1]
+		var names := VBoxContainer.new()
+		names.add_theme_constant_override("separation", 0)
+		names.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var nm := UiTheme.label(t.nickname.to_upper(), 20, "text", false)
+		var sub := UiTheme.label("", 12, MUTED, false)
+		names.add_child(nm)
+		names.add_child(sub)
+		var sc := UiTheme.label("0", 38, "text", false)
+		sc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sb["sub_" + t.id] = sub
+		sb["score_" + t.id] = sc
+		if mine:
+			score_row.add_child(RecapSummary.badge(t, Vector2(66, 54), 20))
+			score_row.add_child(names)
+			var gap := Control.new()
+			gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			score_row.add_child(gap)
+			score_row.add_child(sc)
+			# the clock and the down
+			var mid := VBoxContainer.new()
+			mid.add_theme_constant_override("separation", 0)
+			mid.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			mid.custom_minimum_size = Vector2(UiTheme.sp(220), 0)
+			var clk := UiTheme.label("", 22, "text", false)
+			clk.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			var dn := UiTheme.label("", 15, GOLD, false)
+			dn.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			mid.add_child(clk)
+			mid.add_child(dn)
+			sb["clock"] = clk
+			sb["down"] = dn
+			score_row.add_child(mid)
+		else:
+			score_row.add_child(sc)
+			var gap2 := Control.new()
+			gap2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			score_row.add_child(gap2)
+			nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			score_row.add_child(names)
+			score_row.add_child(RecapSummary.badge(t, Vector2(66, 54), 20))
+	score_row.add_child(VSeparator.new())
+	# you
+	var you := VBoxContainer.new()
+	you.add_theme_constant_override("separation", 0)
+	you.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	you.custom_minimum_size = Vector2(UiTheme.sp(250), 0)
+	var tag := UiTheme.label("YOU", 11, MUTED, false)
+	var yn := UiTheme.label("", 16, "text", false)
+	yn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var yp := UiTheme.label("", 12, MUTED, false)
+	yp.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	var st := HBoxContainer.new()
+	st.add_theme_constant_override("separation", UiTheme.sp(6))
+	var stl := UiTheme.label("Stamina", 12, MUTED, false)
+	var bar := ProgressBar.new()
+	bar.min_value = 0
+	bar.max_value = 100
+	bar.show_percentage = false
+	bar.custom_minimum_size = Vector2(90, 8)
+	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var stv := UiTheme.label("", 12, "text", false)
+	st.add_child(stl)
+	st.add_child(bar)
+	st.add_child(stv)
+	for c in [tag, yn, yp, st]:
+		you.add_child(c)
+	score_row.add_child(you)
+	sb["you_name"] = yn
+	sb["you_pos"] = yp
+	sb["stam_bar"] = bar
+	sb["stam_val"] = stv
+	_refresh_scoreboard()
+
+
+func _refresh_scoreboard() -> void:
+	if sb.is_empty() or game == null:
+		return
+	for t in [game.user_team, game.opp_team]:
+		(sb["score_" + t.id] as Label).text = str(int(game.score[t.id]))
+		var has_ball: bool = game.offense == t and not game.game_over
+		var sub: Label = sb["sub_" + t.id]
+		var to_n: int = int(game.timeouts.get(t.id, 0))
+		sub.text = ("BALL  ·  " if has_ball else "") + "%d timeout%s" % [to_n, "" if to_n == 1 else "s"]
+		UiTheme.role(sub, GOLD if has_ball else MUTED)
+	(sb["clock"] as Label).text = "FINAL" if game.game_over else "%s   %s" % [game.period_text(), game.clock_text()]
+	(sb["down"] as Label).text = "" if game.game_over else "%s at %s" % [game.down_text(), game.spot_text()]
+	if role != null:
+		var me: Player = role.me
+		(sb["you_name"] as Label).text = "#%d  %s" % [me.number, me.full_name]
+		(sb["you_pos"] as Label).text = Slots.label(role.slot)
+		var bar: ProgressBar = sb["stam_bar"]
+		bar.value = me.energy
+		bar.theme_type_variation = &"BarGood" if me.energy >= 70.0 else (&"BarWarn" if me.energy >= 40.0 else &"BarBad")
+		(sb["stam_val"] as Label).text = "%d%%" % roundi(me.energy)
 
 
 # ------------------------------------------------------------ the pre-snap card
@@ -791,8 +1043,8 @@ func _build_game() -> void:
 func _section_head(text: String) -> Label:
 	var l := Label.new()
 	l.text = text
-	l.add_theme_font_size_override("font_size", UiTheme.fs(13))
-	UiTheme.role(l, GOLD)
+	l.theme_type_variation = &"LabelSection"
+	l.add_theme_font_size_override("font_size", UiTheme.fs(12))
 	return l
 
 
@@ -807,132 +1059,44 @@ func _card_text(fit: bool = true) -> RichTextLabel:
 	return r
 
 
-## Everything you need to know before the snap, in one card: the calls, your assignment, your choices and
-## a summary of the matchup odds. Built once; refreshed for every snap you are in.
-func _build_popup() -> void:
-	popup_root = Control.new()
-	popup_root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	popup_root.mouse_filter = Control.MOUSE_FILTER_STOP
-	popup_root.visible = false
-	add_child(popup_root)
-	var dim := ColorRect.new()
-	dim.color = UiTheme.col("dim")
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	popup_root.add_child(dim)
-
-	var panel := PanelContainer.new()
-	panel.anchor_left = 0.07
-	panel.anchor_right = 0.93
-	panel.anchor_top = 0.015
-	panel.anchor_bottom = 0.985
-	panel.theme_type_variation = &"Card"
-	popup_root.add_child(panel)
-
-	var mg := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		mg.add_theme_constant_override("margin_" + side, UiTheme.sp(18))
-	panel.add_child(mg)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", UiTheme.sp(9))
-	mg.add_child(vb)
-
-	pop_title = Label.new()
-	pop_title.add_theme_font_size_override("font_size", UiTheme.fs(22))
-	pop_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_wrap(pop_title)
-	vb.add_child(pop_title)
-	vb.add_child(HSeparator.new())
-
-	var cols := HBoxContainer.new()
-	cols.add_theme_constant_override("separation", UiTheme.sp(32))
-	vb.add_child(cols)
-	var lc := VBoxContainer.new()
-	lc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	lc.size_flags_stretch_ratio = 1.5
-	lc.add_theme_constant_override("separation", UiTheme.sp(6))
-	cols.add_child(lc)
-	lc.add_child(_section_head("PLAY CALLS"))
-	pop_calls = _card_text()
-	lc.add_child(pop_calls)
-
-	var rc := VBoxContainer.new()
-	rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	rc.add_theme_constant_override("separation", UiTheme.sp(6))
-	cols.add_child(rc)
-	rc.add_child(_section_head("PLAY SUMMARY"))
-	odds_label = _card_text()
-	rc.add_child(odds_label)
-	odds_bar = ProgressBar.new()
-	odds_bar.min_value = 0
-	odds_bar.max_value = 100
-	odds_bar.show_percentage = false
-	odds_bar.custom_minimum_size = Vector2(0, 18)
-	rc.add_child(odds_bar)
-	rc.add_child(_section_head("YOUR ASSIGNMENT"))
-	pop_assign = _card_text()
-	rc.add_child(pop_assign)
-
-	vb.add_child(HSeparator.new())
-	vb.add_child(_section_head("YOUR CHOICES"))
-	var cs := ScrollContainer.new()
-	cs.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	cs.custom_minimum_size = Vector2(0, 140)
-	vb.add_child(cs)
-	decision_box = VBoxContainer.new()
-	decision_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	decision_box.add_theme_constant_override("separation", UiTheme.sp(16))
-	decision_box.visible = false
-	cs.add_child(decision_box)
-
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", UiTheme.sp(12))
-	vb.add_child(row)
-	pop_hide = Button.new()
-	pop_hide.text = "Peek at the field"
-	pop_hide.custom_minimum_size = Vector2(190, 52)
-	pop_hide.pressed.connect(_hide_popup)
-	row.add_child(pop_hide)
-	var sp := Control.new()
-	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	row.add_child(sp)
-	pop_snap = UiTheme.button("", "primary")
-	pop_snap.text = "Snap the ball"
-	pop_snap.custom_minimum_size = Vector2(300, 52)
-	pop_snap.add_theme_font_size_override("font_size", UiTheme.fs(20))
-	pop_snap.pressed.connect(_on_action)
-	row.add_child(pop_snap)
-
-
-func _open_popup(calls: String, assign: String) -> void:
-	_pop_calls_text = calls
-	_pop_assign_text = assign
-	pop_title.text = "PRE-SNAP  -  " + game.status_text()
+## The "This play" tab before a snap you are in: your assignment, the alerts of the look, the odds and your choices. `calls` (both
+## calls, the coordinators, the look) goes to "The look".
+func _show_presnap_card(calls: String, assign: String, alerts: String = "") -> void:
 	pop_calls.clear()
 	pop_calls.append_text(UiTheme.bb(calls))
 	pop_assign.clear()
-	pop_assign.append_text(UiTheme.bb(assign))
-	pop_snap.text = "Snap the ball"
+	pop_assign.append_text(UiTheme.bb(assign.replace("\n\n", "\n").strip_edges()))
+	alerts_box.clear()
+	alerts_box.append_text(UiTheme.bb(alerts.strip_edges()))
+	alerts_box.visible = alerts.strip_edges() != ""
+	note_box.visible = false
+	res_box.visible = false
+	pre_box.visible = true
+	choices_wrap.visible = decision_box.visible
+	play_head.visible = false      # (the assignment heads the card)
+	action_btn.text = "Snap the ball"
 	if ctx != null and ctx.kind != "scrimmage":
-		pop_snap.text = {"punt": "Punt it", "kickoff": "Kick off"}.get(ctx.kind, "Kick it")
-	pop_snap.disabled = false
-	_popup_hidden = false
-	popup_root.visible = true
-	action_btn.visible = false
+		action_btn.text = {"punt": "Punt it", "kickoff": "Kick off"}.get(ctx.kind, "Kick it")
+	_show_tab(TAB_PLAY)
 
 
-func _close_popup() -> void:
-	popup_root.visible = false
-	_popup_hidden = false
-	action_btn.visible = true
+## "This play" for a snap you are not in: what is going on, in a line.
+func _show_note(note: String) -> void:
+	pre_box.visible = false
+	res_box.visible = false
+	note_box.visible = note != ""
+	note_box.clear()
+	note_box.append_text(UiTheme.bb(note))
+	play_head.visible = true
+	play_head.text = "THIS SNAP"
+	pop_calls.clear()
+	pop_calls.append_text(UiTheme.bb("[color=#9aa7b8]No call to read: you are not in this snap.[/color]"))
 
 
-## Lets the player look at the field before committing; the main button reopens the card.
-func _hide_popup() -> void:
-	popup_root.visible = false
-	_popup_hidden = true
-	action_btn.visible = true
-	action_btn.text = "Open the play card"
+## The win chance shown large (p < 0: no single chance).
+func _set_odds(p: float) -> void:
+	odds_bar.value = maxf(p, 0.0) * 100.0
+	odds_pct.text = ("%d%%" % roundi(p * 100.0)) if p >= 0.0 else "–"
 
 
 # ------------------------------------------------------------------- flow
@@ -953,6 +1117,7 @@ func _start_game() -> void:
 	_stance_slot = ""
 	role = RoleRegistry.create(group, user_team, slot)
 	game.role = role
+	_setup_scoreboard()
 	_update_momentum()
 	log_box.clear()
 	log_box.append_text(UiTheme.bb("[b]%s[/b] vs [b]%s[/b]. %s win the toss and receive.\n" %
@@ -972,7 +1137,7 @@ var auto_delay: float = 0.7           # seconds between the snaps that play them
 const GAME_SPEEDS: Array = [1.0, 2.0, 3.0]       # the whole game, animations and pauses included (Engine.time_scale)
 const GAME_LABELS: Array = ["Normal", "2x faster", "3x faster"]
 var _base_scale: float = 1.0          # the engine's time scale outside a game (tests run it fast)
-var speed_row: HBoxContainer
+var speed_row: HFlowContainer
 var speed_opt: OptionButton
 var skip_chk: CheckBox
 var skip_btn: Button
@@ -990,6 +1155,7 @@ func start_career_game(setup: Dictionary, done: Callable, speed: int = 1) -> voi
 	game = setup["gs"]
 	game.record_kicks = true
 	role = setup["role"]
+	_setup_scoreboard()
 	recap_ledger = setup["ledger"]
 	if not game.observer.is_valid():
 		game.observer = Callable(recap_ledger, "observe")      # a practice squad game: nothing is merged, but the recap still shows everyone
@@ -1046,9 +1212,6 @@ func _on_action() -> void:
 		return
 	match phase:
 		"presnap":
-			if _popup_hidden:
-				_open_popup(_pop_calls_text, _pop_assign_text)
-				return
 			_snap()
 		"postsnap":
 			_next_call()
@@ -1070,7 +1233,6 @@ func _present_call() -> void:
 	for line in game.sub_log:
 		var mine: bool = String(line).contains(role.me.full_name)
 		log_box.append_text(UiTheme.bb("[color=%s]%s[/color]\n" % ["#ffd54a" if mine else "#9aa7b8", String(line)]))
-	_refresh_presnap()
 	match ctx.kind:
 		"punt":
 			action_btn.text = "Punt team on the field"
@@ -1082,6 +1244,7 @@ func _present_call() -> void:
 			action_btn.text = "Kick it" if role.involved(ctx) else "Watch the kick"
 		_:
 			action_btn.text = "Snap the ball" if role.is_on_field(ctx) else "Watch the play"
+	_refresh_presnap()      # (a snap you are in: its card names the button)
 	_maybe_auto(ctx)
 
 
@@ -1097,7 +1260,7 @@ func _skip_to_my_snap() -> void:
 		return
 	busy = true
 	decision_box.visible = false
-	popup_root.visible = false
+	choices_wrap.visible = false
 	skip_btn.visible = false
 	var n: int = 0
 	var key_lines: Array = []
@@ -1125,9 +1288,9 @@ func _skip_to_my_snap() -> void:
 		summary += "[color=#9aa7b8]%s[/color]\n" % String(kl)
 	log_box.append_text(UiTheme.bb(summary))
 	busy = false
-	score_label.text = game.scoreboard_text()
+	_refresh_scoreboard()
 	_update_momentum()
-	rep_label.clear()
+	_show_note(summary)
 	if game.game_over:
 		phase = "final"
 		action_btn.visible = true
@@ -1219,11 +1382,10 @@ func _after_kick_log() -> void:
 
 
 func _refresh_presnap() -> void:
-	score_label.text = game.scoreboard_text()
+	_refresh_scoreboard()
 	var m: Matchup = role.primary_matchup(ctx)
 	PlayAnimator.apply_formation(ctx if ctx.kind == "scrimmage" else null)
 	field.set_state(_field_state(ctx.kind == "scrimmage" or ["kneel", "spike", "hail_mary"].has(ctx.kind), m))
-	rep_label.clear()
 
 	var calls_text: String = ""
 	var assign_text: String = ""
@@ -1285,9 +1447,9 @@ func _refresh_presnap() -> void:
 			_clear_cards("Sideline")
 	_build_decisions(m)
 	if m != null and ctx.kind == "scrimmage" and role.is_on_field(ctx):
-		_open_popup(calls_text, assign_text)
+		_show_presnap_card(calls_text, _my_call_line() + assign_text, _scheme_alerts())
 	else:
-		_close_popup()
+		_show_note(note if note != "" else "[color=#9aa7b8]You are not in this snap: watch it.[/color]")
 		if note != "":
 			log_box.append_text(UiTheme.bb(note + "\n"))
 
@@ -1325,7 +1487,7 @@ func _kick_presnap() -> void:
 		assign = "[color=#ffd54a][b]Gunner[/b][/color]\nThe coordinator called the punt. You get off the line and down the field: choose the release that beats the man across from you. Win the rep and the punt is downed or the returner has no room."
 	elif returning:
 		assign = "[color=#ffd54a][b]Returner[/b][/color]\nThe coordinators called the kick and the return. You decide how you take it: the approach, the lane (read the coverage) and the catch. Point at an option to see what it does."
-	_open_popup(String(role.call("card_text", ctx)), assign)
+	_show_presnap_card(String(role.call("card_text", ctx)), assign)
 
 
 func _build_kick_decisions() -> void:
@@ -1340,7 +1502,7 @@ func _build_kick_decisions() -> void:
 	if groups.is_empty():
 		return
 	var grid := GridContainer.new()
-	grid.columns = mini(groups.size(), 3)
+	grid.columns = 1
 	grid.add_theme_constant_override("h_separation", UiTheme.sp(22))
 	grid.add_theme_constant_override("v_separation", UiTheme.sp(12))
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1420,18 +1582,18 @@ func _refresh_kick_card() -> void:
 	if bool(ctx.kick.get("user_gun", false)):
 		var shown: int = int((ctx.kick.get("jam_hint", {}) as Dictionary).get("shown", 0))
 		var gq: float = KickChoices.gunner_win_chance(KickChoices.player_gunner_rating(role.me), ctx.def_team.unit_edge(), ctx.choices, shown)
-		odds_bar.value = gq * 100.0
+		_set_odds(gq)
 		odds_label.append_text(UiTheme.bb("[b]Your read of the rep[/b]\nAbout [b]%d%%[/b] to beat the jam with this release.\n[color=#9aa7b8]It is a read of the jammer, not the jammer: you can be wrong.[/color]" % roundi(gq * 100.0)))
 	elif bool(ctx.kick.get("user_ret", false)):
-		odds_bar.value = 0.0
+		_set_odds(-1.0)
 		var fx: Dictionary = KickChoices.return_effects(ctx.choices, int(ctx.kick.get("lane", 1)))
 		odds_label.append_text(UiTheme.bb("[b]Your return[/b]\n[color=#9aa7b8]%s. A returner with the lane right gains about 2 yards a return and more big plays; the read can be wrong.[/color]" % (
 				"Fair catch: no return and no risk" if String(fx["rpick"]) == "fair" else "Fumble risk about %.1f%% a return" % (float(fx["rfum"]) * 100.0))))
 	elif q >= 0.0:
-		odds_bar.value = q * 100.0
+		_set_odds(q)
 		odds_label.append_text(UiTheme.bb("[b]Your read of the kick[/b]\nAbout [b]%d%%[/b] to be good with these picks.\n[color=#9aa7b8]It is a read of the wind, not the wind: the real chance can differ.[/color]" % roundi(q * 100.0)))
 	else:
-		odds_bar.value = 0.0
+		_set_odds(-1.0)
 		odds_label.append_text(UiTheme.bb("[b]Your kick[/b]\n[color=#9aa7b8]Technique and aim change where it goes: no single odds for it.[/color]"))
 	if not career_setup.is_empty():
 		odds_label.append_text(UiTheme.bb("\nPreparation: [color=%s]%+.1f rating[/color]" % [GREEN if game.user_bonus >= 0.0 else RED, game.user_bonus]))
@@ -1463,6 +1625,47 @@ func _kick_line(res: PlayResult, read_chance: float) -> String:
 	return ""
 
 
+## The card on top of "This play" after a kick you took (or returned, or covered as a gunner): the same facts as _kick_line, as
+## {title, role, sub, detail}. Good = green, bad = red, a kick with no right or wrong (a punt, a kickoff, a return) = the accent.
+func _kick_rep(res: PlayResult, read_chance: float) -> Dictionary:
+	var sp: Dictionary = res.special
+	var kind: String = String(sp.get("kind", "")).replace("_", " ")
+	match ctx.kind:
+		"field_goal", "xp":
+			var good: bool = bool(sp.get("good", false))
+			var what: String = "BLOCKED" if bool(sp.get("blocked", false)) else ("GOOD" if good else "NO GOOD")
+			return {"title": "YOUR KICK  ·  %s" % what, "role": "good" if good else "bad",
+					"sub": "%s  ·  real chance %d%%, your read %d%%" % ["Extra point" if ctx.kind == "xp" else "Field goal",
+							roundi(float(sp.get("chance", 0.0)) * 100.0), roundi(read_chance * 100.0)],
+					"detail": "Your read of the wind was close." if absf(float(sp.get("chance", 0.0)) - read_chance) < 0.06 else
+							("The wind was kinder than your read." if float(sp.get("chance", 0.0)) > read_chance else "The wind was worse than your read.")}
+		"punt" when bool(ctx.kick.get("user_gun", false)):
+			var won: bool = bool(sp.get("gun_won", false))
+			return {"title": "YOUR REP  ·  %s" % ("WON" if won else "JAMMED"), "role": "good" if won else "bad",
+					"sub": "Gunner  ·  the punt: %s, %d net" % [kind, int(sp.get("net", 0))],
+					"detail": "You beat the jam and get down the field." if won else "You are jammed and the coverage is a step late."}
+		"punt", "kickoff" when bool(ctx.kick.get("user_ret", false)):
+			var lane_ok: bool = bool(KickChoices.return_effects(ctx.choices, int(ctx.kick.get("lane", 1)))["lane_hit"])
+			var rk: String = String(sp.get("kind", ""))
+			var ran: bool = rk == "return" or rk == "td" or rk == "fumble"
+			var rrole: String = "bad" if rk == "fumble" else ("good" if rk == "td" or (rk == "return" and lane_ok) else GOLD)
+			var det: String = ("You read the lane right." if lane_ok else "You read the lane wrong.") if rk == "return" else ""
+			if ctx.kind == "kickoff":
+				det = ("Your offense starts at its %d. " % int(sp.get("start", 30))) + det
+			return {"title": "YOUR RETURN  ·  %s" % (("%d YARDS" % int(sp.get("ret", 0))) if rk == "return" else kind.to_upper()),
+					"role": rrole, "sub": ("Punt return" if ctx.kind == "punt" else "Kickoff return") + ("  ·  %s" % kind if ran and rk != "return" else ""),
+					"detail": det.strip_edges()}
+		"punt":
+			var net: int = int(sp.get("net", 0))
+			return {"title": "YOUR PUNT  ·  %d NET" % net, "role": "good" if net >= 42 else ("bad" if net < 35 or kind == "blocked" else GOLD),
+					"sub": "%s  ·  %d gross" % [kind, int(sp.get("gross", 0))], "detail": ""}
+		"kickoff":
+			var start: int = int(sp.get("start", 30))
+			return {"title": "YOUR KICKOFF  ·  %s" % kind.to_upper(), "role": "good" if start <= 25 else ("bad" if start >= 40 else GOLD),
+					"sub": "%s call" % String(sp.get("call", "deep")), "detail": "They start at their %d." % start}
+	return {}
+
+
 ## Why the user is on the bench this snap, in the coach's words.
 func _bench_text() -> String:
 	var who: String = role.team.player_at(role.slot).full_name
@@ -1491,6 +1694,15 @@ func _your_plan_adj() -> float:
 	return ctx.dc_adj + ctx.def_momentum_adj
 
 
+## Your side's call, in a line on top of your assignment (the other side's call stays hidden).
+func _my_call_line() -> String:
+	if role.side == "offense":
+		return "[color=#9aa7b8]The call:[/color] [b]%s[/b] [color=#9aa7b8](%s)[/color]\n" % [String(ctx.off_call["name"]), _form_label(ctx.formation)]
+	var dc: Dictionary = ctx.def_call
+	return "[color=#9aa7b8]The call:[/color] [b]%s[/b] [color=#9aa7b8](%s)[/color]\n" % [String(dc["name"]),
+			String(dc["label"]) if ctx.package == "base" else "%s, %s" % [_pkg_label(ctx.package), String(dc["coverage"])]]
+
+
 ## Who has the scheme edge, the two coordinators, and any pre-snap reads.
 func _scheme_line() -> String:
 	# (the scheme edge between the two calls is not shown before the snap: it would give the hidden call away)
@@ -1500,6 +1712,12 @@ func _scheme_line() -> String:
 	var qb_lbl: String = String(playbook.qb_depth.get(ctx.qb_class, {}).get("label", ctx.qb_class))
 	var form_lbl: String = _form_label(ctx.formation)
 	s += "[color=#9aa7b8]Formation: %s%s[/color]\n" % [form_lbl, "" if form_lbl.to_lower().contains(qb_lbl.to_lower()) else ", " + qb_lbl]
+	return s + _scheme_alerts()
+
+
+## The things in the look worth a second glance before the snap: a shift, motion, a mismatch, a coordinator's read, an audible.
+func _scheme_alerts() -> String:
+	var s: String = ""
 	if ctx.shifted_from != "":
 		s += "[color=#ffd54a]Shift: the offense moves from %s to %s%s.[/color]\n" % [_form_label(ctx.shifted_from), _form_label(ctx.formation),
 				" and the defense is caught in the wrong package" if ctx.shift_caught else " and the defense re-sets"]
@@ -1571,12 +1789,13 @@ func _show_cards(m: Matchup) -> void:
 		m.off_bonus += hidden_b
 	else:
 		m.def_bonus += hidden_b
-	odds_bar.value = p * 100.0
+	_set_odds(p)
 	odds_label.clear()
 	var plan: float = _your_plan_adj()
-	var extra: String = ""
+	# the parts of the chance, one short line each: what it is, then the rating points it adds
+	var parts: Array = [["Stamina %d%% vs %d%%" % [roundi(me.energy), roundi(foe.energy)], adj], ["Game plan", plan]]
 	if role.side == "offense" and m.role == "rush" and m.off_slot != "QB" and (ctx.prot_rush != 0.0 or ctx.reads.has("defense_look")):
-		extra += "\nProtection call: [color=%s]%+.1f rating[/color]" % [GREEN if ctx.prot_rush >= 0.0 else RED, ctx.prot_rush]
+		parts.append(["Protection call", ctx.prot_rush])
 	var shown_bonus: float = 0.0
 	var any_shown: bool = false
 	for gid in ctx.choice_fx:
@@ -1584,14 +1803,15 @@ func _show_cards(m: Matchup) -> void:
 			shown_bonus += float(ctx.choice_fx[gid].get("bonus", 0.0))
 			any_shown = true
 	if not career_setup.is_empty():
-		var prep: float = game.user_bonus
-		extra += "\nPreparation (scheme mastery, film study, readiness): [color=%s]%+.1f rating[/color]" % [GREEN if prep >= 0.0 else RED, prep]
+		parts.append(["Preparation", game.user_bonus])
 	if any_shown:
-		extra += "\nYour choice: [color=%s]%+.1f rating[/color]" % [GREEN if shown_bonus >= 0.0 else RED, shown_bonus]
-	odds_label.append_text(UiTheme.bb("[b]%s[/b]\nYour rating [color=#ffd54a]%.0f[/color] vs [color=#ff9a9a]%.0f[/color]  |  win chance [b]%d%%[/b]\nStamina %d%% vs %d%%  ([color=%s]%+.1f rating[/color])\nGame plan: coordinator + momentum  ([color=%s]%+.1f rating[/color])%s" % [
-			role.matchup_label(m), rating_you, rating_them, roundi(p * 100.0),
-			roundi(me.energy), roundi(foe.energy), GREEN if adj >= 0.0 else RED, adj,
-			GREEN if plan >= 0.0 else RED, plan, extra]))
+		parts.append(["Your choices", shown_bonus])
+	var t: String = "[b]%s[/b]   you [color=#ffd54a][b]%.0f[/b][/color] vs [color=#ff9a9a][b]%.0f[/b][/color] them\n" % [
+			role.matchup_label(m), rating_you, rating_them]
+	for i in parts.size():
+		var v: float = float(parts[i][1])
+		t += "[color=#9aa7b8]%s[/color] [color=%s]%+.1f[/color]%s" % [String(parts[i][0]), GREEN if v >= 0.0 else RED, v, "\n" if i % 2 == 1 else "     "]
+	odds_label.append_text(UiTheme.bb(t.strip_edges()))
 
 
 ## The cards of a defender before the snap: his own player, the foe and the odds stay hidden until the play shows who he faces.
@@ -1603,7 +1823,7 @@ func _show_hidden_cards() -> void:
 		opp_panel.show_player(foe, "%s  -  %s" % [Slots.label(role.call_foe_slot(ctx)), ctx.off_team.display_name()], role.call_foe_keys(ctx))
 	else:
 		opp_panel.clear("No set man: you are deep, so who you face depends on the play.")
-	odds_bar.value = 0.0
+	_set_odds(-1.0)
 	odds_label.clear()
 	odds_label.append_text(UiTheme.bb("[color=#9aa7b8]Read the look and make your calls. Your matchup, and its odds, show after the snap.[/color]"))
 
@@ -1611,7 +1831,7 @@ func _show_hidden_cards() -> void:
 func _clear_cards(msg: String) -> void:
 	you_panel.show_player(role.me, Slots.label(role.slot) + "  -  " + game.user_team.display_name(), [])
 	opp_panel.clear(msg)
-	odds_bar.value = 0.0
+	_set_odds(-1.0)
 	odds_label.clear()
 	odds_label.append_text(UiTheme.bb("[color=#9aa7b8]No matchup this snap.[/color]"))
 
@@ -1619,8 +1839,6 @@ func _clear_cards(msg: String) -> void:
 func _snap() -> void:
 	busy = true
 	decision_box.visible = false
-	popup_root.visible = false
-	_popup_hidden = false
 	action_btn.visible = true
 	action_btn.disabled = true
 	var header: String = game.status_text()
@@ -1632,45 +1850,112 @@ func _snap() -> void:
 	var events: Array = game.apply_result(ctx, res)
 	m = role.decisive_matchup(ctx, res, m)      # (the rep that decided the play, when the ball went to another of his receivers)
 
-	# Compose the result text now, but only reveal it when the animation ends.
-	var out: String = "\n[color=#7fa6d6][b]%s[/b][/color]\n" % header
+	# Compose the result now, but only reveal it when the animation ends: the play log gets all of it, "This play" the same parts
+	# with your rep on top.
+	var calls: String = ""
 	if ctx.kind == "scrimmage":
-		out += "[color=#9aa7b8]%s calls %s (%s)  vs  %s calls %s (%s)[/color]\n" % [ctx.off_team.oc_name, String(ctx.off_call["name"]),
+		calls = "[color=#9aa7b8]%s calls %s (%s)  vs  %s calls %s (%s)[/color]\n" % [ctx.off_team.oc_name, String(ctx.off_call["name"]),
 				_form_label(ctx.formation), ctx.def_team.dc_name, String(ctx.def_call["name"]), _pkg_label(ctx.package) + ", " + _front_label(ctx.front)]
+	var lines_txt: String = ""
 	for line in res.lines:
 		if String(line).begins_with("EXPLOSIVE"):
-			out += "[color=#ffd54a][b]%s[/b][/color]\n" % String(line)
+			lines_txt += "[color=#ffd54a][b]%s[/b][/color]\n" % String(line)
 		else:
-			out += "%s\n" % String(line)
-	_pending_odds = ""
+			lines_txt += "%s\n" % String(line)
+	var kick_txt: String = ""
+	var rep: Dictionary = {}
 	if kick_mine and not res.outcome.begins_with("fake"):
-		out += _kick_line(res, read_chance)
+		kick_txt = _kick_line(res, read_chance)
+		rep = _kick_rep(res, read_chance)
+	var rep_txt: String = ""
 	if m != null and m.rolled:
 		var won: bool = role.you_won(m)
-		var col: String = GREEN if won else RED
+		var chance: String = "%d%% chance, rolled %.2f" % [roundi(role.your_win_prob(m) * 100.0), m.roll]
 		if not role.rep_mattered(m, res):
-			out += "[color=#9aa7b8]YOUR REP - %s (%d%% chance, rolled %.2f): it did not affect the play, so it counts neither for nor against you.[/color]\n" % [
-					role.grade_text(m), roundi(role.your_win_prob(m) * 100.0), m.roll]
+			rep_txt = "[color=#9aa7b8]YOUR REP - %s (%s): it did not affect the play, so it counts neither for nor against you.[/color]\n" % [role.grade_text(m), chance]
+			rep = {"title": "YOUR REP  ·  %s" % role.grade_text(m), "role": MUTED, "sub": m.label + "  ·  " + chance,
+					"detail": "It did not affect the play, so it counts neither for nor against you."}
 		else:
-			out += "[color=%s][b]YOUR REP - %s[/b][/color] (%d%% chance, rolled %.2f): %s\n" % [
-					col, role.grade_text(m), roundi(role.your_win_prob(m) * 100.0), m.roll, role.outcome_text(m)]
-		_pending_odds = "[b]%s[/b]\n[color=%s][b]%s[/b][/color]  (%d%% chance, rolled %.2f)" % [
-				m.label, col, role.grade_text(m), roundi(role.your_win_prob(m) * 100.0), m.roll]
+			rep_txt = "[color=%s][b]YOUR REP - %s[/b][/color] (%s): %s\n" % [GREEN if won else RED, role.grade_text(m), chance, role.outcome_text(m)]
+			rep = {"title": "YOUR REP  ·  %s" % role.grade_text(m), "role": "good" if won else "bad", "sub": m.label + "  ·  " + chance,
+					"detail": role.outcome_text(m)}
+	elif _window_text(ctx, res) != "":
+		rep_txt = _window_text(ctx, res)
 	elif m != null:
-		out += "[color=#9aa7b8]Your rep was not decisive on this play.[/color]\n"
+		rep_txt = "[color=#9aa7b8]Your rep was not decisive on this play.[/color]\n"
+	var tail: String = ""
 	if m != null and role.side == "offense":
 		var line_txt: String = ""
 		for om in ctx.matchups:
 			if om.is_blocking() and om.rolled:
 				line_txt += "%s %s   " % [om.off_slot, "W" if om.won else "L"]
 		if line_txt != "":
-			out += "[color=#9aa7b8]The line: %s[/color]\n" % line_txt
+			tail += "[color=#9aa7b8]The line: %s[/color]\n" % line_txt
 	for e in events:
-		out += "[b]%s[/b]\n" % String(e)
-	_pending_log = out
+		tail += "[b]%s[/b]\n" % String(e)
+	_pending_log = "\n[color=#7fa6d6][b]%s[/b][/color]\n" % header + calls + lines_txt + kick_txt + rep_txt + tail
+	# (the kick's own line, or your rep's, is the card on top: the text under it leaves it out)
+	_pending_res = {"header": header, "kind": ctx.kind, "rep": rep, "body": lines_txt + ("" if not rep.is_empty() else kick_txt + rep_txt) + tail}
 	_snap_m = m
-
+	# while the play runs, "This play" says so (the result shows when it ends)
+	if role.involved(ctx):
+		_show_note("[color=#9aa7b8]The ball is snapped...[/color]")
 	field.play(anim, _after_snap)
+
+
+## "This play" after the snap: your rep (won or lost, the odds, what happened) in a tinted card, then the play.
+func _show_result(r: Dictionary) -> void:
+	note_box.visible = false
+	pre_box.visible = false
+	res_box.visible = true
+	# (the scoreboard has moved on: say which snap this was)
+	play_head.visible = true
+	var hd: PackedStringArray = String(r.get("header", "")).split("|")
+	var kick_names: Dictionary = {"xp": "EXTRA POINT", "kickoff": "KICKOFF", "punt": "PUNT", "field_goal": "FIELD GOAL"}
+	var kk: String = String(r.get("kind", ""))
+	play_head.text = "THE PLAY  ·  " + (String(kick_names[kk]) if kick_names.has(kk) else (hd[1].strip_edges().to_upper() if hd.size() > 1 else ""))
+	var rep: Dictionary = r.get("rep", {})
+	rep_panel.visible = not rep.is_empty()
+	if not rep.is_empty():
+		var c: Color = UiTheme.col(String(rep["role"]))
+		var psb := StyleBoxFlat.new()
+		psb.bg_color = Color(c.r, c.g, c.b, 0.16)
+		psb.border_color = c
+		psb.border_width_left = 4
+		psb.set_corner_radius_all(6)
+		psb.content_margin_left = 14
+		psb.content_margin_right = 12
+		psb.content_margin_top = 8
+		psb.content_margin_bottom = 10
+		rep_panel.add_theme_stylebox_override("panel", psb)
+		rep_title.text = String(rep["title"])
+		UiTheme.role(rep_title, String(rep["role"]))
+		rep_sub.text = String(rep["sub"])
+		rep_detail.text = String(rep["detail"])
+		rep_detail.visible = rep_detail.text != ""
+	res_text.clear()
+	var mom: String = ("\n[color=#9aa7b8]%s: %+.1f[/color]" % [role.momentum_label(), game.momentum]) if role.involved(ctx) else ""
+	res_text.append_text(UiTheme.bb(String(r.get("body", "")).strip_edges() + mom))
+
+
+## A zone defender whose own rep was not rolled (the ball went elsewhere) but who stood in the window of the throw: what his drop
+## did. The engine already counts a window interception as his (stat, grade, momentum); this only says so in the play log.
+## "" when he was not in the window, or not on defense.
+func _window_text(ctx: PlayContext, res: PlayResult) -> String:
+	if role == null or role.side != "defense" or ctx.kind != "scrimmage" or res.target_slot == "":
+		return ""
+	var recv: Player = ctx.off_team.player_at(res.target_slot)
+	var recv_name: String = recv.full_name if recv != null else "the receiver"
+	if role._window_int(res):
+		return "[color=%s][b]YOUR ZONE[/b][/color]: you weren't on %s, but your drop put you in the throwing window, and the pick is yours (an interception for you, in your stats and your grade).\n" % [GREEN, recv_name]
+	if not res.window_slots.has(role.slot):
+		return ""
+	match res.outcome:
+		"incomplete", "interception":
+			return "[color=#9aa7b8]Your zone: you were in the window of the throw to %s, which made it tighter (your rep was not rolled).[/color]\n" % recv_name
+		"complete":
+			return "[color=#9aa7b8]Your zone: you were in the window of the throw to %s, but the ball got through (your rep was not rolled).[/color]\n" % recv_name
+	return ""
 
 
 func _after_snap() -> void:
@@ -1679,13 +1964,11 @@ func _after_snap() -> void:
 		# the card shown before the snap was the man the alignment pointed at: now show the man he really faced
 		opp_panel.show_player(role.their_player(_snap_m), "%s  -  %s" % [Slots.label(role.their_slot(_snap_m)), ctx.off_team.display_name()], role.their_stat_keys(_snap_m))
 	_snap_m = null
-	rep_label.clear()
-	if _pending_odds != "":
-		rep_label.append_text(UiTheme.bb(_pending_odds))
 	busy = false
 	action_btn.disabled = false
-	score_label.text = game.scoreboard_text()
+	_refresh_scoreboard()
 	_update_momentum()
+	_show_result(_pending_res)
 	# The field keeps showing the finished play (players frozen where they ended)
 	# until the next call is made.
 	if game.game_over:
@@ -1727,9 +2010,18 @@ func _choice_style(bg: Color, border: Color, width: int = 2) -> StyleBoxFlat:
 
 ## Big toggle cards instead of small buttons: the selected one is outlined in gold.
 func _style_choice_button(b: Button) -> void:
-	b.custom_minimum_size = Vector2(104, 40)
-	b.add_theme_font_size_override("font_size", UiTheme.fs(15))
+	b.custom_minimum_size = Vector2(0, 36)
+	b.add_theme_font_size_override("font_size", UiTheme.fs(14))
 	b.theme_type_variation = &"ButtonChoice"
+	# tighter than the theme's choice tiles (the side panel is a column), in the same palette colours
+	var none := Color(0, 0, 0, 0)
+	var r: int = UiTheme.RADIUS
+	b.add_theme_stylebox_override("normal", UiTheme._box(UiTheme.col("surface"), UiTheme.col("border"), r, 13, 9))
+	b.add_theme_stylebox_override("hover", UiTheme._box(UiTheme.col("surface2"), UiTheme.col("line"), r, 13, 9))
+	b.add_theme_stylebox_override("pressed", UiTheme._box(UiTheme.col("primary_soft"), UiTheme.col("primary"), r, 13, 9, 2))
+	b.add_theme_stylebox_override("hover_pressed", UiTheme._box(UiTheme.col("primary_soft"), UiTheme.col("primary"), r, 13, 9, 2))
+	b.add_theme_stylebox_override("disabled", UiTheme._box(UiTheme.col("surface2"), none, r, 13, 9))
+	b.add_theme_stylebox_override("focus", UiTheme._box(none, UiTheme.col("primary"), r, 13, 9, 2))
 
 
 ## One block per choice group the role offers on this snap (technique, protection call, ...).
@@ -1748,8 +2040,9 @@ func _build_decisions(m: Matchup) -> void:
 		stance = "balanced"
 		picks.clear()
 	# The stance row: one pick sets every technique group (and the coach's call the read groups too); your own picks stay from snap to snap.
-	var srow := HBoxContainer.new()
-	srow.add_theme_constant_override("separation", UiTheme.sp(8))
+	var srow := HFlowContainer.new()
+	srow.add_theme_constant_override("h_separation", UiTheme.sp(6))
+	srow.add_theme_constant_override("v_separation", UiTheme.sp(6))
 	decision_box.add_child(srow)
 	var slab := Label.new()
 	slab.text = "Stance"
@@ -1764,7 +2057,7 @@ func _build_decisions(m: Matchup) -> void:
 		sb.text = String(st[1])
 		sb.tooltip_text = String(STANCE_TIPS[String(st[0])])
 		_style_choice_button(sb)
-		sb.custom_minimum_size = Vector2(120, 34)
+		sb.custom_minimum_size = Vector2(0, 34)
 		sb.button_pressed = stance == String(st[0])
 		var skey: String = String(st[0])
 		sb.pressed.connect(func() -> void:
@@ -1779,9 +2072,8 @@ func _build_decisions(m: Matchup) -> void:
 	srow.add_child(snote)
 	# The groups sit side by side in a grid (no scrolling to reach them); one shared line under the grid explains whatever option
 	# the mouse is on, or the one last picked.
-	var cols: int = 1 if groups.size() <= 1 else (2 if groups.size() <= 2 or groups.size() == 4 else 3)
 	var grid := GridContainer.new()
-	grid.columns = cols
+	grid.columns = 1          # one group a row: the side panel is a column
 	grid.add_theme_constant_override("h_separation", UiTheme.sp(22))
 	grid.add_theme_constant_override("v_separation", UiTheme.sp(12))
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1925,49 +2217,38 @@ func _show_recap() -> void:
 	recap_root = margin
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", UiTheme.sp(14))
+	vb.add_theme_constant_override("separation", UiTheme.sp(12))
 	margin.add_child(vb)
 
-	var title := Label.new()
-	title.text = "FINAL  -  %s %d, %s %d  (%s)" % [game.user_team.nickname, u,
-			game.opp_team.nickname, o, verdict]
-	title.add_theme_font_size_override("font_size", UiTheme.fs(32))
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	vb.add_child(title)
+	# the final score between the two team badges (in the style of the player and team pages)
+	var hero: Control = RecapSummary.header(game.user_team, game.opp_team, game.score)
+	hero.tooltip_text = "Final: %s %d, %s %d (%s)" % [game.user_team.nickname, u, game.opp_team.nickname, o, verdict]
+	vb.add_child(hero)
 
 	var tabs := TabContainer.new()
 	tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	vb.add_child(tabs)
-	var cols := HBoxContainer.new()
-	cols.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	cols.add_theme_constant_override("separation", UiTheme.sp(20))
-	cols.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var recap_scroll := ScrollContainer.new()   # a long recap scrolls instead of running off the screen
 	recap_scroll.name = "Summary"
 	recap_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	recap_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	tabs.add_child(recap_scroll)
-	recap_scroll.add_child(cols)
 	tabs.add_child(_players_tab())
 
-	# your performance
-	var g: float = role.grade()
-	var head: String = "%s  #%d %s" % [Slots.label(role.slot), role.me.number, role.me.full_name]
-	var grade_text: String = "Overall grade: [b]%d[/b]  (%s)" % [roundi(g), _grade_word(g)] if g >= 0.0 else "You did not take a snap."
-	var perf_rows: Array = []
+	# your game and the team stats, grouped by what they are about
+	var sm := RecapSummary.new()
+	sm.user_team = game.user_team
+	sm.opp_team = game.opp_team
+	sm.score = game.score
+	sm.role = role
+	sm.grade = role.grade()
+	sm.grade_word = _grade_word(sm.grade).capitalize() if sm.grade >= 0.0 else ""
+	sm.head = "%s  ·  #%d %s" % [Slots.label(role.slot), role.me.number, role.me.full_name]
 	for r in role.recap_rows():
-		perf_rows.append([String(r[0]), String(r[1])])
-	cols.add_child(_recap_card("YOUR PERFORMANCE", head, grade_text, perf_rows, 2))
-	var ret_rows: Array = _return_rows()
-	if not ret_rows.is_empty():
-		cols.add_child(_recap_card("YOUR SPECIAL TEAMS", "#%d %s" % [role.me.number, role.me.full_name], "", ret_rows, 2))
-
-	# team stats
-	var team_rows: Array = []
-	team_rows.append(["", game.user_team.nickname, game.opp_team.nickname])
-	team_rows.append_array(game.tracker.team_rows(game.user_team, game.opp_team, game.score))
-	cols.add_child(_recap_card("TEAM STATS", "%s vs %s" % [game.user_team.display_name(),
-			game.opp_team.display_name()], "", team_rows, 3))
+		sm.role_rows.append([String(r[0]), String(r[1])])
+	sm.st_rows = _return_rows()
+	sm.team_rows = game.tracker.team_rows(game.user_team, game.opp_team, game.score)
+	recap_scroll.add_child(sm)
 
 	var back := Button.new()
 	back.text = "Back to menu" if career_setup.is_empty() else "Continue"
@@ -2039,51 +2320,3 @@ func _grade_word(g: float) -> String:
 		return "below average"
 	return "poor"
 
-
-func _recap_card(tag: String, heading: String, sub_bbcode: String, rows: Array, columns: int) -> Control:
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_stretch_ratio = 1.35 if columns == 2 else 1.0
-	var mg := MarginContainer.new()
-	for side in ["left", "right", "top", "bottom"]:
-		mg.add_theme_constant_override("margin_" + side, UiTheme.sp(14))
-	panel.add_child(mg)
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", UiTheme.sp(6))
-	mg.add_child(vb)
-
-	var t := Label.new()
-	t.text = tag
-	t.add_theme_font_size_override("font_size", UiTheme.fs(12))
-	UiTheme.role(t, MUTED)
-	vb.add_child(t)
-	var h := Label.new()
-	h.text = heading
-	h.add_theme_font_size_override("font_size", UiTheme.fs(22))
-	_wrap(h)
-	vb.add_child(h)
-	if sub_bbcode != "":
-		var s := RichTextLabel.new()
-		s.bbcode_enabled = true
-		s.fit_content = true
-		s.append_text(UiTheme.bb(sub_bbcode))
-		vb.add_child(s)
-
-	var grid := GridContainer.new()
-	grid.columns = columns
-	grid.add_theme_constant_override("h_separation", UiTheme.sp(24))
-	grid.add_theme_constant_override("v_separation", UiTheme.sp(6))
-	vb.add_child(grid)
-	for r in rows:
-		for i in columns:
-			var cell := Label.new()
-			cell.text = String(r[i])
-			cell.add_theme_font_size_override("font_size", UiTheme.fs(16))
-			_wrap(cell)   # every cell wraps, so a long value never pushes the other card off screen
-			if i == 0:
-				cell.custom_minimum_size.x = 200.0   # wide enough to wrap sensibly, never one letter per line
-				UiTheme.role(cell, MUTED)
-			else:
-				cell.custom_minimum_size.x = 110.0
-			grid.add_child(cell)
-	return panel

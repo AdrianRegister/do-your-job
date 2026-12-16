@@ -14,6 +14,7 @@ func _fail(msg: String) -> void:
 
 
 var slow_sum: Dictionary = {}
+var blocks_sum: Dictionary = {}
 
 
 func print_slow(label: String, path: float, tmove: float) -> void:
@@ -50,6 +51,7 @@ func _check(a: Dictionary, label: String) -> void:
 			if absf(p.y) > 30.0:
 				_fail("%s: %s off the field (y %.1f)" % [label, d["id"], p.y])
 				break
+	_check_rules(a, label)
 	if label.ends_with(" return"):
 		# the returner is brought down with the coverage actually there (not standing alone while they are still far away)
 		var rid: String = "KR" if label.begins_with("kickoff") else "PR"
@@ -75,6 +77,21 @@ func _check(a: Dictionary, label: String) -> void:
 			if path > 8.0 and tmove > 0.0 and path / tmove < 6.5:
 				_fail("%s: the returner runs only %.1f yd/s over %.0f yards" % [label, path / tmove, path])
 			print_slow(label, path, tmove)
+			# blocks: a second before he goes down, how many return men are on a cover man (within 2 yards)
+			var t_mid: float = maxf(tt - 1.0 / float(a["duration"]), 0.0)
+			var on: int = 0
+			for b in dots:
+				if String(b["side"]) != String(rd["side"]) or b == rd:
+					continue
+				var bp: Vector2 = KickAnimator.sample(b["track"], t_mid)
+				for c in dots:
+					if String(c["side"]) != String(rd["side"]) and KickAnimator.sample(c["track"], t_mid).distance_to(bp) < 2.0:
+						on += 1
+						break
+			var e2: Array = blocks_sum.get(label, [0, 0])
+			e2[0] += on
+			e2[1] += 1
+			blocks_sum[label] = e2
 			if near > 5.0:
 				_fail("%s: returner down with the nearest coverage man %.1f yards away" % [label, near])
 	if off_n != 11 or def_n != 11:
@@ -90,6 +107,41 @@ func _check(a: Dictionary, label: String) -> void:
 		_fail(label + ": ball height track mismatch")
 	if float(a["duration"]) < 1.0 or float(a["duration"]) > 20.0:
 		_fail("%s: duration %.1f" % [label, float(a["duration"])])
+
+
+## NFL rules on the kick: on a (dynamic) kickoff the cover men and the setup-zone men do not move until the ball comes down; on a
+## punt the interior line stays at the line until the ball is kicked (only the gunners release at the snap).
+func _check_rules(a: Dictionary, label: String) -> void:
+	var bh: Array = a["ball_h"]
+	var peak_i: int = 0
+	for i in bh.size():
+		if float((bh[i][1] as Vector2).x) > float((bh[peak_i][1] as Vector2).x):
+			peak_i = i
+	if label.begins_with("kickoff") and not label.contains("onside"):
+		var t_land: float = 1.0
+		for i in range(peak_i, bh.size()):
+			if float((bh[i][1] as Vector2).x) < 0.05:
+				t_land = float(bh[i][0])
+				break
+		for d in a["dots"]:
+			var id: String = String(d["id"])
+			if id.begins_with("c") or id.begins_with("f") or id.begins_with("m"):
+				var p0: Vector2 = KickAnimator.sample(d["track"], 0.0)
+				var p1: Vector2 = KickAnimator.sample(d["track"], maxf(t_land - 0.005, 0.0))
+				if p0.distance_to(p1) > 0.05:
+					_fail("%s: %s moves %.1f yd before the ball comes down" % [label, id, p0.distance_to(p1)])
+					return
+	if label.begins_with("punt") and not label.contains("blocked") and not label.contains("fake"):
+		var t_kick: float = 1.0
+		for i in bh.size():
+			if float((bh[i][1] as Vector2).x) > 1.5:
+				t_kick = float(bh[i - 1][0])
+				break
+		for d in a["dots"]:
+			var id2: String = String(d["id"])
+			if id2.begins_with("l") and KickAnimator.sample(d["track"], t_kick).x > 1.0:
+				_fail("%s: %s downfield before the kick" % [label, id2])
+				return
 
 
 func _initialize() -> void:
@@ -128,5 +180,7 @@ func _initialize() -> void:
 		print("%-28s %d" % [k, checked[k]])
 	for lk in slow_sum:
 		print("returner average speed ", lk, ": ", snappedf(float(slow_sum[lk][0]) / maxf(float(slow_sum[lk][1]), 0.01), 0.1), " yd/s")
+	for bk in blocks_sum:
+		print("return men on a block 1 s before the tackle ", bk, ": ", snappedf(float(blocks_sum[bk][0]) / maxf(float(blocks_sum[bk][1]), 1.0), 0.1), " of 10")
 	print("failures: ", bad)
 	quit()

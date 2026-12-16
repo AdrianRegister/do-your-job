@@ -2334,7 +2334,13 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 				picker = String(pv["slot"])
 				break
 		res.int_by = picker
-		if picker == String(target.def_slot):
+		if picker == String(target.def_slot) and is_open:
+			# the receiver won his rep: the throw, not the coverage, gave it away (no rng here: the narration must not shift the sim)
+			if cls == "deep":
+				res.lines.append("INTERCEPTED! %s had a step on %s, but %s's throw hangs and %s recovers to pick it off." % [recv.full_name, defender.full_name, qb.full_name, defender.full_name])
+			else:
+				res.lines.append("INTERCEPTED! %s gets open, but %s's throw sails behind him and %s, trailing the play, picks it off." % [recv.full_name, qb.full_name, defender.full_name])
+		elif picker == String(target.def_slot):
 			res.lines.append("INTERCEPTED! %s jumps the route and picks off %s." % [defender.full_name, qb.full_name])
 		else:
 			var pk: Player = ctx.def_team.player_at(picker)
