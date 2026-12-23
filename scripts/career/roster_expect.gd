@@ -204,7 +204,10 @@ static func table(ratings: Dictionary, epa: Dictionary, dvoa: Dictionary, record
 		var exp_dv: float = float(pred["off_dvoa"][t3]) - float(pred["def_dvoa"][t3])
 		var act_dv: float = float(dvoa[t3]["total"])
 		var row: Dictionary = {"games": int(epa[t3]["games"]), "exp_net": exp_net, "act_net": act_net, "over": act_net - exp_net,
-				"exp_dvoa": exp_dv, "act_dvoa": act_dv, "over_dvoa": act_dv - exp_dv, "pyth_w": 0.0, "wins": 0.0, "luck": 0.0}
+				"exp_dvoa": exp_dv, "act_dvoa": act_dv, "over_dvoa": act_dv - exp_dv, "pyth_w": 0.0, "wins": 0.0, "luck": 0.0,
+				# each unit over its own expectation, signed so that higher is better (a defense that allows less than expected is positive)
+				"over_off_epa": float(epa[t3]["off_all"]) - float(pred["off_epa"][t3]), "over_def_epa": float(pred["def_epa"][t3]) - float(epa[t3]["def_all"]),
+				"over_off_dvoa": float(dvoa[t3]["off"]) - float(pred["off_dvoa"][t3]), "over_def_dvoa": float(pred["def_dvoa"][t3]) - float(dvoa[t3]["def"])}
 		var r: Dictionary = records.get(t3, {})
 		if not r.is_empty():
 			var pf: float = maxf(float(r["pf"]), 1.0)

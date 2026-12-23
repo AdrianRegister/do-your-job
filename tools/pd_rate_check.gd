@@ -1,9 +1,11 @@
 extends SceneTree
 ## Passes defensed per team game, and the share of incompletions credited to a defender. godot --headless --path . --script res://tools/pd_rate_check.gd -- [games]
+const WorldTeams = preload("res://tools/world_teams.gd")
+
 func _initialize() -> void:
 	var cl: PackedStringArray = OS.get_cmdline_user_args()
 	var games: int = int(cl[0]) if cl.size() > 0 else 40
-	var teams: Dictionary = DataLoader.load_teams()
+	var teams: Dictionary = WorldTeams.load_teams()   # (PRESET=full: the 32-team career rosters, tools/world_teams.gd)
 	var pb: Playbook = Playbook.from_file()
 	var ids: Array = teams.keys()
 	ids.sort()
@@ -33,5 +35,5 @@ func _initialize() -> void:
 		for k in gs.tracker.players:
 			tracked += int(gs.tracker.players[k].get("pd", 0))
 	print("tracker PD per team game %.1f" % (float(tracked) / float(games * 2)))
-	print("games %d: passes defended per team game %.1f, incompletions per team game %.1f, share credited %.0f%%  (NFL: about 12-14 PD per team game)" % [games, float(pd) / float(games * 2), float(inc) / float(games * 2), 100.0 * float(pd) / float(maxi(inc, 1))])
+	print("games %d: passes defended per team game %.1f, incompletions per team game %.1f, share credited %.0f%%  (NFL 2023-25: 4.3 PD per team game)" % [games, float(pd) / float(games * 2), float(inc) / float(games * 2), 100.0 * float(pd) / float(maxi(inc, 1))])
 	quit(0)

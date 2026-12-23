@@ -1,6 +1,10 @@
 extends SceneTree
 ## Headless balance check: godot --headless --path . --script res://tools/sim.gd
 ## Plays N full games with no human input and compares against NFL benchmarks.
+## PRESET=full godot ... -- [games]: plays the 32-team career rosters instead of the six Quick Game teams (tools/world_teams.gd),
+## every team home and away in turn, with regular-season overtime and home stadiums.
+
+const WorldTeams = preload("res://tools/world_teams.gd")
 
 var GAMES: int = 480
 var by_form: Dictionary = {}
@@ -29,10 +33,13 @@ var tgt_group: Dictionary = {}   # WR / TE / RB -> targets
 var tgt_total: float = 0.0
 var tgt_slots: Dictionary = {}   # WR1 / WR2 / WR3 / TE / RB -> targets (by base slot)
 
-# Rough NFL benchmarks (recent seasons, per team unless noted)
+# NFL benchmarks: 2023-2025 regular-season means, per team unless noted (nflverse play-by-play, cross-checked with ESPN;
+# see .claude/skills/nfl-stats/references/benchmarks.md). ypc counts scrambles like the official stat (the sim books them as runs).
 const NFL := {
-	"ypc": 4.4, "comp": 65.0, "ypa": 7.0, "sack_rate": 6.5, "int_rate": 2.2, "pass_rate": 58.0,
-	"ypp": 5.4, "third": 40.0, "ppd": 2.1, "fum_lost": 0.5, "holds": 1.0, "first_downs": 20.0,
+	"ypc": 4.32, "comp": 64.6, "ypa": 7.05, "sack_rate": 7.0, "int_rate": 2.2, "pass_rate": 60.6,
+	"ypp": 5.32, "third": 39.3, "ppd": 2.0, "fum_lost": 0.44, "first_downs": 19.4,
+	"run10": 10.3, "run20": 2.2, "run40": 0.48, "pass20": 8.9, "pass40": 1.37, "explosive": 9.7,
+	"holds": 1.15, "offside": 0.49, "dpi": 0.51, "opi": 0.12, "pd": 4.3,
 }
 
 # Snap share of starters we expect (fraction of their unit's snaps), by slot group
@@ -59,17 +66,26 @@ func _initialize() -> void:
 	var cl: PackedStringArray = OS.get_cmdline_user_args()
 	if cl.size() > 0:
 		GAMES = int(cl[0])
-	var teams: Dictionary = DataLoader.load_teams()
+	var teams: Dictionary = WorldTeams.load_teams()
+	print("teams: %s (%d)" % [WorldTeams.label(), teams.size()])
 	var pb: Playbook = Playbook.from_file()
+	WorldTeams.apply_tune(pb)
 	var ids: Array = teams.keys()
 	ids.sort()
 	var pairs: Array = []   # every ordered pairing (home, away) so all teams get used
-	for a in ids:
-		for b in ids:
-			if a != b:
-				pairs.append([a, b])
+	if WorldTeams.active():
+		# many teams: a rotation (game g: team g % n at home against the next opponent in its rotation), so a short run still uses every team
+		for g0 in maxi(GAMES, 1):
+			var hi: int = g0 % ids.size()
+			pairs.append([ids[hi], WorldTeams.opponent(ids, hi, g0 / ids.size())])
+	else:
+		for a in ids:
+			for b in ids:
+				if a != b:
+					pairs.append([a, b])
 
 	var runs := 0
+	var pen_kind: Dictionary = {}   # penalty_kind ("" = holding) -> count
 	var run10 := 0
 	var run20 := 0
 	var run40 := 0
@@ -103,11 +119,15 @@ func _initialize() -> void:
 	var unit_snaps: Dictionary = {}
 	var user_snaps := 0
 	var bench_snaps := 0
+	var pd_total := 0      # passes defensed (the tracker's count: breakups and interceptions, as the NFL counts them)
+	var ties := 0
+	var ot_games := 0
 
 	for g in GAMES:
 		var gs := GameState.new()
 		var pr: Array = pairs[g % pairs.size()]
-		gs.start(teams[pr[0]], teams[pr[1]], pb)
+		gs.start(teams[pr[0]], teams[pr[1]], pb, WorldTeams.game_options())
+		WorldTeams.set_site(gs, String(pr[0]))
 		var role: PlayerRole = RoleRegistry.create("OL", gs.user_team, "LG")
 		gs.role = role
 		var guard := 0
@@ -169,6 +189,7 @@ func _initialize() -> void:
 					fumbles += 1
 				"penalty":
 					holds += 1
+					pen_kind[res.penalty_kind] = int(pen_kind.get(res.penalty_kind, 0)) + 1
 			var before_team: Team = gs.offense
 			var before_down: int = gs.down
 			var before_score: int = int(gs.score[gs.user_team.id]) + int(gs.score[gs.opp_team.id])
@@ -179,6 +200,12 @@ func _initialize() -> void:
 				if (gs.offense == before_team and gs.down == 1) or (score_now > before_score and gs.offense != before_team):
 					third_conv += 1
 		pts += int(gs.score[gs.user_team.id]) + int(gs.score[gs.opp_team.id])
+		for pk in gs.tracker.players:
+			pd_total += int(gs.tracker.players[pk].get("pd", 0))
+		if int(gs.score[gs.user_team.id]) == int(gs.score[gs.opp_team.id]):
+			ties += 1
+		if gs.ot_periods > 0:
+			ot_games += 1
 		firsts += int(gs.tracker.teams[gs.user_team.id]["first_downs"]) + int(gs.tracker.teams[gs.opp_team.id]["first_downs"])
 		bench_snaps += int(role.tally["bench_snaps"])
 		user_snaps += int(role.tally["snaps"])
@@ -194,18 +221,24 @@ func _initialize() -> void:
 	_row("INT rate % (attempts)", 100.0 * ints / maxf(att, 1), NFL["int_rate"])
 	_row("pass rate % (of plays)", 100.0 * dropbacks / maxf(runs + dropbacks, 1), NFL["pass_rate"])
 	_row("yards/play", float(total_yds) / maxf(scrim, 1), NFL["ypp"])
-	_row("run 10+ % of carries", 100.0 * run10 / maxf(runs, 1), 10.0)
-	_row("run 20+ % of carries", 100.0 * run20 / maxf(runs, 1), 2.0)
-	_row("run 40+ % of carries", 100.0 * run40 / maxf(runs, 1), 0.4)
-	_row("pass 20+ % of attempts", 100.0 * pass20 / maxf(att, 1), 7.5)
-	_row("pass 40+ % of attempts", 100.0 * pass40 / maxf(att, 1), 1.3)
-	_row("explosive % of snaps", 100.0 * (run10 + pass20) / maxf(scrim, 1), 8.6)
+	_row("run 10+ % of carries", 100.0 * run10 / maxf(runs, 1), NFL["run10"])
+	_row("run 20+ % of carries", 100.0 * run20 / maxf(runs, 1), NFL["run20"])
+	_row("run 40+ % of carries", 100.0 * run40 / maxf(runs, 1), NFL["run40"])
+	_row("pass 20+ % of attempts", 100.0 * pass20 / maxf(att, 1), NFL["pass20"])
+	_row("pass 40+ % of attempts", 100.0 * pass40 / maxf(att, 1), NFL["pass40"])
+	_row("explosive % of snaps", 100.0 * (run10 + pass20) / maxf(scrim, 1), NFL["explosive"])
 	print("avg scheme advantage (offense): %+.2f | DC read %.1f%% | OC audible %.1f%% of snaps" % [sum_adv / maxf(n_adv, 1), 100.0 * dc_reads / maxf(n_adv, 1), 100.0 * audibles / maxf(n_adv, 1)])
 	_row("3rd down conv %", 100.0 * third_conv / maxf(third_tot, 1), NFL["third"])
 	_row("points/drive", float(pts) / maxf(drives, 1), NFL["ppd"])
 	_row("lost fumbles/team/game", float(fumbles) / tm_games, NFL["fum_lost"])
-	_row("holds/team/game", float(holds) / tm_games, NFL["holds"])
+	_row("holds/team/game", float(pen_kind.get("", 0)) / tm_games, NFL["holds"])
+	_row("def. offside/team/game", float(pen_kind.get("offside", 0)) / tm_games, NFL["offside"])
+	_row("DPI/team/game", float(pen_kind.get("pi", 0)) / tm_games, NFL["dpi"])
+	_row("OPI/team/game", float(pen_kind.get("opi", 0)) / tm_games, NFL["opi"])
+	print("scrimmage penalties/team/game %.2f (NFL 6.4 of every kind; the engine has holding, offside, DPI and OPI only)" % [float(holds) / tm_games])
 	_row("first downs/team/game", float(firsts) / tm_games, NFL["first_downs"])
+	_row("passes defensed/team/game", float(pd_total) / tm_games, NFL["pd"])
+	print("ties %.1f%% of games, overtime %.1f%% (NFL 2023-25: ties ~0.4%%, overtime ~5%%)" % [100.0 * ties / maxf(GAMES, 1), 100.0 * ot_games / maxf(GAMES, 1)])
 	print("")
 	print("starter snap share (sim vs target):")
 	for grp in SNAP_TARGET:
@@ -368,12 +401,12 @@ func _print_defense_mix() -> void:
 	for k in by_rushers:
 		if int(k) >= 5:
 			blitz_n += float(by_rushers[k][0])
-	print("BLITZ RATE (5+ rushers): %.1f%% of dropbacks (NFL ~30%%); DB blitz %.1f%% of dropbacks (NFL ~4-6%%)" % [100.0 * blitz_n / maxf(tr, 1.0), 100.0 * db_blitz_n / maxf(pass_n, 1.0)])
+	print("BLITZ RATE (5+ rushers): %.1f%% of dropbacks (NFL 26%%); DB blitz %.1f%% of dropbacks (NFL ~4-6%%)" % [100.0 * blitz_n / maxf(tr, 1.0), 100.0 * db_blitz_n / maxf(pass_n, 1.0)])
 
 
 func _print_mix() -> void:
 	_print_defense_mix()
-	print("TARGET MIX (NFL ~ WR 60%, TE 20%, RB 20%): ", ", ".join(tgt_group.keys().map(func(k): return "%s %.1f%%" % [k, 100.0 * float(tgt_group[k]) / maxf(tgt_total, 1.0)])), " | by slot: ", ", ".join(tgt_slots.keys().map(func(k): return "%s %.1f%%" % [k, 100.0 * float(tgt_slots[k]) / maxf(tgt_total, 1.0)])))
+	print("TARGET MIX (NFL WR 59%, TE 23%, RB 18%): ", ", ".join(tgt_group.keys().map(func(k): return "%s %.1f%%" % [k, 100.0 * float(tgt_group[k]) / maxf(tgt_total, 1.0)])), " | by slot: ", ", ".join(tgt_slots.keys().map(func(k): return "%s %.1f%%" % [k, 100.0 * float(tgt_slots[k]) / maxf(tgt_total, 1.0)])))
 	print("MOTION: %.1f%% of snaps | by type %s | against man %.0f%% (the man follows on %.0f%% of motions) | SHIFTS: %.1f%% of snaps, defense caught %.0f%%" % [
 			100.0 * motion_n / maxf(snaps_n, 1.0), str(motion_by_id), 100.0 * motion_man / maxf(motion_n, 1.0), 100.0 * motion_follow / maxf(motion_n, 1.0),
 			100.0 * shift_n / maxf(snaps_n, 1.0), 100.0 * shift_caught_n / maxf(shift_n, 1.0)])

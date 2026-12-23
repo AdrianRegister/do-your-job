@@ -16,7 +16,7 @@ func _init(t: Team, s: String) -> void:
 	tally = {
 		"snaps": 0, "bench_snaps": 0,
 		"carries": 0, "rush_yds": 0, "rush_tds": 0, "carry_wins": 0, "broken": 0, "broken_tackles": 0, "explosive": 0, "tfl": 0,
-		"fumbles": 0, "fumbles_lost": 0, "first_downs": 0,
+		"fumbles": 0, "fumbles_lost": 0, "rec_fum_lost": 0, "first_downs": 0,
 		"route_reps": 0, "route_wins": 0, "targets": 0, "catches": 0, "rec_yards": 0, "rec_tds": 0,
 		"pickup_reps": 0, "pickup_wins": 0, "pressures": 0, "lead_reps": 0, "lead_wins": 0,
 		"energy_sum": 0.0, "energy_min": 100.0,
@@ -135,11 +135,13 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 		for cm in ctx.matchups:
 			if cm.role == "carry" and cm.off_slot == slot and cm != m and cm.rolled and cm.won:
 				tally["broken"] += 1
-	if res.lines.has("FUMBLE!") and res.carrier_slot == slot:
+	if res.fumbler_slot() == slot:      # on a carry, or after a catch
 		tally["fumbles"] += 1
+		if res.rec_fumble and res.outcome == "fumble_lost":
+			tally["rec_fum_lost"] += 1      # (charged to his receiving grade; a carry's to his rushing grade)
 	if res.target_slot == slot:
 		tally["targets"] += 1
-		if res.outcome == "complete":
+		if res.pass_outcome() == "complete":      # (a catch he fumbled away is still a catch)
 			tally["catches"] += 1
 			tally["rec_yards"] += res.yards
 			tally["broken_tackles"] += res.broken.size()
@@ -179,7 +181,7 @@ func receiving_grade() -> float:
 	var yprr: float = float(tally["rec_yards"]) / float(n)
 	var avg: float = _base("yards_per_route_run", "average", 0.9)
 	var elite: float = _base("yards_per_route_run", "elite", 1.8)
-	var g: float = 65.0 + (yprr - avg) * (25.0 / (elite - avg))
+	var g: float = 65.0 + (yprr - avg) * (25.0 / (elite - avg)) - float(tally["rec_fum_lost"]) * 6.0
 	g = 65.0 + (g - 65.0) * float(n) / (float(n) + 10.0)
 	return clampf(g, 20.0, 99.0)
 
@@ -221,7 +223,7 @@ func live_stat_lines() -> Array:
 	out.append("Receiving: %d/%d tgt, %d yds" % [int(tally["catches"]), int(tally["targets"]), int(tally["rec_yards"])])
 	out.append("Broken tackles %d, explosive runs %d" % [int(tally["broken_tackles"]), int(tally["explosive"])])
 	if int(tally["fumbles"]) > 0:
-		out.append("Fumbles: %d (%d lost)" % [int(tally["fumbles"]), int(tally["fumbles_lost"])])
+		out.append("Fumbles: %d (%d lost)" % [int(tally["fumbles"]), int(tally["fumbles_lost"]) + int(tally["rec_fum_lost"])])
 	if int(tally["pickup_reps"]) > 0:
 		out.append("Pickups: %d/%d won" % [int(tally["pickup_wins"]), int(tally["pickup_reps"])])
 	return out
@@ -248,7 +250,7 @@ func recap_rows() -> Array:
 	rows.append(["Second-level wins (past the first tackler)", str(tally["broken"])])
 	rows.append(["Explosive runs (10+ yds)", str(tally["explosive"])])
 	rows.append(["Tackles for loss", str(tally["tfl"])])
-	rows.append(["Fumbles (lost)", "%d (%d)" % [int(tally["fumbles"]), int(tally["fumbles_lost"])]])
+	rows.append(["Fumbles (lost)", "%d (%d)" % [int(tally["fumbles"]), int(tally["fumbles_lost"]) + int(tally["rec_fum_lost"])]])
 	rows.append(["Targets / catches", "%d / %d" % [int(tally["targets"]), int(tally["catches"])]])
 	rows.append(["Receiving yards", str(tally["rec_yards"])])
 	rows.append(["Route wins", _pct(int(tally["route_wins"]), int(tally["route_reps"]))])
@@ -405,6 +407,10 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 				delta += 0.25 + (0.5 if res.explosive else 0.0)
 			"interception":
 				delta -= 1.2
+		if res.rec_fumble and res.outcome == "fumble_lost":
+			delta -= 1.5
+			wear -= 0.5
+			note = "You fumble it away after the catch. The offense is deflated."
 	return {"delta": delta, "note": note, "flavor": wear}
 
 

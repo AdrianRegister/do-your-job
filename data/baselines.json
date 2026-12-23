@@ -9,9 +9,9 @@
       "confidence": "estimate"
     },
     "run_block_win_rate": {
-      "average": 0.611,
+      "average": 0.624,
       "unit": "run-block reps won / run-block reps",
-      "source": "this game's league-average model value (all four teams, all linemen) | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "this game's league-average model value (all four teams, all linemen) | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     }
   },
@@ -31,15 +31,15 @@
       "confidence": "estimate"
     },
     "route_win_rate": {
-      "average": 0.473,
+      "average": 0.45,
       "unit": "route reps won / route reps (this game's model; no public NFL figure exists)",
-      "source": "this game's league-average model value, measured with tools/role_check.gd | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "this game's league-average model value, measured with tools/role_check.gd | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "block_win_rate": {
-      "average": 0.351,
+      "average": 0.312,
       "unit": "block reps won / block reps (run + pass). ESPN: league run-block win rate ~70%, pass-block ~75% for all blockers; TEs are weaker blockers than linemen",
-      "source": "this game's league-average model value (measured), cross-checked against espn.com win-rate articles | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "this game's league-average model value (measured), cross-checked against espn.com win-rate articles | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     }
   },
@@ -59,15 +59,15 @@
       "confidence": "estimate"
     },
     "route_win_rate": {
-      "average": 0.578,
+      "average": 0.562,
       "unit": "route reps won / reps (model)",
-      "source": "this game's measured league average | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "this game's measured league average | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "block_win_rate": {
-      "average": 0.337,
+      "average": 0.338,
       "unit": "WR block reps won / reps (model)",
-      "source": "this game's measured league average | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "this game's measured league average | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "confidence": "partial"
@@ -83,7 +83,7 @@
     "carry_win_rate": {
       "average": 0.483,
       "unit": "carries that beat the first tackler / carries (model)",
-      "source": "this game's measured league average | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "this game's measured league average | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "yards_per_route_run": {
@@ -94,9 +94,9 @@
       "confidence": "estimate"
     },
     "block_win_rate": {
-      "average": 0.663,
+      "average": 0.427,
       "unit": "pickup / lead-block reps won (model)",
-      "source": "this game's measured league average | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "this game's measured league average | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "confidence": "partial"
@@ -124,158 +124,158 @@
       "confidence": "model"
     },
     "run_stop_win_rate": {
-      "average": 0.43,
+      "average": 0.436,
       "unit": "run-block reps the defender wins / run reps (model)",
-      "source": "this game's measured league average | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "this game's measured league average | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     }
   },
   "LB": {
     "missed_tackle_rate": {
-      "average": 0.109,
-      "elite": 0.046,
+      "average": 0.11,
+      "elite": 0.047,
       "unit": "missed tackles / tackle attempts (lower is better)",
-      "source": "model: measured over all six teams (6 games per team per slot, no human choices) after missed tackles were limited to those that led to gains; per-slot values because the contests are very uneven by slot (LB_M and LB_R rarely have one, S_S is the support man on most runs). Floored at 8-10% for slots with very few attempts. NFL reference ~12% typical / ~5% best (estimates). | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model: measured over all six teams (6 games per team per slot, no human choices) after missed tackles were limited to those that led to gains; per-slot values because the contests are very uneven by slot (LB_M and LB_R rarely have one, S_S is the support man on most runs). Floored at 8-10% for slots with very few attempts. NFL reference ~12% typical / ~5% best (estimates). | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "yards_per_coverage_snap": {
-      "average": 1.28,
-      "elite": 0.51,
+      "average": 1.08,
+      "elite": 0.43,
       "unit": "receiving yards allowed / coverage snap (lower is better)",
-      "source": "model: measured league average for LBs covering the back / tight end in this small playbook (NFL typical ~0.9, estimate) | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model: measured league average for LBs covering the back / tight end in this small playbook (NFL typical ~0.9, estimate) | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "run_stop_win_rate": {
-      "average": 0.381,
+      "average": 0.383,
       "unit": "run reps the defender wins (model, shared with DL)",
-      "source": "this game's measured league average | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "this game's measured league average | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "confidence": "partial",
     "missed_tackle_rate_LB_L": {
-      "average": 0.103,
-      "elite": 0.041,
+      "average": 0.118,
+      "elite": 0.047,
       "unit": "missed tackles that led to a gain / attempts (model, this slot)",
-      "source": "model: measured over all six teams (6 games per team per slot, no human choices) after missed tackles were limited to those that led to gains; per-slot values because the contests are very uneven by slot (LB_M and LB_R rarely have one, S_S is the support man on most runs). Floored at 8-10% for slots with very few attempts. NFL reference ~12% typical / ~5% best (estimates). | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model: measured over all six teams (6 games per team per slot, no human choices) after missed tackles were limited to those that led to gains; per-slot values because the contests are very uneven by slot (LB_M and LB_R rarely have one, S_S is the support man on most runs). Floored at 8-10% for slots with very few attempts. NFL reference ~12% typical / ~5% best (estimates). | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "missed_tackle_rate_LB_M": {
-      "average": 0.109,
-      "elite": 0.044,
+      "average": 0.094,
+      "elite": 0.038,
       "unit": "missed tackles that led to a gain / attempts (model, this slot)",
-      "source": "model: measured over all six teams (6 games per team per slot, no human choices) after missed tackles were limited to those that led to gains; per-slot values because the contests are very uneven by slot (LB_M and LB_R rarely have one, S_S is the support man on most runs). Floored at 8-10% for slots with very few attempts. NFL reference ~12% typical / ~5% best (estimates). | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model: measured over all six teams (6 games per team per slot, no human choices) after missed tackles were limited to those that led to gains; per-slot values because the contests are very uneven by slot (LB_M and LB_R rarely have one, S_S is the support man on most runs). Floored at 8-10% for slots with very few attempts. NFL reference ~12% typical / ~5% best (estimates). | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "missed_tackle_rate_LB_R": {
-      "average": 0.133,
-      "elite": 0.053,
+      "average": 0.132,
+      "elite": 0.052,
       "unit": "missed tackles that led to a gain / attempts (model, this slot)",
-      "source": "model: measured over all six teams (6 games per team per slot, no human choices) after missed tackles were limited to those that led to gains; per-slot values because the contests are very uneven by slot (LB_M and LB_R rarely have one, S_S is the support man on most runs). Floored at 8-10% for slots with very few attempts. NFL reference ~12% typical / ~5% best (estimates). | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model: measured over all six teams (6 games per team per slot, no human choices) after missed tackles were limited to those that led to gains; per-slot values because the contests are very uneven by slot (LB_M and LB_R rarely have one, S_S is the support man on most runs). Floored at 8-10% for slots with very few attempts. NFL reference ~12% typical / ~5% best (estimates). | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "yards_per_coverage_snap_LB_L": {
-      "average": 1.31,
-      "elite": 0.53,
+      "average": 1.15,
+      "elite": 0.47,
       "unit": "receiving yards allowed / coverage snap (lower is better; this slot)",
-      "source": "model | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "yards_per_coverage_snap_LB_M": {
-      "average": 1.03,
-      "elite": 0.42,
+      "average": 0.917,
+      "elite": 0.374,
       "unit": "receiving yards allowed / coverage snap (lower is better; this slot)",
-      "source": "model | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "yards_per_coverage_snap_LB_R": {
-      "average": 1.57,
-      "elite": 0.63,
+      "average": 1.23,
+      "elite": 0.5,
       "unit": "receiving yards allowed / coverage snap (lower is better; this slot)",
-      "source": "model | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "run_stop_win_rate_LB_L": {
-      "average": 0.265,
+      "average": 0.302,
       "unit": "run reps the defender wins / run reps (model, this slot)",
-      "source": "model | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "run_stop_win_rate_LB_M": {
-      "average": 0.305,
+      "average": 0.311,
       "unit": "run reps the defender wins / run reps (model, this slot)",
-      "source": "model | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "run_stop_win_rate_LB_R": {
-      "average": 0.68,
+      "average": 0.678,
       "unit": "run reps the defender wins / run reps (model, this slot)",
-      "source": "model | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     }
   },
   "CB": {
     "completion_pct_allowed": {
-      "average": 0.695,
-      "elite": 0.555,
+      "average": 0.719,
+      "elite": 0.579,
       "unit": "completions / targets (lower is better)",
-      "source": "model: measured across the six teams' corners (most targets are to open receivers in this model); NFL typical ~60-65%, best ~50% (estimates) are lower | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model: measured across the six teams' corners (most targets are to open receivers in this model); NFL typical ~60-65%, best ~50% (estimates) are lower | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "yards_per_coverage_snap": {
-      "average": 1.53,
-      "elite": 0.67,
+      "average": 1.4,
+      "elite": 0.61,
       "unit": "yards allowed / coverage snap",
-      "source": "model: measured across the six teams' corners; NFL typical ~0.9 (estimate) | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model: measured across the six teams' corners; NFL typical ~0.9 (estimate) | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "wr_block_win_rate": {
-      "average": 0.623,
+      "average": 0.63,
       "unit": "run-support reps the defender wins (model)",
-      "source": "model start value | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model start value | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "confidence": "partial"
   },
   "S": {
     "yards_per_coverage_snap": {
-      "average": 1.4,
-      "elite": 0.6,
+      "average": 1.28,
+      "elite": 0.55,
       "unit": "yards allowed / coverage snap",
-      "source": "model start value (same as CB) | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model start value (same as CB) | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "help_win_rate": {
-      "average": 0.512,
+      "average": 0.519,
       "unit": "deep-help reps the safety wins (model)",
-      "source": "model start value | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model start value | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "run_stop_win_rate": {
-      "average": 0.491,
+      "average": 0.538,
       "unit": "run reps the safety wins (model)",
-      "source": "model start value | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model start value | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "missed_tackle_rate": {
-      "average": 0.146,
-      "elite": 0.058,
+      "average": 0.137,
+      "elite": 0.055,
       "unit": "missed tackles / attempts (model)",
-      "source": "model: measured over all six teams (6 games per team per slot, no human choices) after missed tackles were limited to those that led to gains; per-slot values because the contests are very uneven by slot (LB_M and LB_R rarely have one, S_S is the support man on most runs). Floored at 8-10% for slots with very few attempts. NFL reference ~12% typical / ~5% best (estimates). | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model: measured over all six teams (6 games per team per slot, no human choices) after missed tackles were limited to those that led to gains; per-slot values because the contests are very uneven by slot (LB_M and LB_R rarely have one, S_S is the support man on most runs). Floored at 8-10% for slots with very few attempts. NFL reference ~12% typical / ~5% best (estimates). | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "confidence": "partial",
     "missed_tackle_rate_S_F": {
-      "average": 0.124,
-      "elite": 0.049,
+      "average": 0.119,
+      "elite": 0.047,
       "unit": "missed tackles that led to a gain / attempts (model, this slot)",
-      "source": "model: measured over all six teams (6 games per team per slot, no human choices) after missed tackles were limited to those that led to gains; per-slot values because the contests are very uneven by slot (LB_M and LB_R rarely have one, S_S is the support man on most runs). Floored at 8-10% for slots with very few attempts. NFL reference ~12% typical / ~5% best (estimates). | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model: measured over all six teams (6 games per team per slot, no human choices) after missed tackles were limited to those that led to gains; per-slot values because the contests are very uneven by slot (LB_M and LB_R rarely have one, S_S is the support man on most runs). Floored at 8-10% for slots with very few attempts. NFL reference ~12% typical / ~5% best (estimates). | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     },
     "missed_tackle_rate_S_S": {
-      "average": 0.175,
-      "elite": 0.07,
+      "average": 0.162,
+      "elite": 0.065,
       "unit": "missed tackles that led to a gain / attempts (model, this slot)",
-      "source": "model: measured over all six teams (6 games per team per slot, no human choices) after missed tackles were limited to those that led to gains; per-slot values because the contests are very uneven by slot (LB_M and LB_R rarely have one, S_S is the support man on most runs). Floored at 8-10% for slots with very few attempts. NFL reference ~12% typical / ~5% best (estimates). | re-measured 2026-12-14 over all six teams, 8 games per team per slot, no human choices",
+      "source": "model: measured over all six teams (6 games per team per slot, no human choices) after missed tackles were limited to those that led to gains; per-slot values because the contests are very uneven by slot (LB_M and LB_R rarely have one, S_S is the support man on most runs). Floored at 8-10% for slots with very few attempts. NFL reference ~12% typical / ~5% best (estimates). | re-measured 2026-12-23 (after pass interference) over all six teams, 16 games per team per slot (linebackers 48), no human choices",
       "confidence": "model"
     }
   }

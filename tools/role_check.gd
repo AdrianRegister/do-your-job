@@ -65,12 +65,13 @@ func _initialize() -> void:
 		var rr: float = maxf(float(tally_sum["route_reps"]), 1.0)
 		var br: float = maxf(float(tally_sum.get("block_reps", 0.0)), 1.0)
 		var tg: float = maxf(float(tally_sum.get("targets", 0.0)), 1.0)
-		print("  TE line: routes/game %.1f | route win %.1f%% | yds/route %.2f | targets/game %.1f | catch %.0f%% | rec yds/game %.1f | block reps/game %.1f | block win %.1f%% | read right %.0f%% | best route %.0f%%" % [
+		print("  receiver line: routes/game %.1f | route win %.1f%% | yds/route %.2f | targets/game %.1f | catch %.0f%% | rec yds/game %.1f | block reps/game %.1f | block win %.1f%% | read right %.0f%% | best route %.0f%% | opi/game %.2f | holds/game %.2f" % [
 				rr / games, 100.0 * float(tally_sum["route_wins"]) / rr, float(tally_sum.get("rec_yards", 0.0)) / rr,
 				tg / games, 100.0 * float(tally_sum.get("catches", 0.0)) / tg, float(tally_sum.get("rec_yards", 0.0)) / games,
 				br / games, 100.0 * float(tally_sum.get("block_wins", 0.0)) / br,
 				100.0 * float(tally_sum.get("reads_right", 0.0)) / maxf(float(tally_sum.get("calls_made", 1.0)), 1.0),
-				100.0 * float(tally_sum.get("calls_best", 0.0)) / maxf(float(tally_sum.get("calls_made", 1.0)), 1.0)])
+				100.0 * float(tally_sum.get("calls_best", 0.0)) / maxf(float(tally_sum.get("calls_made", 1.0)), 1.0),
+				float(tally_sum.get("opi", 0.0)) / games, float(tally_sum.get("holds", 0.0)) / games])
 	if tally_sum.has("carries"):
 		var cr: float = maxf(float(tally_sum["carries"]), 1.0)
 		print("  RB line: carries/game %.1f | ypc %.2f | carry win %.1f%% | broken/game %.2f | explosive/game %.2f | fumbles lost/game %.3f | targets/game %.1f | rec yds/game %.1f | read right %.0f%% | best approach %.0f%%" % [

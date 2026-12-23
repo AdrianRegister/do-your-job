@@ -8,6 +8,7 @@ extends RefCounted
 
 const SAVE_VERSION: int = 1
 const LOG_LIMIT: int = 400
+const COACH_NEWS_LIMIT: int = 400
 
 var id: String = ""
 var label: String = "My career"
@@ -27,6 +28,9 @@ var history: Array = []             # one record per finished season: {year, cha
 var hall: Dictionary = {"inducted": []}   # the Hall of Fame: [{id, name, year, score}]
 var picks: Array = []               # draft pick ownership (see PickBook)
 var gms: Dictionary = {}            # team id -> its general manager (see GeneralManager)
+var coaches: Dictionary = {}        # coach id -> the coach (see CoachingStaff); TeamRoster.staff holds each team's ids
+var coach_pool: Array = []          # the ids of the coaches without a job
+var reviews: Dictionary = {}        # season -> team id -> the season's review (see PerformanceReview)
 var transactions: Array = []        # the league's trades, signings and cuts, newest last (see Transactions)
 var draft: Dictionary = {}          # the current draft (see DraftEngine.to_dict); empty outside the draft
 var standings: Dictionary = {}      # season -> standings (Phase 1)
@@ -130,6 +134,13 @@ func log_event(kind: String, text: String) -> void:
 	log.append({"season": calendar.season if calendar != null else 0, "step": step_title, "kind": kind, "text": text})
 	if log.size() > LOG_LIMIT:
 		log = log.slice(log.size() - LOG_LIMIT)
+	if kind == "coaching" or kind == "front_office":
+		# (kept apart too, longer: the coaching carousel's news would soon be pushed out of the log by the contracts)
+		var cn: Array = settings.get("coach_news", [])
+		cn.append({"year": calendar.year() if calendar != null else 0, "step": step_title, "kind": kind, "text": text})
+		if cn.size() > COACH_NEWS_LIMIT:
+			cn = cn.slice(cn.size() - COACH_NEWS_LIMIT)
+		settings["coach_news"] = cn
 
 
 ## What a save slot list shows about this career.
@@ -149,7 +160,7 @@ func to_dict() -> Dictionary:
 		"id": id, "label": label, "created_at": created_at, "seed": CareerJson.big_to_text(seed_value),
 		"rng_state": CareerJson.big_to_text(rng().state),
 		"league": league.to_dict(), "calendar": calendar.to_dict(), "players": pd, "user_player_id": user_player_id, "user_history": user_history.duplicate(), "fallen": fallen.duplicate(true), "id_seq": id_seq,
-		"rosters": _rosters_dict(), "picks": picks.duplicate(true), "gms": gms.duplicate(true), "transactions": transactions.duplicate(true), "draft": draft.duplicate(true), "history": history.duplicate(true), "hall": hall.duplicate(true), "season": season.duplicate(true), "ledger": ledger.duplicate(true), "standings": standings.duplicate(true), "settings": settings.duplicate(true), "log": log.duplicate(true),
+		"rosters": _rosters_dict(), "picks": picks.duplicate(true), "gms": gms.duplicate(true), "coaches": coaches.duplicate(true), "coach_pool": coach_pool.duplicate(), "reviews": reviews.duplicate(true), "transactions": transactions.duplicate(true), "draft": draft.duplicate(true), "history": history.duplicate(true), "hall": hall.duplicate(true), "season": season.duplicate(true), "ledger": ledger.duplicate(true), "standings": standings.duplicate(true), "settings": settings.duplicate(true), "log": log.duplicate(true),
 	}
 
 
@@ -179,6 +190,10 @@ static func from_dict(d: Dictionary) -> CareerState:
 		st.rosters[String(tid)] = TeamRoster.from_dict(d["rosters"][tid])
 	st.picks = CareerJson.ints(d.get("picks", []))
 	st.gms = CareerJson.ints(d.get("gms", {}))
+	st.coaches = CareerJson.ints(d.get("coaches", {}))
+	st.reviews = CareerJson.ints(d.get("reviews", {}))
+	for cp in d.get("coach_pool", []):
+		st.coach_pool.append(String(cp))
 	st.transactions = CareerJson.ints(d.get("transactions", []))
 	st.draft = CareerJson.ints(d.get("draft", {}))
 	st.history = CareerJson.ints(d.get("history", []))
@@ -196,4 +211,9 @@ static func from_dict(d: Dictionary) -> CareerState:
 		Contracts.ensure(st)      # an older save gets its contracts (a no-op when everyone has one)
 		PickBook.ensure(st)
 		GeneralManager.ensure(st)
+		if (st.gms.values() as Array).any(func(g): return not (g as Dictionary).has("window")):
+			GeneralManager.declare_windows(st, st.calendar.year())      # a save from before the GMs' windows
+		CoachingStaff.ensure(st)      # a save from before the coaches as people: they are made from the roster's coordinators
+		CoachContracts.ensure(st)     # (and from before their contracts)
+		CoachingStaff.sync_all(st)    # the engine's blocks follow the staff (who calls the plays)
 	return st

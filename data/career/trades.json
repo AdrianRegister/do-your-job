@@ -32,5 +32,8 @@
   "star_expiring_mult": 2.0,
   "star_builder_mult": 1.8,
   "star_rebuild_mult": 1.6,
-  "star_premium": 0.4
+  "star_premium": 0.4,
+  "window_buy_mult": {"win_now": 1.4, "balanced": 1.0, "rebuild": 0.6},
+  "rebuild_max_buy_age": 28,
+  "star_win_now_mult": 0.4
 }

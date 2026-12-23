@@ -17,7 +17,7 @@ func _init(t: Team, s: String) -> void:
 		"snaps": 0, "bench_snaps": 0,
 		"fit_reps": 0, "fit_wins": 0,
 		"tackles": 0, "solo": 0, "assists": 0, "tfl": 0.0, "missed": 0, "stops": 0, "ff": 0, "fr": 0,
-		"cov_snaps": 0, "cov_wins": 0, "targets": 0, "completions": 0, "cov_yards": 0, "ints": 0, "pbu": 0, "qb_miss": 0, "dropped": 0,
+		"cov_snaps": 0, "cov_wins": 0, "targets": 0, "completions": 0, "cov_yards": 0, "ints": 0, "pbu": 0, "pi": 0, "qb_miss": 0, "dropped": 0,
 		"blitz_reps": 0, "blitz_wins": 0, "sacks": 0.0,
 		"free_reps": 0, "forced_fumbles": 0, "big_hits": 0,
 		"team_run_att": 0, "team_run_yds": 0, "team_pass_att": 0, "team_pass_yds": 0,
@@ -203,7 +203,7 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			# credited; a hook-zone or decoy rep on the same receiver is not
 			if res.target_slot == rm.off_slot and rm.role == "route":
 				tally["targets"] += 1
-				match res.outcome:
+				match res.pass_outcome():      # (a catch fumbled away is still a completion allowed)
 					"complete":
 						tally["completions"] += 1
 						tally["cov_yards"] += res.yards
@@ -222,6 +222,8 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			tally["blitz_wins"] += 1 if won else 0
 		elif rm.role == "pursuit":
 			tally["free_reps"] += 1
+	if res.penalty_kind == "pi" and res.penalty_def == slot:
+		tally["pi"] += 1
 	if _window_int(res):
 		tally["ints"] += 1
 	if res.big_hit == slot:
@@ -231,16 +233,16 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 	apply_defense_credit(ctx, res)   # tackles, assists, sacks, forced fumbles, recoveries (NFL-style)
 	if res.broken.has(slot):
 		tally["missed"] += res.broken.count(slot)      # the carrier / receiver broke his tackle (tackling against elusiveness)
-	if res.lines.has("FUMBLE!") and res.forced_by == slot and ctx.run_fx.has("lb_tackle") and float(ctx.run_fx["lb_tackle"].get("fumble", 0.0)) > 0.0:
+	if res.fumble_hit == slot or (res.lines.has("FUMBLE!") and res.forced_by == slot and ctx.run_fx.has("lb_tackle") and float(ctx.run_fx["lb_tackle"].get("fumble", 0.0)) > 0.0):      # (a big hit after the catch too)
 		tally["forced_fumbles"] += 1
 	if res.outcome == "sack":
 		pass
 	elif is_run and (res.outcome == "run" or res.outcome == "fumble_lost"):
 		tally["team_run_att"] += 1
 		tally["team_run_yds"] += res.yards
-	elif res.outcome == "complete" or res.outcome == "incomplete" or res.outcome == "interception":
+	elif ["complete", "incomplete", "interception"].has(res.pass_outcome()):
 		tally["team_pass_att"] += 1
-		tally["team_pass_yds"] += res.yards if res.outcome == "complete" else 0
+		tally["team_pass_yds"] += res.yards if res.pass_outcome() == "complete" else 0
 
 
 
@@ -300,7 +302,7 @@ func coverage_base() -> float:
 
 ## His plays on the ball in grade points: they count in full on the overall grade (not diluted by the run and blitz parts).
 func event_points() -> float:
-	return float(tally["ints"]) * 5.0 + float(tally["pbu"]) * 2.0
+	return float(tally["ints"]) * 5.0 + float(tally["pbu"]) * 2.0 - float(tally["pi"]) * 3.0
 
 
 func blitz_grade() -> float:
@@ -367,6 +369,7 @@ func recap_rows() -> Array:
 	rows.append(["Yards per coverage snap", "n/a" if int(tally["cov_snaps"]) == 0 else "%.2f  (NFL: typical ~0.9, best ~0.4)" % (float(tally["cov_yards"]) / float(tally["cov_snaps"]))])
 	rows.append(["Passes defended / interceptions", "%d / %d" % [int(tally["pbu"]), int(tally["ints"])]])
 	rows.append(["Incomplete: QB missed / dropped", "%d / %d" % [int(tally["qb_miss"]), int(tally["dropped"])]])
+	rows.append(["Pass interference flags", str(tally["pi"])])
 	rows.append(["QB pressures / sacks", "%d / %.1f" % [int(tally["blitz_wins"]), float(tally["sacks"])]])
 	rows.append(["Pressure rate (blitz reps won)", _pct(int(tally["blitz_wins"]), int(tally["blitz_reps"]))])
 	rows.append(["Forced fumbles from big hits", str(tally["forced_fumbles"])])
@@ -490,6 +493,9 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 		delta += 0.5
 		stuff += 0.4
 		note = "Your tackle for loss fires up the defense!"
+	if res.penalty_kind == "pi" and res.penalty_def == slot:
+		delta -= 0.8
+		note = "Your pass interference flag gives the offense a gift."
 	if res.big_hit == slot:
 		delta += 0.9
 		note = "Your big hit knocks the ball loose!"
@@ -509,4 +515,8 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 		note = "Your sack swings the momentum to the defense!"
 	if res.outcome == "fumble_lost":
 		delta += 0.8
+	if res.rec_fumble and res.forced_by == slot:      # he took the ball off a receiver after the catch
+		delta += 0.2 if res.outcome == "fumble_lost" else 0.4
+		note = ("Your big hit after the catch knocks the ball loose!" if res.fumble_hit == slot else "You punch the ball out after the catch!") \
+				+ (" The defense has it!" if res.outcome == "fumble_lost" else "")
 	return {"delta": delta, "note": note, "flavor": stuff}

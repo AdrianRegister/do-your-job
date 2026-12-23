@@ -1,9 +1,10 @@
 class_name GameState
 extends RefCounted
 ## Simplified NFL rules: 4 quarters, 4 downs for 10, TD/PAT/FG/safety scoring,
-## punts, turnovers, 10-yard holding penalties. No overtime unless start() is given options.overtime (the playoffs):
-## then a tie after regulation goes to sudden-death overtime periods (the first score wins); otherwise ties stand.
-## start() options: quarter_seconds (game length: 810 normal, 405 = a half-length game), overtime (bool), seed (int).
+## punts, turnovers, 10-yard holding penalties. No overtime unless start() is given options.overtime: true (the playoffs)
+## sends a tie after regulation to sudden-death overtime periods (the first score wins) until someone scores; "regular" (the
+## NFL regular season) plays one sudden-death period of 10 minutes (2/3 of a quarter) and a game still tied after it is a tie.
+## start() options: quarter_seconds (game length: 810 normal, 405 = a half-length game), overtime (bool or "regular"), seed (int).
 ## `ball_on` is measured in yards from the OFFENSE's own goal line (1-99).
 
 const QUARTER_SECONDS: int = 810
@@ -23,7 +24,8 @@ var to_go: int = 10
 var quarter: int = 1
 var clock: int = QUARTER_SECONDS
 var quarter_seconds: int = QUARTER_SECONDS   # the length of a quarter (and of each overtime period)
-var overtime_enabled: bool = false           # playoff rules: a tie after four quarters goes to sudden-death overtime
+var overtime_enabled: bool = false           # a tie after four quarters goes to sudden-death overtime
+var ot_regular: bool = false                 # regular-season overtime: one 10-minute period, then a tie stands
 var ot_periods: int = 0                      # overtime periods started so far
 var ot_receiver: Team                        # who received the kickoff in the current overtime period
 var ended_in_ot: bool = false
@@ -68,7 +70,9 @@ func start(user: Team, opp: Team, pb: Playbook, options: Dictionary = {}) -> voi
 	injuries_on = bool(options.get("injuries", false))
 	injury_events = []
 	quarter_seconds = int(options.get("quarter_seconds", QUARTER_SECONDS))
-	overtime_enabled = bool(options.get("overtime", false))
+	var ot_opt: Variant = options.get("overtime", false)
+	ot_regular = ot_opt is String and String(ot_opt) == "regular"
+	overtime_enabled = ot_regular or (ot_opt is bool and bool(ot_opt))
 	ot_periods = 0
 	ot_receiver = null
 	ended_in_ot = false
@@ -924,9 +928,9 @@ func apply_result(ctx: PlayContext, res: PlayResult) -> Array:
 				ev.append("No good! %s take over." % def_team.nickname)
 			_change_possession(maxi(20, 107 - ball_on))
 		"penalty":
-			var new_ball: int = mini(ball_on + res.yards, 99)
-			if new_ball < 1:
-				new_ball = maxi(1, ball_on / 2)
+			var new_ball: int = penalty_spot(ball_on, res.yards, res.penalty_kind == "pi")
+			if res.penalty_kind != "pi" and absi(new_ball - ball_on) < absi(res.yards):
+				ev.append("Half the distance to the goal line.")
 			to_go += ball_on - new_ball
 			ball_on = new_ball
 			if res.penalty_kind == "pi":
@@ -935,6 +939,8 @@ func apply_result(ctx: PlayContext, res: PlayResult) -> Array:
 				down = 1
 				to_go = mini(10, 100 - ball_on)
 				ev.append("Automatic first down.")
+				tracker.bump(off_team.id, "first_downs")      # (the NFL counts first downs by penalty in the total)
+				tracker.bump(off_team.id, "first_downs_pen")
 		"interception", "fumble_lost":
 			var spot: int = clampi(ball_on + res.yards, 1, 100)
 			var opp_start: int = 100 - spot
@@ -951,6 +957,10 @@ func apply_result(ctx: PlayContext, res: PlayResult) -> Array:
 		_:
 			_apply_scrimmage(res, ev)
 
+	if pre_down >= 3 and res.outcome != "penalty" and (ctx.kind == "scrimmage" or String(res.outcome).begins_with("fake_")):
+		# converted: the same offense has a fresh set of downs, or it scored a touchdown (a turnover, a safety or a stop is not)
+		var scored_td: bool = int(score[pre_off.id]) - pre_sc_off >= 6
+		tracker.record_down_conversion(pre_off.id, pre_down, scored_td or (offense == pre_off and down == 1))
 	ev.append_array(momentum_events)
 	if injuries_on and ctx.kind == "scrimmage" and not game_over:
 		var inj: Dictionary = InjuryModel.roll(ctx, res, rng)
@@ -1079,6 +1089,19 @@ func _go_for_two(team: Team) -> bool:
 	if clock > 600:
 		return d == -2 or d == -5                                       # early in the fourth: down 2 (tie it) or 5 (a field goal ties it)
 	return d == -2 or d == -5 or d == -8 or d == -10 or d == -13 or d == -16
+
+
+## Where the ball goes after a scrimmage penalty of `yards` (+ for the offense) from `from`. The NFL's half-the-distance rule: a foul
+## that would carry the ball more than half way to the goal line moves it only half way (pass interference is a spot foul instead:
+## the spot, never past the 1). StatTracker books the real yards from it.
+static func penalty_spot(from: int, yards: int, spot_foul: bool = false) -> int:
+	if spot_foul:
+		return clampi(from + yards, 1, 99)
+	if yards < 0 and -yards > from / 2:
+		return maxi(1, from - from / 2)
+	if yards > 0 and yards > (100 - from) / 2:
+		return mini(99, from + (100 - from) / 2)
+	return clampi(from + yards, 1, 99)
 
 
 ## The result of a two-point try (the snap was played like any scrimmage play, from the 2): good if it reached the end zone.
@@ -1353,7 +1376,7 @@ func _tick_fatigue(ctx: PlayContext) -> void:
 func _start_overtime(ev: Array) -> void:
 	ot_periods += 1
 	quarter = 5
-	clock = quarter_seconds
+	clock = roundi(quarter_seconds * 2.0 / 3.0) if ot_regular else quarter_seconds      # (the NFL's 10-minute regular-season period)
 	timeouts = {user_team.id: 2, opp_team.id: 2}
 	clock_running = false
 	if ot_receiver == null:
@@ -1385,7 +1408,11 @@ func _end_quarter(ev: Array) -> void:
 			ev.append("--- FINAL ---")
 	elif quarter >= 5:
 		clock = 0
-		if ot_periods < MAX_OT_PERIODS:
+		if ot_regular:
+			game_over = true      # the regular season: still tied after the one overtime period, the tie stands
+			ended_in_ot = true
+			ev.append("--- FINAL (tie after overtime) ---")
+		elif ot_periods < MAX_OT_PERIODS:
 			_start_overtime(ev)
 		else:
 			# a scoreless marathon: the coin flip decides it (one point, which ends the game)

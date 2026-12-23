@@ -5,6 +5,8 @@ extends SceneTree
 ## NFL reference for a starting corner over 14 games: about 70-85 targets, 58-62% completions, about 6.5-7.5 yards per target,
 ## 8-15 passes defensed, 2-4 interceptions. A great corner sees fewer targets and gives up fewer completions.
 
+const WorldTeams = preload("res://tools/world_teams.gd")
+
 func _initialize() -> void:
 	var a: PackedStringArray = OS.get_cmdline_user_args()
 	var n: int = int(a[0]) if a.size() > 0 else 60
@@ -13,7 +15,7 @@ func _initialize() -> void:
 		levels.append(float(a[i]))
 	if levels.is_empty():
 		levels = [55.0, 70.0, 80.0, 90.0, 99.0]
-	var teams: Dictionary = DataLoader.load_teams()
+	var teams: Dictionary = WorldTeams.load_teams()   # (PRESET=full: the 32-team career rosters, tools/world_teams.gd)
 	var pb: Playbook = Playbook.from_file()
 	var ids: Array = teams.keys()
 	ids.sort()

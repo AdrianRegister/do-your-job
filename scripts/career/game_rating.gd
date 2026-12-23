@@ -33,20 +33,22 @@ static func rate(pos: String, d: Dictionary) -> float:
 			var c: float = clampf(_v(d, "pass_td") / att * 20.0, 0.0, 2.375)
 			var e: float = clampf(2.375 - _v(d, "ints") / att * 25.0, 0.0, 2.375)
 			var pr: float = (a + b + c + e) / 6.0 * 100.0
-			r = 65.0 + (pr - 88.0) * 0.5 - 1.5 * _v(d, "sacked")
+			r = 65.0 + (pr - 100.0) * 0.5 - 1.5 * _v(d, "sacked") - 4.0 * _v(d, "fum_lost")      # (100: about this league's passer rating, so an average game is 65)
+			# what he did with his legs (designed runs and scrambles): only a gain, so a pocket passer who never runs is not marked down
+			r += 0.06 * maxf(_v(d, "rush_yds") - 10.0, 0.0) + 4.0 * _v(d, "rush_td")
 		"RB", "FB":
 			var carries: float = _v(d, "rush_att")
 			if carries + _v(d, "tgt") < 3.0:
 				return -1.0
 			var ypc: float = _v(d, "rush_yds") / maxf(carries, 1.0)
-			r = 65.0 + 4.0 * (ypc - 4.3) * minf(carries / 12.0, 1.0) + 5.0 * _v(d, "rush_td") + 5.0 * _v(d, "rec_td") + 0.12 * (_v(d, "rec_yds") - 20.0)
+			r = 65.0 + 4.0 * (ypc - 4.3) * minf(carries / 12.0, 1.0) + 5.0 * _v(d, "rush_td") + 5.0 * _v(d, "rec_td") + 0.12 * (_v(d, "rec_yds") - 20.0) - 6.0 * _v(d, "fum_lost")
 			var cw: float = _pct(d, "o_carry_w", "o_carry")
 			if cw >= 0.0 and _v(d, "o_carry") >= 5.0:
 				r += 0.18 * (cw - 58.0)
 		"WR", "TE":
 			var tgt: float = _v(d, "tgt")
 			var base_rw: float = 57.7 if pos == "WR" else 47.7
-			r = 63.0 + 0.12 * (_v(d, "rec_yds") - (45.0 if pos == "WR" else 30.0)) + 6.0 * _v(d, "rec_td") - 4.0 * _v(d, "drops")
+			r = 63.0 + 0.12 * (_v(d, "rec_yds") - (45.0 if pos == "WR" else 30.0)) + 6.0 * _v(d, "rec_td") - 4.0 * _v(d, "drops") - 6.0 * _v(d, "fum_lost")
 			if tgt >= 3.0:
 				r += 10.0 * (_v(d, "rec") / tgt - 0.68)
 			var rw: float = _pct(d, "o_route_w", "o_route")

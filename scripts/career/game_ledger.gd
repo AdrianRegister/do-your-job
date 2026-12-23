@@ -9,6 +9,8 @@ extends RefCounted
 ##   o_<role> / o_<role>_w     reps and wins as the OFFENSE player of a rep (roles: block, rush, screen, route, carry, yac)
 ##   d_<role> / d_<role>_w     reps and wins as the DEFENSE player (a defender wins when the offense does not)
 ##   pressures, pressures_allowed     a pass-rush rep the defender won / the blocker lost
+##   pp_snaps, pp_press        an offensive lineman's pass-protection snaps (a man dropping into coverage included) and pressures allowed: the NFL's
+##                             pressure rate allowed = pp_press / pp_snaps (see StatTracker.is_pass_pro)
 ##   cov_tgt, cov_rec, cov_yds, cov_int, cov_pd     as the defender covering the target
 ##   the box-score keys of StatTracker (pass_att, rush_yds, rec, sacks, solo, ast, ...)
 
@@ -61,6 +63,11 @@ func observe(ctx: PlayContext, res: PlayResult) -> void:
 		var tp: Player = ctx.off_team.players.get(res.target_slot)
 		if tp != null and res.miss_reason == "dropped":
 			add(pid(tp), "drops")
+	for m0 in res.matchups:
+		if StatTracker.is_pass_pro(m0):
+			add(pid(m0.off_player), "pp_snaps")
+			if StatTracker.pp_pressure(m0):
+				add(pid(m0.off_player), "pp_press")
 	for m in res.matchups:
 		var mm: Matchup = m
 		if not mm.rolled or mm.off_player == null or mm.def_player == null:
@@ -80,7 +87,7 @@ func observe(ctx: PlayContext, res: PlayResult) -> void:
 				add(pid(mm.off_player), "pressures_allowed")
 		elif role == "route" and res.target_slot != "" and mm.off_slot == res.target_slot:
 			add(pid(mm.def_player), "cov_tgt")
-			match res.outcome:
+			match res.pass_outcome():      # (a catch fumbled away is still a catch allowed)
 				"complete":
 					add(pid(mm.def_player), "cov_rec")
 					add(pid(mm.def_player), "cov_yds", float(res.yards))

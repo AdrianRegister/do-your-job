@@ -4,6 +4,10 @@ extends SceneTree
 ## summed tallies as one JSON line per slot: {"group", "slot", "games", "tally": {...}}.
 ## godot --headless --path . --script res://tools/baseline_measure.gd -- <group> <slot,slot,...> [games per team] [first game index]
 ## then tools/baseline_apply.py turns the lines into baseline values.
+## PRESET=full (or another league preset): plays the career rosters of that league instead of the six Quick Game teams
+## (tools/world_teams.gd), with regular-season overtime and home stadiums; each team still plays <games per team> games.
+
+const WorldTeams = preload("res://tools/world_teams.gd")
 
 
 func _initialize() -> void:
@@ -12,7 +16,8 @@ func _initialize() -> void:
 	var slots: PackedStringArray = (args[1] if args.size() > 1 else "LB_L,LB_M,LB_R").split(",")
 	var games: int = int(args[2]) if args.size() > 2 else 4
 	var first: int = int(args[3]) if args.size() > 3 else 0   # first game index (the opponent rotation), to split a long run over processes
-	var teams: Dictionary = DataLoader.load_teams()
+	var teams: Dictionary = WorldTeams.load_teams()
+	print("BASELINE_TEAMS %s (%d teams)" % [WorldTeams.label(), teams.size()])
 	var pb: Playbook = Playbook.from_file()
 	var ids: Array = teams.keys()
 	ids.sort()
@@ -23,10 +28,13 @@ func _initialize() -> void:
 			var tid: String = ids[i]
 			for g in range(first, first + games):
 				var oid: String = ids[(i + 1 + g) % ids.size()]
-				if oid == tid:
+				if WorldTeams.active():
+					oid = WorldTeams.opponent(ids, i, g)
+				elif oid == tid:
 					oid = ids[(i + 2 + g) % ids.size()]
 				var gs := GameState.new()
-				gs.start(teams[tid], teams[oid], pb)
+				gs.start(teams[tid], teams[oid], pb, WorldTeams.game_options())
+				WorldTeams.set_site(gs, tid)
 				var role: PlayerRole = RoleRegistry.create(group, teams[tid], String(slot))
 				gs.role = role
 				var guard: int = 0

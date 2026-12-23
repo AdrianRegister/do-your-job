@@ -154,15 +154,18 @@
     },
     "big_hit": {"on": true, "p": 0.022, "mid_y": 9.5, "pressured": 2.2, "forced": 1.8, "crowd": 0.5, "max": 0.3, "choice_mult": 1.9,
       "_note": "A big hit over the middle: a pass that would be caught in the middle of the field (short or intermediate, within mid_y yards of the middle) can be knocked loose by a linebacker or safety who is there (the man covering him, one waiting in the window, the help safety): an incompletion, a pass defensed for the hitter. p is the base chance with a hitter in the area, times pressured (a hurried, floating ball), forced (the quarterback threw into coverage: the receiver did not win his rep), 1 + crowd per waiting defender, the quarterback's accuracy (a bad quarterback throws more of them), the hitter's tackling and strength and how well the receiver holds on through contact; choice_mult when the human hitter picked the big hit / take a shot option."},
+    "rec_fumble": {"on": true, "p": 0.006, "min": 0.001, "max": 0.05, "yac_bad": 1.6, "yac_lost": 1.15, "hook": 1.35, "crowd": 0.3, "per_yac": 0.03, "yac_max": 1.8,
+      "per_break": 0.25, "per_hands": 0.015, "mid_y": 9.5, "big_hit": 1.6, "forced": 0.6, "lost": 0.5, "choice_scale": 0.4,
+      "_note": "A fumble after the catch: a completion that ends in a tackle (not a touchdown, not a dominant break of the tackle) comes out with chance p, times yac_bad / yac_lost when his after-the-catch rep went badly / was lost, hook when the hook man closed on the catch, 1 + crowd per defender in the window, 1 + per_yac per yard after the catch (at most yac_max), 1 + per_break per broken tackle, the tackler's tackling and strength, 1 + per_hands per point of hands below 80 (a back's power too), big_hit when a linebacker or safety makes the tackle over the middle (within mid_y yards, 3-20 downfield: always a forced fumble, otherwise forced of them). The human receiver's catch style and the human tackler's tackle choice add choice_scale times their fumble fx. Clamped to min..max; the defense recovers lost of them."},
     "double_team": {"on": true, "p": 0.4, "min_threat": 0.16, "bonus": 3.6, "leak": 5.0, "min_gap": 0.06,
       "adj": {"LT": ["LG"], "LG": ["C", "LT"], "C": ["LG", "RG"], "RG": ["C", "RT"], "RT": ["RG"]},
       "_note": "Pass protection: the OC doubles the rusher with the best chance to win his rep (at least min_threat) on a share p of dropbacks (scaled by the OC and the size of the gap). The neighbour in adj helps him: bonus rating points for the doubled blocker; a neighbour whose own man is dropping into coverage helps for free, any other leaves his man to do it and his rep loses leak points (a free rusher) if his man is at least min_gap less dangerous."},
-    "pass_comp_shift": 0.054,
+    "pass_comp_shift": 0.040,
     "win_grade_dominant": 0.08,
-    "win_grade_contested": -0.13,
-    "_win_grade": "Graded wins: a receiver who beat his man dominantly is wide open (easier catch), one who merely won is open but contested (harder catch).",
+    "win_grade_contested": -0.17,
+    "_win_grade": "Graded wins: a receiver who beat his man dominantly is wide open (easier catch), one who merely won is open but contested (harder catch). Contested -0.13 -> -0.17 on 2026-12-23 (wide receivers caught 75% against the NFL's 63%).",
     "conversion_def_bonus": 6.0,
-    "breakup_p": 0.5,
+    "breakup_p": 0.42,
     "breakup_per_ball": 0.010,
     "help_breakup_p": 0.08,
     "help_breakup_per_ball": 0.008,
@@ -174,16 +177,22 @@
     "_breakup_p": "Chance a contested (merely won) throw that falls incomplete is credited to the covering defender as a pass breakup.",
     "throw_away_scale": 0.35,
     "_throw_away_scale": "Multiplies the chance a QB throws it away when no read is open (fewer throwaways = more throws into coverage).",
-    "int_scale": 0.56,
+    "pi_model": {"base_lost": 0.06, "base_won": 0.045, "class_mult": {"short": 0.6, "medium": 1.0, "deep": 1.8}, "aware_k": 0.012, "speed_k": 0.015, "help_share": 0.3, "declined_mult": 1.0, "deep_extra": 22, "scale": 1.05,
+        "opi": {"base_lost": 0.08, "base_won": 0.0105, "class_mult": {"short": 0.6, "medium": 1.0, "deep": 1.4}, "route_k": 0.012, "scale": 0.5,
+          "choice": {"wr_release:physical": 0.03, "wr_catch:contested": 0.03, "te_route:separate": 0.015}}},
+    "_pi_model": "Defensive pass interference on a throw to a wide receiver or tight end that is not caught (PlayResolver._dpi_roll): chance by the cover man's rep (base_lost when the receiver beat him, base_won when he won it), times the throw depth, his awareness (aware_k a point above 70 lowers it) and, on deep balls, the receiver's speed edge (speed_k a point). help_share: how often the help safety who won his rep is the one flagged. declined_mult: the same roll on a contested catch, a flag the offense declines. opi: offensive pass interference on the receiver thrown to (WR/TE): base_lost when he lost his rep (he pushes off to get open), base_won when he won it, times the depth and his route_man (route_k a point above 75 lowers it); choice: extra chance for the human receiver's option (group:option). NFL 2023-25: 0.12 accepted OPI a team a game (nflverse). deep_extra: on a deep ball where the receiver beat his man, the spot is up to this many yards past the route depth (where the ball was going). NFL 2023-25: 0.51 accepted DPI a team a game, 15.1 yds each (nflverse). scale 1.6 -> 1.05 on 2026-12-23: the pass retune (fewer dominant route wins, which are never flagged) sent more throws through the roll and DPI rose to 0.79 a team a game.",
+    "int_scale": 0.47,
     "int_dominant_mult": 0.5,
     "int_contested_mult": 1.6,
     "_int_mults": "A contested catch that falls incomplete is the one most likely to be picked off; a wide-open miss rarely is.",
-    "pass_yards_pos_scale": {"RB": 1.3},
-    "_pass_yards_pos_scale": "Multiplies the yards of a completion to this receiver position (backs are under-gaining on short throws).",
-    "comp_pos_shift": {"WR": -0.11, "TE": -0.03, "RB": 0.26, "FB": 0.2},
-    "_comp_pos_shift": "Added to the completion chance of throws to this receiver position (open and contested throws; screens exempt).",
-    "_int_scale": "Multiplies the interception chance on an incomplete pass (more throws into coverage means more incompletions; this keeps the league interception rate near 2.2-2.5%).",
-    "_pass_comp_shift": "League calibration: added to every completion probability (the old calibration leaned on a screen share of ~15% of snaps; screens complete ~50%).",
+    "pass_yards_pos_scale": {"RB": 1.45},
+    "_pass_yards_pos_scale": "Multiplies the yards of a completion to this receiver position (backs are under-gaining on short throws). RB 1.3 -> 1.45 on 2026-12-23 (4.7 yards a target against the NFL's 5.8).",
+    "comp_pos_shift": {"WR": -0.11, "TE": 0.03, "RB": 0.32, "FB": 0.2},
+    "_comp_pos_shift": "Added to the completion chance of throws to this receiver position (open and contested throws; on a screen only a positive shift, as for backs). TE -0.03 -> 0.03 and RB 0.26 -> 0.32 on 2026-12-23 (catch rates TE 67% / RB 72% after the route retune, NFL 71.6 / 78.1%).",
+    "screen_comp_shift": 0.35,
+    "_screen_comp_shift": "League calibration for screens, which pass_comp_shift does not touch: added to a screen's completion chance. New 2026-12-23: screens completed 57% (NFL screens are caught far more often: an estimate of ~80%, not sourced), so a screen whose back lost his rep was thrown at about 56%.",
+    "_int_scale": "Multiplies the interception chance on an incomplete pass (more throws into coverage means more incompletions; this keeps the league interception rate near 2.2-2.5%). 0.56 -> 0.47 on 2026-12-23 with the pass retune (NFL 2.2%, nflverse 2023-25).",
+    "_pass_comp_shift": "League calibration: added to every completion probability (the old calibration leaned on a screen share of ~15% of snaps; screens complete ~50%). Lowered 0.054 -> 0.040 with scrambles (they take the worst throws off the books: tools/scramble_check.gd, on vs off). Kept at 0.040 on 2026-12-23: the route dominant share and contested catches carry the retune. Retuned 2026-12-23 on the 32-team career rosters (PRESET=full tools/sim.gd, target_diag.gd, pass_mix_diag.gd) toward nflverse 2023-25: comp 64.6%, Y/A 7.05, INT 2.2%, 20+/40+ completions 8.9/1.37% of attempts, catch rate WR/TE/RB 62.6/71.6/78.1%, PD 4.3 a team a game.",
     "tackle_break": {
       "_note": "A broken tackle: the tackler's tackling against the carrier's (or receiver's) elusiveness, a back's power too. p = base + per_point x (carrier skill - tackling), times the tackler group's factor (and second_mult for the second man), clamped to min..max. A break is a missed tackle for that defender, adds the bump in yards, and the next man (nearer the play as it lengthens: safeties and corners) is the tackler; up to max_breaks per play. No roll on an explosive play (it already is one).",
       "per_point": 0.004,
@@ -200,8 +209,38 @@
     "sack_shift": -0.016,
     "_sack_shift": "League calibration: added to the sack probability once a rusher has beaten his man (fewer screens in the call mix means more sacks per dropback).",
     "open_find_scale": 0.7,
-    "pass_yards_scale": 0.906,
-    "_pass_yards_scale": "League calibration: multiplies air yards + yards after the catch on completions (screens exempt). The wider pass playbook has more medium-depth reads than the original seven concepts."
+    "scramble": {
+      "_note": "A quarterback scramble: a pass play he runs himself (outcome run, carrier QB). Triggers: pressure (a rusher beat his man and it was not a sack), covered (nobody open, before the check-down / throwaway), escape (he won his rep against an unblocked blitzer). Chance = p[trigger] x (1 + (mobility - mob_center) x mob_slope) x any human choice fx 'scramble', x spy_p when a defender spies him, clamped to p_min..p_max; never on a screen. Yards = mean + (mobility - mob_center) x mob_yards + N(0, sd), plus pressure_yards when he was flushed, man_yards against man coverage (the defenders' backs are turned), rusher_yards per rusher beyond four (fewer men underneath). A spy who wins his rep makes the tackle at spy_cap yards at most (spy_cap_dom when he wins it dominantly); a spy beaten dominantly gives spy_beat. Then the quarterback against his first tackler (qb_run): won = open_gain more and a breakaway chance (base, x 1 + speed_slope x (mobility - the free safety's speed)); lost = lost_tackle. A slide (p, from this many yards, never on a breakaway) or a sideline exit (sideline_p) ends it without a hit (no broken tackles; the man who closed gets the tackle). No fumbles on scrambles.",
+      "enabled": true,
+      "p": {"pressure": 0.1, "covered": 0.16, "escape": 0.1},
+      "mob_center": 72,
+      "mob_slope": 0.06,
+      "p_min": 0.01,
+      "p_max": 0.7,
+      "spy_p": 0.75,
+      "mean": 5.4,
+      "sd": 3.2,
+      "mob_yards": 0.05,
+      "pressure_yards": -1.5,
+      "man_yards": 1.5,
+      "rusher_yards": 0.6,
+      "spy_cap": 3.0,
+      "spy_cap_dom": 1.0,
+      "spy_beat": 2.0,
+      "open_gain": [1.0, 3.0],
+      "lost_tackle": -0.8,
+      "breakaway": {"base": 0.08, "speed_slope": 0.01, "min_yards": 15, "tail": 9},
+      "slide": {"from": 5, "p": 0.35},
+      "sideline_p": 0.25,
+      "min_yards": -2
+    },
+    "qb_run_calls": {
+      "_note": "How often the OC calls a quarterback run (plays tagged qb_run: the sneak, draw, power, counter and the zone read) for his quarterback: a multiplier on those plays' call weight, read off the curve [[mobility, multiplier], ...] (linear between points, flat past the ends). A dual threat gets them called several times as often as an average starter, a pocket passer almost never. floor: a play tag whose multiplier never drops below this (any quarterback can sneak).",
+      "curve": [[55, 0.05], [62, 0.2], [72, 1.0], [85, 2.6], [98, 3.6]],
+      "floor": {"sneak": 0.8}
+    },
+    "pass_yards_scale": 0.82,
+    "_pass_yards_scale": "League calibration: multiplies air yards + yards after the catch on completions (screens exempt). The wider pass playbook has more medium-depth reads than the original seven concepts. 0.906 -> 0.897 with scrambles (yards per attempt back to its level without them). 0.897 -> 0.82 on 2026-12-23 with the bigger explosive pass rates (ordinary completions were long: 11.5 yards a catch against the NFL's 10.9)."
   },
   "zone_model": {
     "_note": "Zone coverage by landmark (and the free safeties of man calls: the call's free shell; a man call may double the best receiver: its doubles entry with p and by, p scaled by the DC). A zone call has a shell (zone_shells): each zone defender owns a landmark [depth, lateral, half-depth, half-width] in yards (y negative = the offense's left). A route's catch point (depth from the read, lateral from where the receiver lines up and the route's lateral move) belongs to the zone defender whose landmark is nearest (distance in landmark units); the others whose zone it also falls in are WAITING in the window. A defender who rushes gives his zone to the nearest spare defender. route_lateral: end y = side * (|start y| * a + b) (a RB lining up in the backfield starts from y 5).",
@@ -345,6 +384,8 @@
     },
     "route_zone": {
       "label": "Route vs zone",
+      "dominant_share": 0.17,
+      "_dominant_share": "Share of the receiver's winning route reps that grade DOMINANT WIN (always a catch: rules.receiver_grades / rb_grades). 0.35 (the default) -> 0.17 on 2026-12-23: with 0.35, 30% of all throws were dominant wins completing 98%, deep ones included, so the league completed 70% for 8.1 yards an attempt on the career rosters.",
       "def_dominant_share": 0.06,
       "edge": 0,
       "off": {
@@ -362,6 +403,8 @@
     },
     "route_man": {
       "label": "Route vs man",
+      "dominant_share": 0.17,
+      "_dominant_share": "See route_zone: 0.35 -> 0.17 on 2026-12-23.",
       "def_dominant_share": 0.06,
       "edge": 0,
       "off": {
@@ -1891,7 +1934,8 @@
         "run",
         "inside",
         "zone_run",
-        "option"
+        "option",
+        "qb_run"
       ],
       "formations": [
         "pistol",
@@ -2901,6 +2945,285 @@
         "ace",
         "doubles"
       ]
+    },
+    "qb_sneak": {
+      "name": "QB Sneak",
+      "type": "run",
+      "description": "Under center, the quarterback takes the snap and pushes straight ahead behind a wedge of his center and guards. The short-yardage call: any quarterback can run it.",
+      "sit": {
+        "short": 0.08,
+        "medium": 0.002,
+        "long": 0.001
+      },
+      "run": {
+        "mean": 0.2,
+        "sd": 1.1
+      },
+      "explosive_mult": 0.05,
+      "personnel": [
+        "11",
+        "12",
+        "13",
+        "21",
+        "22"
+      ],
+      "carry": {
+        "slot": "QB",
+        "kind": "qb_run",
+        "free": "LB_M",
+        "support": "S_S",
+        "text": "Sneak: take the snap, get low behind the center and push for the line to gain.",
+        "rb_text": "Close in behind the quarterback and push the pile forward."
+      },
+      "blocking": {
+        "LT": {
+          "kind": "run_block_gap",
+          "text": "Wedge: drive the man over you back and down."
+        },
+        "LG": {
+          "kind": "run_block_gap",
+          "text": "Wedge: drive the man in your inside gap off the ball.",
+          "bonus": 2
+        },
+        "C": {
+          "kind": "run_block_gap",
+          "text": "Wedge: fire out low and drive the nose straight back.",
+          "bonus": 2
+        },
+        "RG": {
+          "kind": "run_block_gap",
+          "text": "Wedge: drive the man in your inside gap off the ball.",
+          "bonus": 2
+        },
+        "RT": {
+          "kind": "run_block_gap",
+          "text": "Wedge: drive the man over you back and down."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Down block on the end: nobody crashes inside."
+        }
+      },
+      "tags": [
+        "run",
+        "inside",
+        "gap_run",
+        "heavy_run",
+        "qb_run",
+        "sneak"
+      ],
+      "formations": [
+        "under",
+        "i_form",
+        "double_tight"
+      ]
+    },
+    "qb_draw": {
+      "name": "QB Draw",
+      "type": "run",
+      "description": "The line shows pass and lets the rush run upfield; the quarterback sells the drop, then takes off up the middle himself. A spread call for a quarterback who can run.",
+      "sit": {
+        "short": 0.06,
+        "medium": 0.15,
+        "long": 0.2
+      },
+      "run": {
+        "mean": 2.2,
+        "sd": 3.6
+      },
+      "personnel": [
+        "11"
+      ],
+      "carry": {
+        "slot": "QB",
+        "kind": "qb_run",
+        "free": "LB_L",
+        "support": "S_F",
+        "text": "Draw: sell the pass drop, let the rush run past you, then take off up the middle.",
+        "rb_text": "Release as if into a route, then turn up and block the first linebacker to show."
+      },
+      "blocking": {
+        "LT": {
+          "kind": "run_block_zone",
+          "text": "Show pass, then wash the rusher past the hole."
+        },
+        "LG": {
+          "kind": "run_block_zone",
+          "text": "Show pass, then ride the defender upfield.",
+          "bonus": 1
+        },
+        "C": {
+          "kind": "run_block_zone",
+          "text": "Show pass, then climb to the Mike.",
+          "bonus": 1
+        },
+        "RG": {
+          "kind": "run_block_zone",
+          "text": "Show pass, then ride the defender upfield.",
+          "bonus": 1
+        },
+        "RT": {
+          "kind": "run_block_zone",
+          "text": "Show pass, then wash the rusher past the hole."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Sell the pass set, then seal the edge."
+        }
+      },
+      "tags": [
+        "run",
+        "inside",
+        "draw",
+        "zone_run",
+        "qb_run"
+      ],
+      "formations": [
+        "doubles",
+        "trips_r",
+        "trips_l",
+        "empty_l",
+        "ace"
+      ]
+    },
+    "qb_power": {
+      "name": "QB Power",
+      "type": "run",
+      "description": "Power from the gun with the quarterback as the ball carrier: the back becomes a lead blocker, a guard pulls to kick out the edge and the offense has an extra blocker at the point of attack.",
+      "sit": {
+        "short": 0.2,
+        "medium": 0.14,
+        "long": 0.05
+      },
+      "run": {
+        "mean": 2.2,
+        "sd": 3.2
+      },
+      "personnel": [
+        "11",
+        "12",
+        "21"
+      ],
+      "carry": {
+        "slot": "QB",
+        "kind": "qb_run",
+        "free": "LB_R",
+        "support": "S_S",
+        "text": "QB Power: take the snap and follow the pulling guard and the back through the hole.",
+        "rb_text": "Lead through the hole and take on the linebacker."
+      },
+      "blocking": {
+        "LT": {
+          "kind": "run_block_gap",
+          "text": "Gap scheme: down block the first defender inside."
+        },
+        "LG": {
+          "kind": "run_block_gap",
+          "text": "PULL across the formation and kick out the edge defender.",
+          "bonus": 2,
+          "pull": true,
+          "target": "second"
+        },
+        "C": {
+          "kind": "run_block_gap",
+          "text": "Down block back on the playside tackle."
+        },
+        "RG": {
+          "kind": "run_block_gap",
+          "text": "Down block the defender in your inside gap."
+        },
+        "RT": {
+          "kind": "run_block_gap",
+          "text": "Hinge and seal the backside rusher."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Down block on the end."
+        }
+      },
+      "tags": [
+        "run",
+        "inside",
+        "gap_run",
+        "qb_run"
+      ],
+      "formations": [
+        "pistol",
+        "ace",
+        "doubles"
+      ]
+    },
+    "qb_counter": {
+      "name": "QB Counter",
+      "type": "run",
+      "description": "The back fakes one way, the backside guard and tight end pull the other, and the quarterback follows them back against the flow of the defense.",
+      "sit": {
+        "short": 0.12,
+        "medium": 0.12,
+        "long": 0.05
+      },
+      "run": {
+        "mean": 2.4,
+        "sd": 3.6
+      },
+      "personnel": [
+        "11",
+        "12"
+      ],
+      "carry": {
+        "slot": "QB",
+        "kind": "qb_run",
+        "free": "LB_L",
+        "support": "S_F",
+        "text": "QB Counter: let the back fake one way, then follow your pullers back the other way.",
+        "rb_text": "Sell the fake the other way, then cut off the backside pursuit."
+      },
+      "blocking": {
+        "LT": {
+          "kind": "run_block_gap",
+          "text": "Down block the defensive tackle.",
+          "def": "DT_L"
+        },
+        "LG": {
+          "kind": "run_block_gap",
+          "text": "Climb to the backside linebacker.",
+          "target": "second"
+        },
+        "C": {
+          "kind": "run_block_gap",
+          "text": "Cut off the backside tackle.",
+          "def": "DT_R"
+        },
+        "RG": {
+          "kind": "run_block_gap",
+          "text": "PULL across the formation and kick out the end.",
+          "bonus": 2,
+          "pull": true,
+          "def": "DE_L"
+        },
+        "RT": {
+          "kind": "run_block_gap",
+          "text": "Seal the backside end."
+        },
+        "TE": {
+          "kind": "te_run_block",
+          "text": "Wrap around behind the guard and lead up on the linebacker."
+        }
+      },
+      "tags": [
+        "run",
+        "inside",
+        "gap_run",
+        "misdirection",
+        "pull",
+        "counter",
+        "qb_run"
+      ],
+      "formations": [
+        "pistol",
+        "ace",
+        "doubles"
+      ]
     }
   },
   "defense": {
@@ -3731,12 +4054,13 @@
       "tail": 11
     },
     "pass": {
-      "short": 0.035,
-      "medium": 0.055,
-      "deep": 0.225,
-      "screen": 0.0625,
+      "_note": "x1.6 (short 0.035, medium 0.055, deep 0.225, screen 0.0625) and tail 11 -> 13 on 2026-12-23: with fewer dominant route wins the league fell to 6.7% 20+ and 0.56% 40+ completions (NFL 8.9 / 1.37% of attempts, nflverse 2023-25).",
+      "short": 0.056,
+      "medium": 0.088,
+      "deep": 0.36,
+      "screen": 0.1,
       "min_yards": 20,
-      "tail": 11
+      "tail": 13
     }
   },
   "personnel": {
@@ -4466,6 +4790,11 @@
         "play": "inside",
         "call": "heavy_box",
         "v": -4.4
+      },
+      {
+        "play": "qb_run",
+        "call": "man",
+        "v": 1.0
       },
       {
         "play": "inside",
@@ -5260,7 +5589,8 @@
           "trap": 1.3,
           "power_o": 1.3,
           "toss": 0.5,
-          "draw": 0.5
+          "draw": 0.5,
+          "sneak": 3.5
         },
         "form": {
           "heavy": 1.6,
@@ -5268,6 +5598,24 @@
         },
         "def": {
           "heavy_box": 1.5
+        }
+      },
+      {
+        "name": "inches",
+        "when": {
+          "max_to_go": 1
+        },
+        "off": {
+          "sneak": 8.0
+        }
+      },
+      {
+        "name": "not a sneak down",
+        "when": {
+          "min_to_go": 3
+        },
+        "off": {
+          "sneak": 0.1
         }
       },
       {
@@ -5307,7 +5655,8 @@
           "vert": 0.2,
           "flagpost": 0.3,
           "snag": 1.2,
-          "rub": 1.3
+          "rub": 1.3,
+          "sneak": 1.5
         },
         "form": {
           "heavy": 2.0,

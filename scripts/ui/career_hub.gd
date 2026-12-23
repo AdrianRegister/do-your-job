@@ -186,6 +186,7 @@ func _build_sidebar() -> Control:
 	_nav(v, "League leaders", _show_overlay.bind("leaders"))
 	_nav(v, "Team EPA and DVOA", _show_overlay.bind("epa"))
 	_nav(v, "Roster vs results", _show_overlay.bind("roster"))
+	_nav(v, "Coaches and front offices", _show_overlay.bind("coaches"))
 	_nav(v, "Player stats", func() -> void: open_stats.emit())
 	_nav(v, "Season wrap-up", func() -> void:
 		CareerSeasonEnd.complete_row(state)
@@ -275,6 +276,7 @@ func _build_action() -> void:
 	_clear(action_box)
 	var cal: CareerCalendar = state.calendar
 	_trade_notice_box()
+	_headlines_box()
 	if _user().status == "prospect" and not CareerWorld.at_draft(state):
 		_prospect_panel()
 		return
@@ -544,7 +546,8 @@ func _offer_card(i: int, o: Dictionary, rec: PlayerRecord, cut: bool) -> PanelCo
 	var mode_col: String = GREEN if String(pitch["mode"]) == "WIN NOW" else (GOLD if String(pitch["mode"]) == "BALANCED" else "accent")
 	left.add_child(_label("GM %s: %s" % [String(pitch["gm"]), String(pitch["mode"])], 14, mode_col))
 	left.add_child(_label("    %s%s" % [String(pitch["mode_text"]), ("; team %s" % String(pitch["trend"])) if String(pitch["trend"]) != "" else ""], 11, MUTED))
-	left.add_child(_label("Coaches: HC %s, OC %s (%d), DC %s (%d), ST %s (%d)" % [String(pitch["hc"]), String(pitch["oc"]), int(pitch["oc_rating"]), String(pitch["dc"]), int(pitch["dc_rating"]), String(pitch["st"]), int(pitch["st_rating"])], 11, MUTED))
+	left.add_child(_label("Coaches: HC %s; offense called by %s %s (%d), defense by %s %s (%d), ST %s (%d)" % [String(pitch["hc"]), String(pitch.get("oc_title", "OC")), String(pitch["oc"]), int(pitch["oc_rating"]),
+			String(pitch.get("dc_title", "DC")), String(pitch["dc"]), int(pitch["dc_rating"]), String(pitch["st"]), int(pitch["st_rating"])], 11, MUTED))
 	left.add_child(_label("Roster: starters average %.1f years old.  Cap space after your deal: %s." % [float(pitch["avg_age"]), Contracts.money(int(pitch["cap_space"]))], 11, MUTED))
 	var right := VBoxContainer.new()
 	right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -659,12 +662,101 @@ func _show_overlay(kind: String) -> void:
 		_roster_panel()
 	elif kind == "standings":
 		_standings_panel()
+	elif kind == "coaches":
+		_coaches_panel()
 	else:
 		_leaders_panel()
 	var b := Button.new()
 	b.text = "Back"
 	b.pressed.connect(_build_action)
 	action_box.add_child(b)
+
+
+## A plain table: cols [[title, min width]], rows of texts; the row `mark` (or -1) is drawn in the accent colour.
+func _plain_tree(cols: Array, rows: Array, min_h: int, mark: int = -1) -> Tree:
+	var t := Tree.new()
+	t.custom_minimum_size = Vector2(0, min_h)
+	t.hide_root = true
+	t.column_titles_visible = true
+	t.select_mode = Tree.SELECT_ROW
+	t.add_theme_font_size_override("font_size", UiTheme.fs(13))
+	t.columns = cols.size()
+	for i in cols.size():
+		t.set_column_title(i, String(cols[i][0]))
+		t.set_column_custom_minimum_width(i, int(float(cols[i][1]) * 1.2))
+		t.set_column_expand(i, i == 0)
+	var root_item: TreeItem = t.create_item()
+	for ri in rows.size():
+		var it: TreeItem = t.create_item(root_item)
+		var row: Array = rows[ri]
+		for ci in row.size():
+			it.set_text(ci, String(row[ci]))
+			if ri == mark:
+				it.set_custom_color(ci, UiTheme.col(GOLD))
+	return t
+
+
+static func _seat(sec: String) -> String:
+	return {"hot seat": "HOT", "warm seat": "warm", "new": "new", "secure": "secure", "stable": "stable", "owner": "owner"}.get(sec, sec)
+
+
+## The league's coaches and front offices: every team's GM and staff (who calls the plays, what they cost), the coaches out of work, and
+## the news of the carousel.
+func _coaches_panel() -> void:
+	var mine: String = _user().team_id
+	action_box.add_child(_label("COACHES AND FRONT OFFICES", 22))
+	action_box.add_child(_label("Every team's general manager (and the window he has declared), head coach and coordinators. Ratings are the mean of play calling and adaptability; a head coach who is better than his coordinator calls that side himself. Seat: how the owner sees the job after the last seasons over (or under) what the roster should do (owner: a GM who owns the team). Pay: the staff's salaries this season; owed: what the owner still pays coaches he fired. Coaches are paid by the owner, outside the salary cap.", 13, MUTED))
+	var lr: Array = CoachReport.league_rows(state)
+	var rows: Array = []
+	var mark: int = -1
+	for i in lr.size():
+		var r: Dictionary = lr[i]
+		if String(r["id"]) == mine:
+			mark = i
+		rows.append([String(r["id"]), String(r["gm"]), String(r["window"]), _seat(String(r["gm_security"])), String(r["hc"]),
+				"%.0f %s" % [float(r["hc_rating"]), String(r["hc_letter"])], str(int(r["hc_tenure"])), _seat(String(r["hc_security"])),
+				String(r["calls_off"]), String(r["calls_def"]), String(r["oc"]), String(r["dc"]), String(r["st"]),
+				Contracts.money(int(r["payroll"])), Contracts.money(int(r["owed"])) if int(r["owed"]) > 0 else "-"])
+	action_box.add_child(_plain_tree([["TEAM", 70], ["GM", 130], ["WINDOW", 86], ["SEAT", 50], ["HEAD COACH", 130], ["RTG", 56], ["YRS", 32], ["SEAT", 50],
+			["OFF. CALLS", 140], ["DEF. CALLS", 140], ["OC", 140], ["DC", 140], ["ST", 140], ["PAY", 60], ["OWED", 60]], rows, 420, mark))
+	action_box.add_child(_section("COACHING POOL"))
+	var pr: Array = CoachReport.pool_rows(state)
+	if pr.is_empty():
+		action_box.add_child(_label("Nobody is out of work: every coach without a job has been hired or has retired.", 13, MUTED))
+	else:
+		action_box.add_child(_label("%d coach%s without a job, best first. Teams with an opening hire from here (or promote from within); a good coach asks for more and may turn down a losing team. Form: his last job's results over expected." % [pr.size(), "" if pr.size() == 1 else "es"], 13, MUTED))
+		var prow: Array = []
+		for p in pr:
+			prow.append([String(p["name"]) + (" (former HC)" if bool(p["former_hc"]) else ""), str(int(p["age"])), String(p["side"]), "%.0f %s" % [float(p["rating"]), String(p["letter"])],
+					String(p["last"]), ("%+.2f" % float(p["standing"])) if p["standing"] != null else "-", Contracts.money(int(p["ask"])), str(int(p["idle"]))])
+		action_box.add_child(_plain_tree([["COACH", 190], ["AGE", 40], ["SIDE", 70], ["RTG", 54], ["LAST JOB", 110], ["FORM", 54], ["ASKS", 64], ["IDLE", 40]], prow, mini(420, 60 + 26 * prow.size())))
+	action_box.add_child(_section("NEWS"))
+	var nw: Array = CoachReport.news(state, 60)
+	if nw.is_empty():
+		action_box.add_child(_label("No front office or coaching news yet: the carousel turns at the end of the season (and, rarely, during it).", 13, MUTED))
+	var last_year: int = -1
+	for e in nw:
+		if int(e["year"]) != last_year:
+			last_year = int(e["year"])
+			action_box.add_child(_label(str(last_year), 14, MUTED))
+		action_box.add_child(_label(String(e["text"]), 13, GOLD if bool(e["major"]) else "text"))
+
+
+## The latest big front office and coaching news (a head coach or a GM fired or hired) of this season, on the week's page.
+func _headlines_box() -> void:
+	var yr: int = state.calendar.year()
+	var nw: Array = CoachReport.news(state, 4, true).filter(func(e): return int(e["year"]) == yr)
+	if nw.is_empty():
+		return
+	action_box.add_child(_section("AROUND THE LEAGUE"))
+	for e in nw.slice(0, 3):
+		action_box.add_child(_label(String(e["text"]), 13, MUTED))
+	var more := Button.new()
+	more.text = "Coaches and front offices"
+	more.theme_type_variation = &"ButtonNav"
+	more.pressed.connect(_show_overlay.bind("coaches"))
+	action_box.add_child(more)
+	action_box.add_child(HSeparator.new())
 
 
 ## Every division of the league, grouped by conference, each in standings order (the league's tiebreakers). Your team's row
@@ -852,13 +944,26 @@ var _epa_rows: Array = []
 
 
 const EPA_COLS: Array = [["TEAM", "id", 70, "t"], ["REC", "rec", 70, "c"], ["GP", "games", 44, "n"], ["OFFENSE", "off_all", 92, "e"], ["PASS", "off_pass", 78, "e"], ["RUSH", "off_rush", 78, "e"],
-		["DEFENSE", "def_all", 92, "e"], ["NET", "net", 78, "e"], ["SUCCESS", "succ", 84, "p"],
-		["OFF DVOA", "dv_off", 90, "d"], ["DEF DVOA", "dv_def", 90, "d"], ["DVOA", "dv_total", 80, "d"]]
+		["DEFENSE", "def_all", 92, "e"], ["NET", "net", 78, "e"],
+		["SUCC%", "succ", 80, "x"], ["SUCC PASS%", "succ_pass", 100, "x"], ["SUCC RUN%", "succ_rush", 96, "x"], ["SUCC% ALLOWED", "succ_def", 120, "x"],
+		["OFF DVOA", "dv_off", 90, "d"], ["DEF DVOA", "dv_def", 90, "d"], ["DVOA", "dv_total", 80, "d"],
+		["OL REPS/PRESS", "ol_pp_per", 112, "pp"], ["OL PRESS%", "ol_pp_pct", 90, "pp"],
+		["3RD DOWN", "third_pct", 112, "cv"], ["4TH DOWN", "fourth_pct", 100, "cv"],
+		["EXPL%", "expl_pct", 80, "x"], ["EXPL RUN%", "expl_run_pct", 92, "x"], ["EXPL PASS%", "expl_pass_pct", 96, "x"], ["EXPL% ALLOWED", "expl_def_pct", 116, "x"],
+		["PEN/G", "pen_g", 76, "g"], ["PEN YDS/G", "pen_yds_g", 96, "g"], ["DPI/G", "dpi_g", 76, "g"], ["DPI YDS/G", "dpi_yds_g", 96, "g"], ["OPI/G", "opi_g", 76, "g"]]
+## Penalty columns (a game; fewer is better: they sort lowest first).
+const EPA_PEN: Array = ["pen_g", "pen_yds_g", "dpi_g", "dpi_yds_g", "opi_g"]
+## Columns where -1 means "nothing kept" (sorted last either way, shown as "-").
+const EPA_OPTIONAL: Array = ["succ", "succ_pass", "succ_rush", "succ_def", "ol_pp_per", "ol_pp_pct", "third_pct", "fourth_pct", "expl_pct", "expl_run_pct", "expl_pass_pct", "expl_def_pct", "pen_g", "pen_yds_g", "dpi_g", "dpi_yds_g", "opi_g"]
 
 
 func _epa_panel() -> void:
 	action_box.add_child(_label("TEAM EPA AND DVOA, %d" % int(state.season.get("year", 0)), 22))
-	action_box.add_child(_label("EPA is the expected points added per play, against what an average team gets from the same down, distance and spot. Offense: passes and rushes. Defense: what offenses got against it (lower is better). Net = offense minus defense. Success = the share of plays that added points.", 13, MUTED))
+	action_box.add_child(_label("EPA is the expected points added per play, against what an average team gets from the same down, distance and spot. Offense: passes and rushes. Defense: what offenses got against it (lower is better). Net = offense minus defense.", 13, MUTED))
+	action_box.add_child(_label("Success rate: the share of plays that added points (EPA above zero). PASS% is out of dropbacks (sacks and QB scrambles count), RUN% out of designed runs; penalty snaps do not count. ALLOWED: what offenses did against the defense (lower is better). The NFL is around 45%.", 13, MUTED))
+	action_box.add_child(_label("3rd and 4th down: the share of those snaps the offense turned into a first down or a touchdown (fake punts and field goals count on 4th down; snaps wiped out by a penalty do not).", 13, MUTED))
+	action_box.add_child(_label("Explosive plays: runs of 10+ yards and completions of 20+, as a share of runs and dropbacks (sacks count; penalty snaps, a long pass interference included, do not). RUN% is out of designed runs, PASS% out of dropbacks (a QB scramble of 10+ counts there). ALLOWED: what offenses did against the defense (lower is better).", 13, MUTED))
+	action_box.add_child(_label("Penalties a game: the flags the team committed and the yards they cost (half the distance near a goal line). DPI: defensive pass interference, a spot foul and a first down for the offense; OPI: offensive pass interference, 10 yards and the down replayed. Fewer is better.", 13, MUTED))
 	action_box.add_child(_label("DVOA is a percentage: how much more (or less) a team earns per play than an average team from the same situations, adjusted for the opponents it has faced. Offense: higher is better. Defense: lower is better. DVOA = offense minus defense. A simplified version of the real metric.", 13, MUTED))
 	epa_note = _label("", 12, MUTED)
 	epa_tree = Tree.new()
@@ -874,7 +979,8 @@ func _epa_panel() -> void:
 			epa_desc = not epa_desc
 		else:
 			epa_sort = key
-			epa_desc = key != "def_all" and key != "dv_def" and key != "id"      # (lower is better on defense; teams A to Z)
+			epa_desc = key != "def_all" and key != "dv_def" and key != "id" and key != "ol_pp_pct" and key != "expl_def_pct" and key != "succ_def" \
+					and not EPA_PEN.has(key)      # (lower is better on defense, in pressure rate, explosives and success allowed, and penalties; teams A to Z)
 		_epa_fill())
 	action_box.add_child(epa_tree)
 	action_box.add_child(epa_note)
@@ -903,6 +1009,8 @@ func _epa_fill() -> void:
 		var vb: Variant = b.get(key, 0)
 		if typeof(va) == TYPE_STRING or typeof(vb) == TYPE_STRING:
 			return String(va) > String(vb) if desc else String(va) < String(vb)
+		if EPA_OPTIONAL.has(key) and (float(va) < 0.0) != (float(vb) < 0.0):
+			return float(vb) < 0.0      # no pass-pro snaps or attempts kept (-1): last either way
 		return float(va) > float(vb) if desc else float(va) < float(vb))
 	epa_tree.clear()
 	epa_tree.columns = EPA_COLS.size()
@@ -940,6 +1048,16 @@ func _epa_fill() -> void:
 						it.set_custom_color(i2, Color(1.0, 0.55, 0.55))
 				"n":
 					it.set_text(i2, str(int(v)))
+				"pp":
+					it.set_text(i2, "-" if float(v) < 0.0 else ("%.1f%%" % float(v) if String(EPA_COLS[i2][1]) == "ol_pp_pct" else "%.1f" % float(v)))
+				"cv":      # a conversion rate with its counts: "41.2% (40/97)"
+					var pre: String = String(EPA_COLS[i2][1]).trim_suffix("_pct")
+					it.set_text(i2, "-" if float(v) < 0.0 else "%.1f%% (%d/%d)" % [float(v), int(r.get(pre + "_conv", 0)), int(r.get(pre + "_att", 0))])
+				"x":      # a rate in %: "10.4%" (explosive plays, success)
+					it.set_text(i2, "-" if float(v) < 0.0 else "%.1f%%" % float(v))
+				"g":      # a count a game: "5.8" flags, "0.41" pass interference
+					var ck: String = String(EPA_COLS[i2][1])
+					it.set_text(i2, "-" if float(v) < 0.0 else ("%.1f" % float(v) if ck == "pen_g" or ck.ends_with("yds_g") else "%.2f" % float(v)))
 				_:
 					it.set_text(i2, String(v))
 			if kind != "t":

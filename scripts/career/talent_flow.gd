@@ -10,6 +10,12 @@ const POSITION_OF: Dictionary = {"QB": "QB", "RB": "RB", "FB": "FB", "WR": "WR",
 		"MLB": "LB", "OLB": "LB", "CB": "CB", "S": "S", "K": "K", "P": "P", "LS": "LS"}
 ## How much less a team wants a specialist with an early pick (added to the AI's pick score of a prospect at that position).
 const DRAFT_ADJUST: Dictionary = {"K": -24.0, "P": -26.0, "LS": -38.0}
+## How a GM's window drafts: the weight of what a prospect is now (against what the scouts think he can become), and how much a need counts.
+## A team going for it wants men who play this year at the spots it has to fill; a rebuild takes the most upside, whatever the position.
+const WINDOW_DRAFT: Dictionary = {"win_now": {"now": 0.65, "need": 1.25}, "balanced": {"now": 0.5, "need": 1.0}, "rebuild": {"now": 0.35, "need": 0.8}}
+const DRAFT_LOOK: int = 3      # how many of the best prospects at each position a team weighs with its own taste
+## How a window keeps players at the cut-down: rating points per year under (or over) 26 added to a player's keep value.
+const WINDOW_YOUTH: Dictionary = {"win_now": -0.25, "balanced": 0.0, "rebuild": 0.35}
 
 
 ## Makes sure every real player of the starting rosters has potential (they have none in the data files).
@@ -46,7 +52,7 @@ static func ref_overalls(book: Dictionary, rosters: Dictionary) -> Dictionary:
 ## One full offseason for the whole league. Returns a report {retired, released, rookies, avg_age, class}.
 ## `id_seq` is a one-element array used as a shared counter for new player ids.
 static func offseason(book: Dictionary, rosters: Dictionary, year: int, rng: RandomNumberGenerator, id_seq: Array,
-		protected_ids: Array = [], user_id: String = "", draft_slots: Array = [], scout_noise: Dictionary = {}, prospect_id: String = "") -> Dictionary:
+		protected_ids: Array = [], user_id: String = "", draft_slots: Array = [], scout_noise: Dictionary = {}, prospect_id: String = "", modes: Dictionary = {}) -> Dictionary:
 	var refs: Dictionary = ref_overalls(book, rosters)
 	var retired: int = 0
 	var released: int = 0
@@ -135,22 +141,29 @@ static func offseason(book: Dictionary, rosters: Dictionary, year: int, rng: Ran
 		var best_pos: String = ""
 		var best_sc: float = -1e9
 		var noise_sd: float = float(scout_noise.get(otid, 1.5))
+		var taste: Dictionary = WINDOW_DRAFT.get(String(modes.get(otid, "balanced")), WINDOW_DRAFT["balanced"])
 		var cnt0: Dictionary = _counts(book, rosters[otid])
 		var tk: Dictionary = took.get(otid, {})
+		var best_cand: PlayerRecord = null
 		for dpos in pool:
 			if (pool[dpos] as Array).is_empty():
 				continue
-			var cand: PlayerRecord = (pool[dpos] as Array)[0]
 			var nd_pos: float = DraftNeed.need(rosters[otid], book, String(dpos), float(bars.get(dpos, 70.0)), int(cnt0.get(dpos, 0)) + int(tk.get(dpos, 0)), int(tk.get(dpos, 0)))
 			if int(slot["round"]) == 1 and (took_r1.get(otid, {}) as Dictionary).has(POSITION_OF[dpos]) and nd_pos < 0.8:
 				continue          # not a second first-round pick at the same position unless the need is great
-			var sc: float = _value(cand) + float(bonus.get(cand.id, 0.0)) + float(DraftNeed.PREMIUM.get(dpos, 0.0)) + float(DraftNeed.NEED_WEIGHT.get(dpos, 0.0)) * nd_pos + rng.randfn(0.0, noise_sd) + float(DRAFT_ADJUST.get(dpos, 0.0))
-			if sc > best_sc:
-				best_sc = sc
-				best_pos = String(dpos)
+			var base: float = float(DraftNeed.PREMIUM.get(dpos, 0.0)) + float(DraftNeed.NEED_WEIGHT.get(dpos, 0.0)) * nd_pos * float(taste["need"]) + float(DRAFT_ADJUST.get(dpos, 0.0))
+			var noise: float = rng.randfn(0.0, noise_sd)
+			for ci in mini(DRAFT_LOOK, (pool[dpos] as Array).size()):
+				var cand: PlayerRecord = (pool[dpos] as Array)[ci]
+				var sc: float = _value_for(cand, float(taste["now"])) + float(bonus.get(cand.id, 0.0)) + base + noise
+				if sc > best_sc:
+					best_sc = sc
+					best_pos = String(dpos)
+					best_cand = cand
 		if best_pos == "":
 			continue
-		var drafted: PlayerRecord = (pool[best_pos] as Array).pop_front()
+		var drafted: PlayerRecord = best_cand
+		(pool[best_pos] as Array).erase(drafted)
 		var tkd: Dictionary = took.get(otid, {})
 		tkd[best_pos] = int(tkd.get(best_pos, 0)) + 1
 		took[otid] = tkd
@@ -208,7 +221,7 @@ static func offseason(book: Dictionary, rosters: Dictionary, year: int, rng: Ran
 	for tid4 in team_ids:
 		var r2: TeamRoster = rosters[tid4]
 		var all_recs: Array = r2.records(book, "active") + r2.records(book, "practice")
-		var cut: Dictionary = TeamRoster.cut_down(all_recs, 53, 16)
+		var cut: Dictionary = TeamRoster.cut_down(all_recs, 53, 16, float(WINDOW_YOUTH.get(String(modes.get(tid4, "balanced")), 0.0)))
 		r2.active_ids = []
 		r2.practice_ids = []
 		for rc in cut["active"]:
@@ -231,8 +244,13 @@ static func offseason(book: Dictionary, rosters: Dictionary, year: int, rng: Ran
 
 ## How good the AI thinks a prospect is: a blend of what he is now and what a scout thinks he can become.
 static func _value(rec: PlayerRecord) -> float:
+	return _value_for(rec, 0.5)
+
+
+## The same with `now` the weight of what he is today (the rest is the scouts' letter): a team's window sets it (WINDOW_DRAFT).
+static func _value_for(rec: PlayerRecord, now: float) -> float:
 	var scouted: int = CareerPotential.band(String(rec.potential.get("scouted_letter", "C")))[0]
-	return 0.5 * CareerProgression.overall(rec) + 0.5 * float(scouted)
+	return now * CareerProgression.overall(rec) + (1.0 - now) * float(scouted)
 
 
 static func _counts(book: Dictionary, r: TeamRoster) -> Dictionary:

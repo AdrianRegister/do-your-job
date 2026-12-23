@@ -421,9 +421,11 @@ func _build_run(ctx: PlayContext) -> void:
 		_add(ctx, m)
 	var cdata: Dictionary = play.get("carry", {})
 	var cslot: String = String(cdata.get("slot", "RB"))
-	_add(ctx, _make(ctx, String(cdata.get("kind", "rb_run")), cslot, String(cdata.get("free", defc["run_free"])), "carry",
-			("Take the handoff, read the blocks and hit the hole." if cslot == "RB" else
-			("Keep it: the end crashed on the back, so run it yourself." if cslot == "QB" else "Take the jet handoff at full speed and get to the edge."))))
+	var ctext: String = String(cdata.get("text", ""))      # a play can word the carrier's job itself (a designed quarterback run)
+	if ctext == "":
+		ctext = ("Take the handoff, read the blocks and hit the hole." if cslot == "RB" else
+				("Keep it: the end crashed on the back, so run it yourself." if cslot == "QB" else "Take the jet handoff at full speed and get to the edge."))
+	_add(ctx, _make(ctx, String(cdata.get("kind", "rb_run")), cslot, String(cdata.get("free", defc["run_free"])), "carry", ctext))
 	# Receivers block downfield on every run. These reps are rolled and recorded so a WR role has
 	# a rep every snap, but they do not change the run result (yet): see docs/position_plan.md.
 	var run_cover: Dictionary = defc.get("cover_map", {})
@@ -1167,6 +1169,59 @@ func _holding(ctx: PlayContext, res: PlayResult) -> bool:
 	return false
 
 
+func _pi_model() -> Dictionary:
+	return playbook.rules.get("pi_model", {})
+
+
+## Defensive pass interference on a throw that was not caught cleanly: the slot of the defender flagged, or "". Any defender in
+## coverage can be flagged, human or not. The man on the receiver is flagged more when he LOST his rep (beaten, he grabs to recover)
+## than when he won it (too handsy in a tight window); deep throws draw more flags. Awareness keeps him disciplined; a receiver much
+## faster than him on a deep ball makes him grab. A help safety who won his rep is right there too and is sometimes the one flagged.
+## The human's "Gamble for the ball" choice adds its own risk on top (fx_pi). `mult` scales the roll (a declined flag on a catch).
+func _dpi_roll(ctx: PlayContext, target: Matchup, help_slot: String, cls: String, human_def: bool, fx_pi: float, mult: float) -> String:
+	var pm: Dictionary = _pi_model()
+	if pm.is_empty() or int(target.meta.get("depth", 5)) <= 0:      # (no interference on a throw behind the line: a screen)
+		return ""
+	if target.off_player == null or not (target.off_player.pos == "WR" or target.off_player.pos == "TE"):
+		return ""      # a back on a check-down: the ball is out before anyone can get to him (rare in the NFL too)
+	var dslot: String = String(target.def_slot)
+	var dp: Player = ctx.def_team.player_at(dslot)
+	if dp == null:
+		return ""
+	var p: float = float(pm["base_lost"]) if target.won else float(pm["base_won"])
+	p *= float((pm["class_mult"] as Dictionary).get(cls, 1.0))
+	p *= clampf(1.0 - (dp.stat("awareness") - 70.0) * float(pm["aware_k"]), 0.5, 1.6)
+	if cls == "deep" and target.off_player != null:
+		p *= clampf(1.0 + (target.off_player.stat("speed") - dp.stat("speed")) * float(pm["speed_k"]), 0.7, 1.6)
+	p *= float(pm.get("scale", 1.0)) * mult
+	if human_def:
+		p += fx_pi * mult
+	if rng.randf() >= clampf(p, 0.0, 0.6):
+		return ""
+	if help_slot != "" and ctx.def_team.player_at(help_slot) != null and rng.randf() < float(pm.get("help_share", 0.3)):
+		return help_slot
+	return dslot
+
+
+## Offensive pass interference on the receiver thrown to (a wide receiver or tight end on a throw past the line): true when flagged.
+## More often when he LOST his rep (he pushes off to get open) than when he won it (a hand-fight at the break); deeper throws more,
+## a polished route runner (route_man) less. The human receiver's physical choices add risk (pi_model.opi.choice: "group:option").
+func _opi_roll(ctx: PlayContext, target: Matchup, cls: String) -> bool:
+	var om: Dictionary = _pi_model().get("opi", {})
+	var recv: Player = target.off_player
+	if om.is_empty() or recv == null or not (recv.pos == "WR" or recv.pos == "TE") or int(target.meta.get("depth", 5)) <= 0:
+		return false
+	var p: float = float(om["base_won"]) if target.won else float(om["base_lost"])
+	p *= float((om["class_mult"] as Dictionary).get(cls, 1.0))
+	p *= clampf(1.0 - (recv.stat("route_man") - 75.0) * float(om["route_k"]), 0.5, 1.6)
+	p *= float(om.get("scale", 1.0))
+	if ctx.human_slot != "" and ctx.human_slot == String(target.off_slot):
+		var oc: Dictionary = om.get("choice", {})
+		for gid in ctx.choices:
+			p += float(oc.get("%s:%s" % [String(gid), String(ctx.choices[gid])], 0.0))
+	return rng.randf() < clampf(p, 0.0, 0.5)
+
+
 func _gain_text(y: int) -> String:
 	if y > 0:
 		return "for %d yard%s" % [y, "" if y == 1 else "s"]
@@ -1206,9 +1261,9 @@ func _pursuit_yards(ctx: PlayContext, y: float) -> float:
 		var who: Player = ctx.def_team.player_at(ctx.real_d(String(best.def_slot)))
 		if who != null:
 			if best_v <= float(pc["dominant"]):
-				_pursuit_line = "%s flies to the ball and runs him down from behind." % who.full_name
+				_pursuit_line = ("%s flies to the ball and runs him down from behind." if y >= 4.0 else "%s flies to the ball and stops him short.") % who.full_name
 			elif best_v >= float(pc["badly"]):
-				_pursuit_line = "%s is very late to the ball and the back gets extra yards." % who.full_name
+				_pursuit_line = "%s is very late to the ball and the ball carrier gets extra yards." % who.full_name
 			elif best_v < 0.0:
 				_pursuit_line = "%s closes fast and cuts the run short." % who.full_name
 			else:
@@ -1442,7 +1497,7 @@ func _resolve_run(ctx: PlayContext) -> PlayResult:
 		if carry_won:
 			p_exp = float(ex["base_break"]) if broke_free else float(ex["base_carry"])
 		var safety: Player = ctx.def_team.player_at(ctx.real_d(String(defc["run_support"])))
-		p_exp *= fx_exp
+		p_exp *= fx_exp * float(play.get("explosive_mult", 1.0))      # (a sneak almost never breaks away)
 		p_exp *= 1.0 + 1.2 * (share - 0.5)
 		p_exp *= 1.0 + 0.04 * ctx.scheme_adv
 		p_exp *= 1.0 + ((rb.stat("mobility") if cslot == "QB" else rb.stat("speed")) - safety.stat("speed")) * 0.01
@@ -1466,12 +1521,14 @@ func _resolve_run(ctx: PlayContext) -> PlayResult:
 	res.matchups = ctx.matchups
 	if ctx.option_keep:
 		res.lines.append("%s reads the end, keeps it on %s %s." % [rb.full_name, String(play["name"]), _gain_text(res.yards)])
+	elif cslot == "QB":
+		res.lines.append("%s runs it himself on %s %s." % [rb.full_name, String(play["name"]), _gain_text(res.yards)])      # a designed quarterback run
 	else:
 		res.lines.append("%s takes the handoff on %s %s." % [rb.full_name, String(play["name"]),
 				_gain_text(res.yards)])
 	if res.explosive:
 		res.lines.append("EXPLOSIVE RUN! %s breaks free of the second level and takes off." % rb.full_name)
-	elif broke_free:
+	elif broke_free and res.yards >= 5:      # (only a run that really got to the second level)
 		res.lines.append("He breaks into the second level and makes the safety miss!")
 	if share >= 0.8:
 		res.lines.append("The offensive line wins across the board.")
@@ -1726,6 +1783,71 @@ func _completion_tackler(ctx: PlayContext, res: PlayResult, target: Matchup, yac
 	_credit_dominant_chasers(ctx, res)
 
 
+## A completion that ends in a tackle can still come out (rules.rec_fumble): the receiver is hit after the catch and the ball pops loose.
+## More often when his after-the-catch rep went badly, when the hook man was on him at the catch, in a crowded window, the longer he
+## runs with it, and against a hard-hitting tackler (a linebacker or safety over the middle: a big hit); less with sure hands (a back's
+## power too). A dominant break of the tackle never fumbles. The human receiver's catch style and the human tackler's tackle choice
+## add their `fumble` fx. Sets res.rec_fumble; the outcome turns to fumble_lost only when the defense recovers.
+func _catch_fumble(ctx: PlayContext, res: PlayResult, target: Matchup, recv: Player, cfx: Dictionary, yac_grade: String, hooked: bool,
+		crowd: float) -> void:
+	var cfg: Dictionary = playbook.rules.get("rec_fumble", {})
+	if cfg.is_empty() or not bool(cfg.get("on", true)) or res.tackler_slot == "" or recv == null:
+		return
+	if ctx.ball_on + res.yards >= 100 or yac_grade == "W:DOMINANT WIN":
+		return      # in the end zone (a touchdown), or he ran clean through the tackle
+	var tk: Player = ctx.def_team.player_at(res.tackler_slot)
+	if tk == null:
+		return
+	var p: float = float(cfg["p"])
+	if yac_grade == "L:BEATEN BADLY":
+		p *= float(cfg["yac_bad"])
+	elif yac_grade.begins_with("L:"):
+		p *= float(cfg["yac_lost"])
+	if hooked:
+		p *= float(cfg["hook"])
+	p *= 1.0 + float(cfg["crowd"]) * crowd
+	p *= minf(1.0 + float(cfg["per_yac"]) * float(maxi(res.yac_yards, 0)), float(cfg["yac_max"]))
+	p *= 1.0 + float(cfg["per_break"]) * float(res.broken.size())      # every tackle he broke was more contact
+	var power: float = clampf((0.6 * tk.stat("tackling") + 0.4 * tk.stat("strength")) / 75.0, 0.7, 1.4)
+	p *= power
+	var secure: float = recv.stat("hands")
+	if recv.pos == "RB" or recv.pos == "FB":
+		secure = 0.7 * secure + 0.3 * recv.stat("power")
+	p *= clampf(1.0 + (80.0 - secure) * float(cfg["per_hands"]), 0.6, 1.6)
+	# a big hit: a linebacker or safety making the tackle over the middle, short or intermediate
+	var pt: Vector2 = target.meta.get("pt", Vector2(-99.0, 0.0))
+	var big: bool = (res.tackler_slot.begins_with("LB") or res.tackler_slot.begins_with("S_")) and absf(pt.y) <= float(cfg["mid_y"]) \
+			and pt.x >= 3.0 and pt.x <= 20.0
+	if big:
+		p *= float(cfg["big_hit"])
+	p += float(cfg.get("choice_scale", 1.0)) * float(cfx.get("fumble", 0.0))
+	if ctx.human_slot != "" and res.tackler_slot == ctx.human_slot:
+		for tg in ["lb_tackle", "s_tackle"]:
+			if ctx.run_fx.has(tg):
+				p += float(cfg.get("choice_scale", 1.0)) * float((ctx.run_fx[tg] as Dictionary).get("fumble", 0.0))
+	if rng.randf() >= clampf(p, float(cfg["min"]), float(cfg["max"])):
+		return
+	res.rec_fumble = true
+	res.lines.append("FUMBLE!")
+	if big:
+		res.fumble_hit = res.tackler_slot
+		res.lines.append("%s lays the wood on %s after the catch and the ball comes out!" % [tk.full_name, recv.full_name])
+	if big or rng.randf() < float(cfg["forced"]):
+		res.forced_by = res.tackler_slot
+		if not big:
+			res.lines.append("%s punches it out!" % tk.full_name)
+	if rng.randf() < float(cfg["lost"]):
+		res.outcome = "fumble_lost"
+		res.lines.append("Recovered by the defense!")
+		res.return_yards = rng.randi_range(0, 8)
+		var rec_pool: Array = [res.tackler_slot]
+		rec_pool.append_array(res.assist_slots)
+		rec_pool.append(String(target.def_slot))
+		res.recovered_by = String(rec_pool[rng.randi() % rec_pool.size()])
+	else:
+		res.lines.append("%s recover it." % ctx.off_team.nickname)
+
+
 ## Who makes the tackle after a catch (nobody who already missed one on this play).
 func _completion_pick(ctx: PlayContext, res: PlayResult, target: Matchup, yac_receiver_won: bool, hook_m: Matchup = null) -> String:
 	var busy: Dictionary = {}
@@ -1929,6 +2051,13 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		res.lines.append("%s comes free on the blitz and gets to %s: the throw is hurried and falls incomplete." % [lb_dom.def_player.full_name, qb.full_name])
 		return res
 
+	# --- scramble: he beat the unblocked blitzer, or slipped the pressure, and takes off
+	for em in ctx.matchups:
+		if em.kind == "qb_escape" and em.rolled and em.won and _scramble_roll(ctx, qb, "escape"):
+			return _resolve_scramble(ctx, res, qb, "escape", em)
+	if pressured and _scramble_roll(ctx, qb, "pressure"):
+		return _resolve_scramble(ctx, res, qb, "pressure", loser)
+
 	# --- read progression
 	var routes: Array = []
 	for m in ctx.matchups:
@@ -2019,6 +2148,8 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 	if picked_on and target != null and target.def_slot == ctx.human_slot:
 		res.lines.append("%s has seen enough: he goes right at you." % qb.full_name)
 
+	if target == null and _scramble_roll(ctx, qb, "covered"):
+		return _resolve_scramble(ctx, res, qb, "covered", null)      # nobody open: he tucks it and runs before he looks to dump it off
 	var cd: Dictionary = playbook.rules.get("check_down", {})
 	if target == null and bool(cd.get("enabled", false)) and not bool(play.get("screen", false)):
 		# nobody downfield: dump it to a receiver who got open anyway
@@ -2141,7 +2272,8 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		comp_p -= minf(pen_w, float(zmod.get("window_comp_pen_max", 0.0)) + (float(zmod.get("double_comp_pen_extra", 0.0)) if dbl_crowd > 0.0 else 0.0))
 		# the perfect throw and the amazing catch: rare, but better players pull it off more often
 		floor_p = maxf(0.05, float(zmod.get("window_floor", 0.05)) + maxf(0.0, qb.stat("accuracy") - 85.0) * 0.002 + maxf(0.0, recv.stat("hands") - 85.0) * 0.002)
-	comp_p = clampf(comp_p - press_pen - depth_pen + (0.0 if bool(play.get("screen", false)) else float(playbook.rules.get("pass_comp_shift", 0.0))), floor_p, 0.97)
+	var comp_shift: float = float(playbook.rules.get("screen_comp_shift" if bool(play.get("screen", false)) else "pass_comp_shift", 0.0))   # (screens have their own calibration)
+	comp_p = clampf(comp_p - press_pen - depth_pen + comp_shift, floor_p, 0.97)
 
 	# Graded wins: a receiver who beat his man dominantly is wide open (an easier catch), one who merely won is open but contested
 	# (the defender is in the picture: a harder catch and a chance of a breakup).
@@ -2172,6 +2304,28 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		hit_by = _big_hit(ctx, target, win, help_slot, pressured, is_open, qb, recv, hpt)
 		if hit_by != "":
 			completes = false
+	if _opi_roll(ctx, target, cls):
+		# 10 yards from the line, replay the down: a catch is wiped out. On a throw that falls incomplete on 3rd or 4th down the
+		# defense declines it (the down is worth more than ten yards) and the play stands.
+		if completes or ctx.down <= 2:
+			var ores := PlayResult.new()
+			ores.outcome = "penalty"
+			ores.yards = -10
+			ores.seconds = 8
+			ores.penalty_slot = target.off_slot
+			ores.penalty_kind = "opi"
+			ores.pi_caught = completes
+			ores.air_yards = depth
+			ores.target_slot = target.off_slot
+			ores.matchups = ctx.matchups
+			ores.lines.append_array(res.lines)
+			ores.lines.append("%s throws for %s, who %s %s %s." % [qb.full_name, recv.full_name,
+					"pushes off" if target.won else "shoves", defender.full_name,
+					"at the break" if target.won else "to get open"])
+			ores.lines.append("FLAG! Offensive pass interference on #%d %s. %s10-yard penalty, replay the down." % [recv.number, recv.full_name,
+					"The catch is wiped out. " if completes else ""])
+			return ores
+		res.lines.append("Flag on %s for offensive pass interference, but the defense declines it: the down is worth more." % recv.full_name)
 	if completes:
 		var air: float = float(depth)
 		if depth >= 8:
@@ -2183,6 +2337,7 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		var yac_dom: bool = false      # a safety's dominant tackle after the catch: nothing after the catch, no breakaway
 		var yac_gain: float = 0.0      # ... and a bad loss: a fixed extra gain
 		var yac_floor: float = 0.0     # a running back's dominant win after the catch: at least this many yards
+		var yac_grade: String = ""     # the receiver's after-the-catch rep, for the fumble roll ("" when he had none)
 		if is_open:
 			yac += (recv.stat("elusiveness") - 70.0) * 0.05
 			var ym: Matchup = _make(ctx, "yac", target.off_slot, target.def_slot, "yac", "After the catch.")
@@ -2190,6 +2345,7 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 				ym.do_roll(rng)
 				ctx.matchups.append(ym)
 				yac_won = ym.won
+				yac_grade = ("W:" if ym.won else "L:") + String(ym.grade)
 				yac += rng.randf_range(1.0, 3.0) if ym.won else -1.0
 				var ycfg: Dictionary = _grades_for(String(ym.def_slot))
 				if not ycfg.is_empty():
@@ -2273,6 +2429,12 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 				res.lines.append("EXPLOSIVE PLAY! %s beats %s over the top." % [recv.full_name, defender.full_name])
 			else:
 				res.lines.append("EXPLOSIVE PLAY! %s breaks free after the catch." % recv.full_name)
+		if not is_open:
+			# he held on through the contact: the flag comes out, but the offense takes the catch (declined, not charged)
+			var decl_slot: String = _dpi_roll(ctx, target, help_slot, cls, human_def, fx_pi, float(_pi_model().get("declined_mult", 0.5)))
+			if decl_slot != "":
+				res.lines.append("Flag on %s for pass interference, but %s held on: the offense declines it." % [ctx.def_team.player_at(decl_slot).full_name, recv.full_name])
+		_catch_fumble(ctx, res, target, recv, cfx, yac_grade, hook_state == 1, crowd)
 		return res
 
 	# --- incomplete or intercepted
@@ -2284,16 +2446,27 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		var hitter: Player = ctx.def_team.player_at(hit_by)
 		res.lines.append("%s lays the wood on %s over the middle! The ball is knocked loose before he can hold it: incomplete." % [hitter.full_name, recv.full_name])
 		return res
-	if human_def and fx_pi > 0.0 and rng.randf() < fx_pi:
+	var dpi_slot: String = _dpi_roll(ctx, target, help_slot, cls, human_def, fx_pi, 1.0)
+	if dpi_slot != "":
+		# an NFL spot foul: the ball goes to where it was thrown, with no cap (on the 1 when the foul is in the end zone), and a first down
 		var pres := PlayResult.new()
 		pres.outcome = "penalty"
-		pres.yards = clampi(depth, 5, 25)
+		var spot: int = depth
+		if cls == "deep" and target.won:      # he got behind his man: the ball was thrown to where he was going, further than the break
+			spot += rng.randi_range(0, int(_pi_model().get("deep_extra", 0)))
+		pres.yards = clampi(spot, 1, maxi(99 - ctx.ball_on, 1))
 		pres.seconds = 8
-		pres.penalty_def = ctx.human_slot
+		pres.penalty_def = dpi_slot
 		pres.penalty_kind = "pi"
+		pres.air_yards = depth      # (where the receiver was going: the animation draws the throw there)
 		pres.target_slot = res.target_slot
 		pres.matchups = ctx.matchups
-		pres.lines.append("FLAG! Defensive pass interference on %s. %d yards and an automatic first down." % [defender.full_name, pres.yards])
+		pres.lines.append_array(res.lines)
+		var fouler: Player = ctx.def_team.player_at(dpi_slot)
+		var spot_txt: String = "Spot foul in the end zone: ball on the 1" if ctx.ball_on + spot >= 100 else "Spot foul, %d yards" % pres.yards
+		pres.lines.append("%s throws for %s, and %s %s him before the ball arrives." % [qb.full_name, recv.full_name, fouler.full_name,
+				"grabs" if dpi_slot == target.def_slot else "crashes into"])
+		pres.lines.append("FLAG! Defensive pass interference on #%d %s. %s and an automatic first down." % [fouler.number, fouler.full_name, spot_txt])
 		return pres
 	var int_p: float = 0.07 if is_open else 0.125
 	int_p += 0.05 if pressured else 0.0
@@ -2400,6 +2573,163 @@ func _breakup_chance(d: Player) -> float:
 func _help_breakup_chance(d: Player) -> float:
 	var r: Dictionary = playbook.rules
 	return clampf(float(r.get("help_breakup_p", 0.0)) + (d.stat("ball_skills") - 70.0) * float(r.get("help_breakup_per_ball", 0.0)), 0.0, 0.6)
+
+
+# ------------------------------------------------------ scrambles
+
+## A defender reading the quarterback on a pass (a spy): a chase rep on a dropback by a man who is not rushing.
+func _spy_reps(ctx: PlayContext) -> Array:
+	var out: Array = []
+	for m in ctx.matchups:
+		if m.role == "pursuit" and m.kind == "dl_pursuit":
+			out.append(m)
+	return out
+
+
+## Does the quarterback take off on this snap? `trigger`: "pressure" | "covered" | "escape" (rules.scramble).
+func _scramble_roll(ctx: PlayContext, qb: Player, trigger: String) -> bool:
+	var sc: Dictionary = playbook.rules.get("scramble", {})
+	if sc.is_empty() or not bool(sc.get("enabled", true)) or bool(ctx.off_call.get("screen", false)):
+		return false
+	var p: float = float((sc["p"] as Dictionary).get(trigger, 0.0)) * (1.0 + (qb.stat("mobility") - float(sc["mob_center"])) * float(sc["mob_slope"]))
+	for gid in ctx.run_fx:
+		p *= float((ctx.run_fx[gid] as Dictionary).get("scramble", 1.0))      # a human end who stays home to keep contain
+	if not _spy_reps(ctx).is_empty():
+		p *= float(sc.get("spy_p", 1.0))
+	return rng.randf() < clampf(p, float(sc["p_min"]), float(sc["p_max"]))
+
+
+## The quarterback runs it himself. `by`: the rep that set it up (the beaten blocker's rusher on pressure, the blitzer he made miss
+## on an escape; null when nobody was open). A run on the books: outcome "run", carrier the quarterback, never a fumble. A slide or a
+## sideline exit has no broken tackles (he gives himself up).
+func _resolve_scramble(ctx: PlayContext, res: PlayResult, qb: Player, trigger: String, by: Matchup) -> PlayResult:
+	var sc: Dictionary = playbook.rules["scramble"]
+	var mob: float = qb.stat("mobility")
+	var rushers: Dictionary = {}      # real slots of the men coming after him: they are behind the play once he is out of the pocket
+	for m in ctx.matchups:
+		if (m.role == "rush" and not bool(m.meta.get("dropping", false))) or m.kind == "dl_free_rush":
+			rushers[String(m.def_slot)] = true
+	if trigger == "escape" and by != null:
+		rushers[String(by.def_slot)] = false      # the blitzer he made miss: on the ground behind the play
+	var y: float = float(sc["mean"]) + (mob - float(sc["mob_center"])) * float(sc["mob_yards"]) + rng.randfn(0.0, float(sc["sd"]))
+	if trigger == "pressure":
+		y += float(sc["pressure_yards"])
+	if String(ctx.def_call.get("coverage", "zone")) == "man":
+		y += float(sc["man_yards"])
+	y += float(rushers.size() - 4) * float(sc["rusher_yards"])
+
+	# the spy: the man reading the quarterback is the first one in his way
+	var spy: Matchup = null
+	for sm in _spy_reps(ctx):
+		if not sm.rolled or rushers.has(String(sm.def_slot)):
+			continue
+		if spy == null or (spy.won and not sm.won):
+			spy = sm
+	var tackler: String = ""
+	var spy_line: String = ""
+	var open: bool = false
+	if spy != null and not spy.won:
+		y = minf(y, float(sc["spy_cap_dom"]) if spy.grade == "BEATEN BADLY" else float(sc["spy_cap"]))
+		tackler = String(spy.def_slot)
+		spy_line = "%s was spying him and is right there." % spy.def_player.full_name
+		res.scramble_spy = String(spy.def_slot)
+	else:
+		if spy != null and spy.grade == "DOMINANT WIN":
+			y += float(sc["spy_beat"])
+			spy_line = "He makes %s, the spy, miss." % spy.def_player.full_name
+			res.scramble_spy = String(spy.def_slot)
+			res.scramble_spy_beaten = true
+		var excl: Dictionary = rushers.duplicate()
+		if spy != null:
+			excl[String(spy.def_slot)] = true      # the spy he beat is behind him
+		tackler = _scramble_tackler(ctx, y, excl)
+		if tackler != "":
+			var tm: Matchup = _make(ctx, "qb_run", "QB", ctx.base_d(tackler), "carry", "Scramble: find a lane and get what you can.")
+			if tm != null:
+				tm.do_roll(rng)
+				ctx.matchups.append(tm)
+				if tm.won:
+					open = true
+					y += rng.randf_range(float(sc["open_gain"][0]), float(sc["open_gain"][1]))
+				else:
+					y += float(sc["lost_tackle"])
+
+	# a breakaway: he wins the first man and outruns the deep safety
+	var bk: Dictionary = sc.get("breakaway", {})
+	if open and not bk.is_empty():
+		var deep: Player = ctx.def_team.player_at(ctx.real_d("S_F"))
+		var p_exp: float = float(bk["base"]) * (1.0 + float(bk["speed_slope"]) * (mob - (deep.stat("speed") if deep != null else 70.0)))
+		if rng.randf() < clampf(p_exp, 0.0, 0.4):
+			var big: float = float(bk["min_yards"]) - log(maxf(rng.randf(), 0.02)) * float(bk["tail"])
+			if big > y:
+				y = big
+				res.explosive = true
+				res.explosive_kind = "breakaway"
+
+	res.yards = maxi(roundi(y), int(sc["min_yards"]))
+	var slide: bool = false
+	var sideline: bool = false
+	if not res.explosive and res.yards >= int(sc["slide"]["from"]) and rng.randf() < float(sc["slide"]["p"]):
+		slide = true
+	elif not res.explosive and rng.randf() < float(sc["sideline_p"]):
+		sideline = true
+	var at: int = res.lines.size()
+	res.tackler_slot = tackler      # (on a slide: the man who closed and touched him down)
+	if not slide and not sideline and not res.explosive:
+		var repick: Callable = func() -> String: return _scramble_tackler(ctx, float(res.yards), rushers)      # (_broken_excl keeps out the men who missed)
+		_break_tackles(ctx, res, qb, "run", repick)
+	_add_assists(ctx, res, true, rushers.keys() if res.yards > 2 else rushers.keys().filter(func(k): return rushers[k] == false))
+	_credit_dominant_chasers(ctx, res)
+	res.outcome = "run"
+	res.scramble = true
+	res.scramble_kind = trigger
+	res.scramble_by = String(by.def_slot) if by != null else ""
+	res.carrier_slot = ctx.real_o("QB")
+	res.seconds = rng.randi_range(6, 10) if sideline else rng.randi_range(30, 38)
+	res.matchups = ctx.matchups
+	var main: String
+	match trigger:
+		"escape":
+			main = "%s makes the unblocked %s miss and takes off %s." % [qb.full_name, by.def_player.full_name if by != null else "blitzer", _gain_text(res.yards)]
+		"pressure":
+			main = "%s is pressured by %s, escapes the pocket and scrambles %s." % [qb.full_name, by.def_player.full_name if by != null else "the rush", _gain_text(res.yards)]
+		_:
+			main = "Nobody is open. %s tucks it and scrambles %s." % [qb.full_name, _gain_text(res.yards)]
+	res.lines.insert(at, main)
+	if spy_line != "":
+		res.lines.insert(at + 1, spy_line)
+	if res.explosive:
+		res.lines.append("EXPLOSIVE RUN! %s is out of the pocket and gone." % qb.full_name)
+	elif slide:
+		res.lines.append("He slides before the hit.")
+	elif sideline:
+		res.lines.append("He gets out of bounds.")
+	return res
+
+
+## Who runs a scrambling quarterback down (a real slot, "" if nobody can): the free defenders by how far he got, never a man in `excl`
+## (the rushers he left behind, the spy he beat, a man who already missed). On a short one a rusher can still get him.
+func _scramble_tackler(ctx: PlayContext, y: float, excl: Dictionary) -> String:
+	var bw: Dictionary = _band_weights(roundi(y))
+	var man: bool = String(ctx.def_call.get("coverage", "zone")) == "man"
+	var covering: Dictionary = {}
+	for m in ctx.matchups:
+		if m.role == "route" or m.role == "route_rep" or m.role == "help":
+			covering[String(m.def_slot)] = true
+	var pool: Dictionary = {}
+	for bs in bw:
+		var rs: String = ctx.real_d(String(bs))
+		if _broken_excl.has(rs):
+			continue
+		var w: float = float(bw[bs])
+		if excl.has(rs):
+			if y > 2.0 or bool(excl[rs]) == false:
+				continue      # (false: the blitzer he made miss on an escape, never the man who gets him)
+			w *= 0.5      # a short scramble: the rusher he slipped turns and gets him
+		elif man and covering.has(rs):
+			w *= 0.5      # in man his back is turned, running with his receiver
+		pool[rs] = float(pool.get(rs, 0.0)) + w
+	return _weighted_slot(pool)
 
 
 ## Why a pass the defense did not break up fell incomplete: pressure on the quarterback, a drop (worse hands drop more),

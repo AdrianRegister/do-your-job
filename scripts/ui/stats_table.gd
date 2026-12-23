@@ -464,6 +464,7 @@ func _build_team(root: VBoxContainer) -> void:
 		_season_tile(tiles, tid, s)
 		_office_tile(tiles, tid, ros)
 		_units_tile(tiles, tid)
+		_staff_card(root, tid)
 	else:
 		var top := HBoxContainer.new()
 		root.add_child(top)
@@ -687,16 +688,67 @@ func _bar_row(parent: Control, caption: String, value: float, text: String) -> v
 func _office_tile(row: HBoxContainer, tid: String, ros: TeamRoster) -> void:
 	var v := _card(row, "FRONT OFFICE", 1.15)
 	var g: Dictionary = GeneralManager.of(state, tid)
-	v.add_child(_label("GM %s" % String(g.get("name", "?")), 16, GOLD))
-	v.add_child(_label("%s philosophy%s" % [String(g.get("philosophy", "balanced")).replace("_", " ").capitalize(), (", in charge since %d" % int(g["since"])) if g.has("since") else ""], 13, MUTED))
+	v.add_child(_label("GM %s%s%s" % [String(g.get("name", "?")), (", %d" % int(g["age"])) if g.has("age") else "", " (the owner)" if GeneralManager.is_owner(g, tid) else ""], 16, GOLD))
+	var wm: String = GeneralManager.mode(g)
+	var ws: Dictionary = GeneralManager.window_seasons(g)
+	v.add_child(_label("Window: %s (%d season%s in it)" % [String(GeneralManager.MODE_LABEL.get(wm, wm)).capitalize(), maxi(GeneralManager.window_run(g), 1), "" if maxi(GeneralManager.window_run(g), 1) == 1 else "s"], 14, GOLD if wm == "win_now" else MUTED))
+	v.add_child(_label("%s by nature%s  ·  %d win-now, %d balanced, %d rebuilding" % [String(g.get("philosophy", "balanced")).replace("_", " ").capitalize(), (", in charge since %d" % int(g["since"])) if g.has("since") else "",
+			int(ws["win_now"]), int(ws["balanced"]), int(ws["rebuild"])], 12, MUTED))
+	var gstand: Dictionary = PerformanceReview.gm_standing(g)
+	var hc: Dictionary = CoachingStaff.in_slot(state, tid, "hc")
+	var hstand: Dictionary = PerformanceReview.coach_standing(hc) if not hc.is_empty() else {}
+	v.add_child(_label("Owner's view: GM %s%s · HC %s %s%s" % ["is the owner" if GeneralManager.is_owner(g, tid) else PerformanceReview.security(gstand), (" (%+.2f)" % float(gstand["score"])) if int(gstand["seasons"]) > 0 else "",
+			String(hc.get("name", "?")), PerformanceReview.security(hstand), (" (%+.2f)" % float(hstand["score"])) if int(hstand.get("seasons", 0)) > 0 else ""], 12, MUTED))
 	for kv in [["Scouting", "scouting"], ["Negotiation", "negotiation"], ["Cap management", "cap"], ["Aggression", "aggression"]]:
 		var n: int = int(g.get(String(kv[1]), 0))
 		_bar_row(v, String(kv[0]), float(n), str(n))
 	var cap: int = Contracts.cap_k(state.calendar.year())
 	var pay: int = Contracts.payroll_k(state, tid)
 	_bar_row(v, "Payroll", 100.0 * float(pay) / float(maxi(1, cap)), "%s of %s" % [Contracts.money(pay), Contracts.money(cap)])
-	var co: Dictionary = ros.coordinators
-	v.add_child(_label("Coordinators: %s (offense), %s (defense)" % [String((co.get("oc", {}) as Dictionary).get("name", "?")), String((co.get("dc", {}) as Dictionary).get("name", "?"))], 12, MUTED))
+	v.add_child(_label("Play calls: offense %s, defense %s (the staff is below)" % [CoachReport.caller_text(state, tid, "offense"), CoachReport.caller_text(state, tid, "defense")], 12, MUTED))
+
+
+## The coaching staff: each man's rating (play calling / adaptability), potential letter, leadership, time in the job, contract, how the
+## owner (or head coach) sees his work, and the sides he calls; the staff's pay against the owner's budget, and what is still owed.
+func _staff_card(root: VBoxContainer, tid: String) -> void:
+	var v := _card(root, "COACHING STAFF")
+	var mny: Dictionary = CoachReport.money(state, tid)
+	var owed_txt: String = ""
+	if int(mny["owed_total"]) > 0:
+		var who: Array = (mny["owed"] as Array).map(func(e): return "%s %s for %d more season%s" % [String(e["name"]), Contracts.money(int(e["salary"])), int(e["years"]), "" if int(e["years"]) == 1 else "s"])
+		owed_txt = "  ·  Still owed to coaches the team fired: %s (%s)" % [Contracts.money(int(mny["owed_total"])), ", ".join(who)]
+	v.add_child(_label("Staff pay %s of the owner's %s budget (outside the cap)%s" % [Contracts.money(int(mny["payroll"])), Contracts.money(int(mny["budget"])), owed_txt], 12, MUTED))
+	var g := GridContainer.new()
+	g.columns = 10
+	g.add_theme_constant_override("h_separation", UiTheme.sp(14))
+	g.add_theme_constant_override("v_separation", 4)
+	v.add_child(g)
+	for h in ["JOB", "COACH", "AGE", "RATING (CALL / ADAPT)", "POT", "LEAD", "IN JOB", "CONTRACT", "SEAT", "CALLS"]:
+		g.add_child(_label(h, 11, MUTED))
+	for r in CoachReport.staff_rows(state, tid):
+		g.add_child(_label(String(r["title"]), 13, MUTED))
+		if bool(r.get("empty", false)):
+			g.add_child(_label("(vacant)", 13, MUTED))
+			for i in 8:
+				g.add_child(_label("", 13))
+			continue
+		var nm: String = String(r["name"]) + ((" (%s)" % String(r["note"])) if String(r["note"]) != "" else "")
+		g.add_child(_label(nm, 13, GOLD if String(r["slot"]) == "hc" else "text"))
+		if bool(r["same_as_hc"]):
+			for i2 in 7:
+				g.add_child(_label("", 13))
+		else:
+			g.add_child(_label(str(int(r["age"])), 13))
+			g.add_child(_label("%.0f (%.0f / %.0f)" % [float(r["rating"]), float(r["play_calling"]), float(r["adaptability"])], 13))
+			g.add_child(_label(String(r["letter"]), 13))
+			g.add_child(_label("%.0f" % float(r["leadership"]), 13, "text" if String(r["slot"]) == "hc" else MUTED))
+			g.add_child(_label("%d season%s" % [int(r["tenure"]), "" if int(r["tenure"]) == 1 else "s"], 13))
+			g.add_child(_label("%s, %d yr%s" % [Contracts.money(int(r["salary"])), int(r["years"]), "" if int(r["years"]) == 1 else "s"], 13))
+			var sec: String = String(r["security"])
+			var std_txt: String = sec + ((" (%+.2f)" % float(r["standing"])) if r["standing"] != null else "")
+			g.add_child(_label(std_txt, 13, "bad" if sec == "hot seat" else (GOLD if sec == "warm seat" else ("good" if sec == "secure" else MUTED))))
+		g.add_child(_label(", ".join(r["calls"]) if not (r["calls"] as Array).is_empty() else "-", 13))
+	v.add_child(_label("A head coach calls his own side when his play calling beats his coordinator's, until he hands the calls off. Seat: the head coach as his owner sees him, a coordinator as his head coach does (the last seasons over or under what the roster should do).", 12, MUTED))
 
 
 ## Every team's starting units: {team id: [average overall of the starters, one per UNITS entry (-1 when nobody)]}.

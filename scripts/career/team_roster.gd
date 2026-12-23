@@ -14,7 +14,10 @@ var city: String = ""
 var nickname: String = ""
 var color_hex: String = "#FFFFFF"
 var alt_hex: String = "#F2F2F2"
-var coordinators: Dictionary = {}     # {head_coach, oc{name,play_calling,adaptability}, dc{...}}
+var coordinators: Dictionary = {}     # {head_coach, oc{name,play_calling,adaptability}, dc{...}}: a copy of the staff (CoachingStaff.sync)
+var staff: Dictionary = {}            # slot (hc, oc, dc, st) -> coach id in CareerState.coaches
+var calls: Dictionary = {}            # side (offense / defense) -> coach id: who the head coach has decided calls it (CoachingStaff.play_caller)
+var coach_owed: Array = []            # [{id, name, role, salary ($k a season), years}]: what the owner still owes coaches he fired (CoachContracts)
 var style: String = ""
 var active_ids: Array = []            # player ids on the 53-man roster
 var practice_ids: Array = []          # player ids on the practice squad
@@ -78,7 +81,7 @@ static func _record_from_row(row: Dictionary, tid: String, schema: Dictionary) -
 # ---------------------------------------------------------------------- save
 
 func to_dict() -> Dictionary:
-	return {"team_id": team_id, "city": city, "nickname": nickname, "color": color_hex, "alt": alt_hex, "coordinators": coordinators.duplicate(true),
+	return {"team_id": team_id, "city": city, "nickname": nickname, "color": color_hex, "alt": alt_hex, "coordinators": coordinators.duplicate(true), "staff": staff.duplicate(), "calls": calls.duplicate(), "coach_owed": coach_owed.duplicate(true),
 			"style": style, "active": active_ids.duplicate(), "practice": practice_ids.duplicate(), "ir": ir_ids.duplicate(), "depth": depth.duplicate(), "pinned": pinned.duplicate(), "benched": benched.duplicate(), "rank_hint": rank_hint.duplicate(), "specials": specials.duplicate()}
 
 
@@ -90,6 +93,12 @@ static func from_dict(d: Dictionary) -> TeamRoster:
 	r.color_hex = String(d.get("color", "#FFFFFF"))
 	r.alt_hex = String(d.get("alt", "#F2F2F2"))
 	r.coordinators = CareerJson.ints(d.get("coordinators", {}))
+	for sk in d.get("staff", {}):
+		r.staff[String(sk)] = String(d["staff"][sk])
+	for ck in d.get("calls", {}):
+		r.calls[String(ck)] = String(d["calls"][ck])
+	for oe in d.get("coach_owed", []):
+		r.coach_owed.append(CareerJson.ints(oe))
 	if not (r.coordinators.get("st", {}) as Dictionary).has("name"):
 		# a save from before the special teams coordinators: he comes with the team (from the shipped data)
 		var shipped: Dictionary = DataLoader.load_json("%s/%s.json" % [DATA_DIR, r.team_id]).get("coordinators", {})
@@ -390,10 +399,12 @@ func build_engine_team(book: Dictionary) -> Team:
 	t.alt_color = Color.html(alt_hex)
 	var oc: Dictionary = coordinators.get("oc", {})
 	t.oc_name = String(oc.get("name", "Offensive Coordinator"))
+	t.oc_title = String(oc.get("title", "OC"))
 	t.oc_calling = float(oc.get("play_calling", 70))
 	t.oc_adapt = float(oc.get("adaptability", 70))
 	var dc: Dictionary = coordinators.get("dc", {})
 	t.dc_name = String(dc.get("name", "Defensive Coordinator"))
+	t.dc_title = String(dc.get("title", "DC"))
 	t.dc_calling = float(dc.get("play_calling", 70))
 	t.dc_adapt = float(dc.get("adaptability", 70))
 	var stc: Dictionary = coordinators.get("st", {})
@@ -407,7 +418,22 @@ func build_engine_team(book: Dictionary) -> Team:
 			break
 	for side in [["offense", DepthRules.OFFENSE_SLOTS], ["defense", DepthRules.DEFENSE_SLOTS]]:
 		for slot in side[1]:
-			var rec: PlayerRecord = book[depth[slot]]
+			var pid: String = String(depth.get(slot, ""))
+			if not book.has(pid):
+				# a roster too thin to fill every slot (between the offseason's departures and the top-up): a man at the same kind of slot
+				# doubles up, so the team can still be rated. Never in a game (the weekly top-up keeps 53).
+				push_warning("%s: depth slot %s cannot be filled (active %d, practice %d, ir %d)" % [team_id, slot, active_ids.size(), practice_ids.size(), ir_ids.size()])
+				var kind: String = String(DepthRules.SLOTS[slot]["kind"])
+				var sub: String = ""
+				for s2 in depth:
+					if book.has(depth[s2]) and (sub == "" or String(DepthRules.SLOTS[s2]["kind"]) == kind):
+						sub = String(depth[s2])
+						if String(DepthRules.SLOTS[s2]["kind"]) == kind:
+							break
+				if sub == "":
+					continue
+				pid = sub      # (not written to the depth chart)
+			var rec: PlayerRecord = book[pid]
 			var p: Player = rec.to_engine_player()
 			p.slot = String(slot)
 			t.players[p.slot] = p
@@ -488,9 +514,11 @@ static func keep_value(rec: PlayerRecord) -> float:
 
 ## Trims a set of records to `active_n` active and `ps_n` practice-squad players, keeping every position's minimum
 ## (DepthRules.MIN_ACTIVE) and otherwise the best players. Returns {active: [], practice: [], released: []}.
-static func cut_down(recs: Array, active_n: int = 53, ps_n: int = 16) -> Dictionary:
+## `youth`: rating points per year under 26 added to the keep value (negative per year over), from the GM's window: a rebuild keeps its young
+## players, a team going for it its veterans.
+static func cut_down(recs: Array, active_n: int = 53, ps_n: int = 16, youth: float = 0.0) -> Dictionary:
 	var sorted: Array = recs.duplicate()
-	sorted.sort_custom(func(a, b): return keep_value(a) > keep_value(b))
+	sorted.sort_custom(func(a, b): return keep_value(a) + youth * float(26 - a.age) > keep_value(b) + youth * float(26 - b.age))
 	var active: Array = []
 	var rest: Array = []
 	var counts: Dictionary = {}

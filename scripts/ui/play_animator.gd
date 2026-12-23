@@ -105,6 +105,7 @@ const C_FLAG := Color(1.0, 0.9, 0.2)
 const STICKY_SPEED := 1.12
 const BALL_SPEED := 15.0    # yards/second for a thrown ball (slowed so it reads against player speeds)
 const CHASE_SPEED := 10.5     # max yards/second for a defender chasing a receiver
+const SIDELINE_Y := 25.0      # where a man running out of bounds crosses the sideline (the view shows 25 yards to each side)
 
 
 ## A player's running speed in yards/second from his speed rating (50 -> 8.5, 70 -> 9.4, 99 -> 10.8).
@@ -197,15 +198,20 @@ static func build(ctx: PlayContext, res: PlayResult, role: PlayerRole = null) ->
 	if ctx.kind == "kickoff":
 		return KickAnimator.kickoff(res.special)
 	_init_tracks(a)
+	var shown: PlayResult = res      # what the players act out: a pass interference snap plays the pass out, then the flag is laid over it
 	if res.outcome == "penalty":
-		_penalty(a, ctx, res)
-		return a
+		if not _is_pi_snap(ctx, res):
+			_penalty(a, ctx, res)
+			return a
+		shown = _pi_shadow(ctx, res)
 	if String(ctx.off_call["type"]) == "run":
-		_run(a, ctx, res, role)
+		_run(a, ctx, shown, role)
 	else:
-		_pass(a, ctx, res, role)
+		_pass(a, ctx, shown, role)
+	if shown != res:
+		_pi_overlay(a, ctx, res)
 	_separate(a, ctx)
-	_enforce_order(a, ctx, res)
+	_enforce_order(a, ctx, shown)
 	if role != null:
 		var cap: String = role.choice_caption(ctx)
 		if cap != "":
@@ -329,8 +335,12 @@ static func _apply_motion_preroll(a: Dictionary, ctx: PlayContext) -> void:
 	var fl: Array = a["flag"]
 	if fl.size() == 2:
 		fl[0] = p + float(fl[0]) * f
-	if a.has("t_catch"):
-		a["t_catch"] = p + float(a["t_catch"]) * f
+	for tk in ["t_catch", "t_tuck"]:
+		if a.has(tk):
+			a[tk] = p + float(a[tk]) * f
+	if a.has("stunt"):
+		for sk in ["t_c", "t_l"]:
+			a["stunt"][sk] = p + float(a["stunt"][sk]) * f
 	a["duration"] = total
 	a["pre_frac"] = p
 	_say(a, 0.02, "%s goes in motion" % mover.full_name, C_NEUTRAL)
@@ -512,6 +522,80 @@ static func _block_callout(a: Dictionary, m: Matchup, t: float, role: PlayerRole
 
 # ---------------------------------------------------------------- penalty
 
+## A pass interference flag on a throw to a receiver: drawn as the real pass play (see _pi_shadow and _pi_overlay).
+static func _is_pi_snap(ctx: PlayContext, res: PlayResult) -> bool:
+	return (res.penalty_kind == "pi" or res.penalty_kind == "opi") and res.target_slot != "" and String(ctx.off_call.get("type", "")) == "pass" \
+			and OFF_ALIGN.has(res.target_slot)
+
+
+## The pass as it was played before the flag: defensive pass interference is a throw the defender breaks up by grabbing the receiver
+## (the man flagged arrives at the ball); offensive pass interference is the catch the flag wipes out (stopped right away by his man,
+## never in the end zone) or the throw that falls incomplete.
+static func _pi_shadow(ctx: PlayContext, res: PlayResult) -> PlayResult:
+	var sh := PlayResult.new()
+	sh.target_slot = res.target_slot
+	sh.matchups = res.matchups
+	sh.seconds = res.seconds
+	sh.air_yards = maxi(res.air_yards, 1)
+	var cover: String = ""
+	for m in ctx.matchups:
+		if m.role == "route" and m.off_slot == res.target_slot:
+			cover = String(m.def_slot)
+			break
+	if res.penalty_kind == "pi":
+		sh.outcome = "incomplete"
+		sh.defended_by = res.penalty_def
+	elif res.pi_caught:
+		sh.outcome = "complete"
+		sh.yards = clampi(sh.air_yards + 1, 1, maxi(98 - ctx.ball_on, 1))
+		sh.air_yards = mini(sh.air_yards, sh.yards)
+		sh.yac_yards = sh.yards - sh.air_yards
+		sh.tackler_slot = cover
+	else:
+		sh.outcome = "incomplete"
+		sh.defended_by = cover      # (he was shoved, but he is still the man at the ball)
+	return sh
+
+
+## The flag over the pass: the pass's own outcome lines go, and the foul, the flag where it happened and the call take their place.
+## DPI: the defender grabs the receiver as the ball is in the air. OPI: the receiver pushes off at the break, as the ball is thrown.
+static func _pi_overlay(a: Dictionary, ctx: PlayContext, res: PlayResult) -> void:
+	var t_c: float = float(a.get("t_catch", 0.6))
+	var t_t: float = float(a.get("t_throw", 0.4))
+	a["callouts"] = (a["callouts"] as Array).filter(func(c: Array) -> bool: return float(c[0]) < t_c - 0.001)
+	var rk: String = "o:" + res.target_slot
+	var rp: Player = ctx.off_team.player_at(res.target_slot)
+	a["focus"] = rk
+	if res.penalty_kind == "pi":
+		var fp: Player = ctx.def_team.player_at(res.penalty_def)
+		var t_grab: float = lerpf(t_t, t_c, 0.6)
+		var fk: String = "d:" + res.penalty_def
+		if (a["tracks"] as Dictionary).has(fk) and sample(_tr(a, fk), t_c).distance_to(sample(_tr(a, rk), t_c)) > 1.6:
+			# he is not on the receiver yet: he closes from the throw and hangs on him through the catch (_limit_speeds keeps it a run)
+			_truncate(a, fk, t_t)
+			_k(a, fk, t_grab, sample(_tr(a, rk), t_grab) + Vector2(-0.6, 0.5))
+			_k(a, fk, t_c, sample(_tr(a, rk), t_c) + Vector2(-0.5, 0.5))
+			_k(a, fk, 1.0, sample(_tr(a, rk), 1.0) + Vector2(-0.6, 0.6))
+		_say(a, t_grab, "%s grabs %s before the ball gets there..." % [_nm(fp), _nm(rp)], C_BAD)
+		a["flag"] = [t_grab + 0.03, sample(_tr(a, rk), t_grab) + Vector2(0.0, 1.2)]
+		_say(a, t_c + 0.02, "FLAG! Defensive pass interference on #%d %s" % [fp.number, _nm(fp)], C_FLAG)
+		var spot_txt: String = "Spot foul: ball on the 1, first down" if ctx.ball_on + res.yards >= 99 else "Spot foul: %d yards and a first down" % res.yards
+		_say(a, 0.97, spot_txt, C_NEUTRAL)
+		return
+	var cover_p: Player = null
+	for m in ctx.matchups:
+		if m.role == "route" and m.off_slot == res.target_slot:
+			cover_p = m.def_player
+			break
+	var t_push: float = maxf(t_t - 0.03, 0.12)
+	_say(a, t_push, ("%s pushes off %s at the break..." % [_nm(rp), _nm(cover_p)]) if cover_p != null else ("%s pushes off at the break..." % _nm(rp)), C_BAD)
+	a["flag"] = [t_push + 0.04, sample(_tr(a, rk), t_push) + Vector2(0.0, 1.2)]
+	if res.pi_caught:
+		_say(a, t_c + 0.02, "%s catches it, but the flag is down" % _nm(rp), C_NEUTRAL)
+	_say(a, t_c + 0.06, "FLAG! Offensive pass interference on #%d %s" % [rp.number, _nm(rp)], C_FLAG)
+	_say(a, 0.97, "The catch is wiped out: 10 yards, replay the down" if res.pi_caught else "10 yards, replay the down", C_NEUTRAL)
+
+
 static func _penalty(a: Dictionary, ctx: PlayContext, res: PlayResult) -> void:
 	a["duration"] = 2.6
 	var culprit: Matchup = null
@@ -531,7 +615,26 @@ static func _penalty(a: Dictionary, ctx: PlayContext, res: PlayResult) -> void:
 		elif k == "o:RB":
 			step = Vector2(-0.5, 0.0)
 		_k(a, k, 0.25, sample(_tr(a, k), 0.0) + step)
-	if culprit == null and res.penalty_def != "":
+	if culprit == null and res.penalty_kind == "opi":
+		# (a first version: the receiver gets into his route and shoves his man; Phase 4 draws the full play)
+		var rk: String = "o:" + res.penalty_slot
+		var rp: Player = ctx.off_team.player_at(res.penalty_slot)
+		_k(a, rk, 0.5, sample(_tr(a, rk), 0.0) + Vector2(5.0, 0.0))
+		for m in ctx.matchups:
+			if m.role == "route" and m.off_slot == res.penalty_slot:
+				var dk2: String = "d:" + String(m.def_slot)
+				# he closes on the receiver at a believable pace (a deep safety does not get all the way there), then gets shoved
+				var dpos: Vector2 = sample(_tr(a, dk2), 0.25)
+				var step2: Vector2 = (sample(_tr(a, rk), 0.5) + Vector2(0.6, 0.0) - dpos).limit_length(4.5)
+				_k(a, dk2, 0.5, dpos + step2)
+				_k(a, dk2, 0.75, dpos + step2 + Vector2(1.2, 0.6))
+				break
+		_say(a, 0.4, "%s pushes off..." % _nm(rp), C_BAD)
+		a["flag"] = [0.6, sample(_tr(a, rk), 0.5) + Vector2(0.0, 1.2)]
+		a["focus"] = rk
+		_say(a, 0.65, "FLAG! Offensive pass interference on #%d %s" % [rp.number, _nm(rp)], C_FLAG)
+		_say(a, 0.97, "10 yards, replay the down", C_NEUTRAL)
+	elif culprit == null and res.penalty_def != "":
 		var dk_off: String = "d:" + res.penalty_def
 		var dp: Player = ctx.def_team.player_at(res.penalty_def)
 		_k(a, dk_off, 0.5, sample(_tr(a, dk_off), 0.0) + Vector2(-1.0, 0.0))   # back behind the line
@@ -585,6 +688,20 @@ static func _run(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerR
 				support_m = m
 	var fumbled: bool = res.lines.has("FUMBLE!")
 	var explosive: bool = res.explosive
+	# the quarterback's own runs: no handoff. A sneak pushes behind the center, a draw shows pass first, the Zone Read keep rides the
+	# mesh and goes outside the end he read, power and counter follow the pulling guard (counter: a jab step the other way first)
+	var is_qb: bool = cs == "QB"
+	var tags: Array = ctx.off_call.get("tags", [])
+	var sneak: bool = is_qb and tags.has("sneak")
+	var qb_draw: bool = is_qb and tags.has("draw")
+	var keep: bool = is_qb and ctx.option_keep
+	var counter: bool = is_qb and tags.has("counter")
+	var pull_m: Matchup = null
+	for pm0 in ctx.matchups:
+		if pm0.role == "block" and bool(pm0.meta.get("pull", false)):
+			pull_m = pm0
+			break
+	var q0: Vector2 = OFF_ALIGN["QB"]
 
 	# where the hole opens: average lateral spot of blockers that won
 	var wy: float = 0.0
@@ -645,15 +762,51 @@ static func _run(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerR
 		hole_y = edge_y * (-1.0 if (OFF_ALIGN[cs] as Vector2).y >= 0.0 else 1.0)
 		if ctx.off_call.get("carry", {}).has("dir"):
 			hole_y = edge_y * float(ctx.off_call["carry"]["dir"])   # a pitch goes to the called side
+	var read_slot: String = ""
+	if is_qb:
+		if sneak:
+			hole_y = 0.0
+		elif keep:
+			read_slot = ctx.real_d(String(ctx.off_call.get("option", {}).get("read", "DE_R")))
+			var ry: float = (DEF_ALIGN.get(read_slot, Vector2(1.5, 5.5)) as Vector2).y
+			hole_y = (1.0 if ry >= 0.0 else -1.0) * (absf(ry) + 2.0)      # outside the end who crashed on the back
+		elif pull_m != null and DEF_ALIGN.has(String(pull_m.def_slot)):
+			var ty: float = (DEF_ALIGN[String(pull_m.def_slot)] as Vector2).y
+			var py: float = (OFF_ALIGN[pull_m.off_slot] as Vector2).y
+			hole_y = clampf(ty * 0.6, -4.5, 4.5) if absf(ty) >= 2.0 else (-1.0 if py >= 0.0 else 1.0) * 2.0      # where the puller kicks out
+		elif qb_draw:
+			hole_y = clampf(hole_y, -2.5, 2.5)
+		if hole_y == 0.0 and not sneak:
+			hole_y = 1.5
 	var rb_end: Vector2 = Vector2(yards, hole_y * 0.6)
-	if edge_y != 0.0:
-		rb_end.y = hole_y * 1.05       # a sweep turns the corner and runs UPFIELD out there; it never cuts back into the pile
+	if edge_y != 0.0 or keep:
+		rb_end.y = hole_y * 1.05       # a sweep (and the keep) turns the corner and runs UPFIELD out there; it never cuts back into the pile
 	var mid_x: float = clampf(yards * 0.4, -1.0, 3.0)
 	var hand_pt: Vector2 = Vector2(-3.0, 0.0)
 	if float(ctx.off_call.get("carry", {}).get("edge", 0.0)) != 0.0:
 		# he takes the ball on the move, already heading to the far side
 		hand_pt = Vector2(-2.6, -2.0 * signf((OFF_ALIGN[cs] as Vector2).y))
+	var hold_s: float = 0.0      # a beat at the handoff spot: the draw's pass look, the read at the mesh
+	var sgn_h: float = 1.0 if hole_y >= 0.0 else -1.0
+	if is_qb:
+		if sneak:
+			hand_pt = q0 + Vector2(0.5, 0.0)
+		elif qb_draw:
+			hand_pt = q0 + Vector2(-1.4, 0.0)
+			hold_s = 0.5
+		elif keep:
+			hand_pt = q0 + Vector2(0.3, sgn_h * 0.4)
+			hold_s = 0.3
+		elif counter:
+			hand_pt = q0 + Vector2(0.2, -sgn_h * 0.9)
+		else:
+			hand_pt = q0 + Vector2(0.4, sgn_h * 0.6)
 	var hole_pt: Vector2 = Vector2(mid_x, hole_y)
+	if is_qb and yards < 0.0:
+		hole_pt.x = minf(hole_pt.x, yards + 1.0)      # he starts deep: a loss is a man meeting him early, not a pile driving him back
+	if sneak:
+		hole_pt = Vector2(clampf(yards - 0.8, -0.9, 0.0), 0.0)
+		rb_end = Vector2(yards, 0.0)
 	var hug: Vector2 = Vector2(-1.2, 0.9)
 
 	var blocked: Dictionary = {}
@@ -661,13 +814,49 @@ static func _run(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerR
 		if m.role == "block":
 			blocked[String(m.def_slot)] = true
 	var support_slot: String = String(support_m.def_slot) if support_m != null else ""
+	var pile_x: float = clampf(yards, -0.6, 2.0)      # a sneak: where the pile ends up (a longer one: he pops out of it and runs on)
+
+	# The back on a quarterback run leads through the hole (the keep: he carries out the dive fake and occupies the man the call has
+	# on him; a sneak: he closes in behind and pushes). He meets his man on that man's way to the ball, unless the log has that man
+	# making the play (the tackle, an assist, a missed tackle): then he gets by him.
+	var lead_m: Matchup = null
+	var lead: Dictionary = {}
+	if is_qb:
+		for lm in ctx.matchups:
+			if lm.kind == "rb_lead_block" and OFF_ALIGN.has(lm.off_slot) and DEF_ALIGN.has(String(lm.def_slot)):
+				lead_m = lm
+	if lead_m != null and not sneak:
+		var l0: Vector2 = OFF_ALIGN[lead_m.off_slot]
+		var ld0: Vector2 = DEF_ALIGN[String(lead_m.def_slot)]
+		var way: Array = []
+		var meet_l: Vector2
+		if keep:
+			way = [q0 + Vector2(0.7, -sgn_h * 0.2), Vector2(0.2, -sgn_h * 1.6)]      # the mesh, then the dive fake into the line
+			meet_l = Vector2(1.6, -sgn_h * 1.8)
+		elif counter:
+			way = [l0 + Vector2(0.8, -sgn_h * 2.0)]      # sells the fake the other way, then cuts off the backside
+			meet_l = Vector2(1.4, -sgn_h * 2.8)
+		else:
+			way = [Vector2(-0.8, hole_y * 0.8)]
+			meet_l = Vector2(maxf(hole_pt.x + 1.8, 1.6), hole_y * 0.8)
+		var plen: float = _path_len(l0, way + [meet_l])
+		var s_l: float = maxf(maxf(plen / (speed_of(lead_m.off_player) * 0.95), ld0.distance_to(meet_l) / (speed_of(lead_m.def_player) * 0.9)), 0.6)
+		var plays: bool = String(lead_m.def_slot) == res.tackler_slot or res.assist_slots.has(String(lead_m.def_slot)) or res.broken.has(String(lead_m.def_slot))
+		var doubled: bool = blocked.has(String(lead_m.def_slot))      # a lineman has him already
+		lead = {"way": way, "meet": meet_l, "s": s_l, "len": plen, "plays": plays and not doubled, "doubled": doubled}
+		if not plays:
+			blocked[String(lead_m.def_slot)] = true
 
 	# --- TIMING, solved in seconds from real speeds. The back must be able to run his path
 	# and the tackler must be able to get to the spot where the back ends up.
 	var v_rb: float = speed_of(rb) * 0.97
-	var s1: float = maxf(0.6, (OFF_ALIGN[cs] as Vector2).distance_to(hand_pt) / v_rb * 1.08)
-	var s2: float = s1 + maxf(0.7, hand_pt.distance_to(hole_pt) / v_rb * 1.08)
+	var s1: float = maxf(0.35 if is_qb else 0.6, (OFF_ALIGN[cs] as Vector2).distance_to(hand_pt) / v_rb * 1.08)
+	var s2: float = s1 + hold_s + maxf(0.5 if sneak else 0.7, hand_pt.distance_to(hole_pt) / v_rb * 1.08)
 	var s_end: float = maxf(s2 + hole_pt.distance_to(rb_end) / v_rb, 2.8 if tackled_early else 3.2)
+	if sneak:
+		s_end = maxf(s2 + hole_pt.distance_to(rb_end) / v_rb, 2.2)      # a push at the line, over quickly
+	if not lead.is_empty() and not bool(lead["plays"]):
+		s_end = maxf(s_end, float(lead["s"]) + 0.3)
 
 	# Receivers block downfield: each one runs at the defender over him and they engage. A won block
 	# seals that defender away from the play; a lost one only delays him.
@@ -675,8 +864,11 @@ static func _run(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerR
 	var wr_lost: Dictionary = {}
 	var budget_s: float = maxf(s_end, 3.0) * 0.78
 	for wm in ctx.matchups:
-		if wm.role != "wr_block" or blocked.has(String(wm.def_slot)):
+		if wm.role != "wr_block" or blocked.has(String(wm.def_slot)) or (lead_m != null and wm == lead_m):
 			continue
+		var wd: String = String(wm.def_slot)
+		if not res.touchdown and (wd == res.tackler_slot or res.assist_slots.has(wd) or res.broken.has(wd)):
+			continue      # the log has him making the play: he slipped the receiver's block (it is not drawn as an engagement)
 		var w0: Vector2 = OFF_ALIGN[wm.off_slot]
 		var d_0: Vector2 = DEF_ALIGN[wm.def_slot]
 		var vw: float = speed_of(wm.off_player) * 0.92
@@ -728,6 +920,14 @@ static func _run(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerR
 		if tackler_slot != "":
 			var vt: float = speed_of(ctx.def_team.player_at(tackler_slot))
 			s_end = maxf(s_end, 0.3 + (DEF_ALIGN[tackler_slot] as Vector2).distance_to(rb_end + hug) / (0.95 * vt) + (1.2 if wr_lost.has(tackler_slot) else 0.0))
+		for bsl in res.broken:      # a man he makes miss gets to him on the way (most of the way through the run)
+			if DEF_ALIGN.has(String(bsl)) and String(bsl) != tackler_slot:
+				var vb: float = speed_of(ctx.def_team.player_at(String(bsl)))
+				s_end = maxf(s_end, (0.3 + (DEF_ALIGN[bsl] as Vector2).distance_to(rb_end) / (0.95 * vb)) / 0.8)
+		for asl in res.assist_slots:      # a man in on the tackle gets there with the tackler (shedding a block first, if he has one)
+			if DEF_ALIGN.has(String(asl)):
+				var va: float = speed_of(ctx.def_team.player_at(String(asl)))
+				s_end = maxf(s_end, 0.3 + (DEF_ALIGN[asl] as Vector2).distance_to(rb_end) / (0.95 * va) + (0.6 if blocked.has(String(asl)) or wr_lost.has(String(asl)) else 0.0))
 	if tackler_slot != "" and DEF_ALIGN.has(tackler_slot):
 		hug = _hug_for(DEF_ALIGN[tackler_slot], rb_end)      # he wraps up the man on the side he came from
 	var dur: float = maxf(s_end / t_end, 3.4)
@@ -736,8 +936,10 @@ static func _run(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerR
 	var t1: float = s1 / dur
 	var t2: float = s2 / dur
 
-	# RB: handoff, hole, (burst), finish
+	# RB: handoff, hole, (burst), finish (the quarterback on his own run: his first steps, the draw's pass look, the mesh)
 	_k(a, ckey, t1, hand_pt)
+	if hold_s > 0.0:
+		_k(a, ckey, t1 + hold_s / dur, hand_pt + Vector2(0.15, 0.0))
 	_k(a, ckey, t2, hole_pt)
 	if explosive:
 		_k(a, ckey, t2 + (t_end - t2) * 0.5, hole_pt.lerp(rb_end, 0.5) + Vector2(0.0, hole_y * 0.2))
@@ -750,6 +952,11 @@ static func _run(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerR
 	if cs != "QB":
 		_k(a, "o:QB", 0.12 * scale, Vector2(-3.6, 0.6))
 		_k(a, "o:QB", 0.5 * scale, Vector2(-3.2, 1.2))
+	if sneak:
+		for bs in ["RB", "FB"]:      # the backs close in behind and push the pile
+			if OFF_ALIGN.has(bs):
+				_k(a, "o:" + bs, 0.35 * scale, Vector2(q0.x - 0.6, 0.6 if bs == "RB" else -0.6))
+				_k(a, "o:" + bs, t_end, Vector2(yards - 1.1, 0.6 if bs == "RB" else -0.6))
 
 	# blocks (contact timing grows with how deep the defender is)
 	for m in ctx.matchups:
@@ -773,11 +980,28 @@ static func _run(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerR
 			var t_run: float = run_len / maxf(speed_of(m.off_player) * 1.02, 4.0) / dur
 			t_hit = clampf(maxf(t_hit, t_run), 0.3, maxf(t_end - 0.12, 0.35))
 			_k(a, okey, t_hit * o_p.distance_to(behind) / maxf(run_len, 0.1), behind)
+		var d_hit: Vector2 = d0 + Vector2(-0.3, 0.0)
+		if sneak:
+			# the wedge: the line comes together on the center and moves the pile with the quarterback (or is driven back). A man off the
+			# ball (a linebacker filling the gap) is met at the line, not four yards downfield: the play is a one-yard push.
+			contact.y = clampf(d0.y * 0.75, -3.6, 3.6)
+			if d0.x >= 2.5:
+				contact.x = maxf(pile_x, 0.0) + 0.5
+			d_hit = Vector2(contact.x + 0.95, contact.y)
+			var d_end: float = maxf(pile_x + 0.45, d_hit.x + 0.6) if m.won else d_hit.x - 0.4
+			push = d_end - 0.95 - contact.x
 		_k(a, okey, t_hit, contact)
 		_k(a, okey, t_end, contact + Vector2(push, 0.0))
-		_k(a, dkey, t_hit, d0 + Vector2(-0.3, 0.0))
+		_k(a, dkey, t_hit, d_hit)
 		if penetrator != null and m == penetrator:
 			_k(a, dkey, t_end, rb_end + hug)
+		elif res.assist_slots.has(String(m.def_slot)) and String(m.def_slot) != tackler_slot and not res.touchdown and not fumbled and not sneak:
+			# in on the tackle: he sheds the block and runs to the ball (an intercept line), arriving with the tackler
+			var agb: Vector2 = hug.rotated(1.2 if d0.y >= 0.0 else -1.2) * 1.2
+			_chase(a, dkey, ckey, d0 + Vector2(-0.3, 0.0), speed_of(m.def_player) * 0.97, agb, t_end, dur, true, minf(t_hit + 0.12, t_end - 0.1), true, true)
+			_k(a, dkey, t_end, rb_end + agb)
+		elif sneak:
+			_k(a, dkey, t_end, Vector2(contact.x + push + 0.95, contact.y))
 		else:
 			_k(a, dkey, t_end, d0 + Vector2(push, 0.0))
 		_block_callout(a, m, t_hit + 0.02, role, true)
@@ -785,6 +1009,40 @@ static func _run(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerR
 			(a["down"] as Dictionary)[dkey] = t_hit + 0.12
 		elif m.grade == "BEATEN BADLY":
 			(a["down"] as Dictionary)[okey] = t_hit + 0.12
+
+	# the back on the quarterback's run (see `lead` above). A man a lineman already has: the back joins the block (a double team).
+	if not lead.is_empty():
+		var lk: String = "o:" + String(lead_m.off_slot)
+		var ldk: String = "d:" + String(lead_m.def_slot)
+		var t_meet: float = minf(float(lead["s"]) / dur, t_end - 0.05)
+		var meet_l2: Vector2 = lead["meet"]
+		var doubled: bool = bool(lead.get("doubled", false))
+		var prev_l: Vector2 = OFF_ALIGN[lead_m.off_slot]
+		if doubled and _moved(a, ldk):
+			for _it in 2:      # (where the man is when the back can get there)
+				var dpos: Vector2 = sample(_tr(a, ldk), t_meet)
+				meet_l2 = dpos + Vector2(-0.9, 0.9 if dpos.y <= hole_y else -0.9)
+				var need_l: float = _path_len(prev_l, (lead["way"] as Array) + [meet_l2]) / (speed_of(lead_m.off_player) * 0.95) / dur
+				t_meet = clampf(maxf(t_meet, need_l), 0.1, t_end - 0.02)
+		var acc: float = 0.0
+		var len_l: float = _path_len(prev_l, (lead["way"] as Array) + [meet_l2])
+		for w in lead["way"]:
+			acc += prev_l.distance_to(w)
+			prev_l = w
+			_k(a, lk, t_meet * acc / maxf(len_l, 0.1), w)
+		if doubled:
+			_k(a, lk, t_meet, meet_l2)
+			_k(a, lk, t_end, sample(_tr(a, ldk), t_end) + (meet_l2 - sample(_tr(a, ldk), t_meet)))
+		elif bool(lead["plays"]):
+			_k(a, lk, t_meet, meet_l2)      # the man he was after is already by him, on his way to the ball
+			_k(a, lk, t_end, meet_l2 + Vector2(0.8, 0.0))
+		else:
+			var push_l: float = 1.2 if lead_m.won else -0.6
+			_k(a, lk, t_meet, meet_l2 + Vector2(-0.4, 0.0))
+			_k(a, ldk, t_meet, meet_l2 + Vector2(0.5, 0.0))
+			_k(a, lk, t_end, meet_l2 + Vector2(-0.4 + push_l, 0.0))
+			_k(a, ldk, t_end, meet_l2 + Vector2(0.5 + push_l, 0.0))
+			_block_callout(a, lead_m, t_meet + 0.02, role, false)
 
 	# receivers block downfield
 	var wr_engaged: Dictionary = {}   # defender slot -> contact point (for a lost block, he then pursues)
@@ -826,16 +1084,37 @@ static func _run(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerR
 	# defender grasps at air behind him, everyone else runs flat out and trails the play.
 	var i: int = 0
 	var reach_s: float = maxf(s_end - 0.3, 0.5)
+	var los: float = pile_x + 1.4 if sneak else 1.2      # where a chaser waits while the carrier is still behind the blockers
 	for s in DEF_ALIGN:
 		if blocked.has(s):
 			continue
 		var d1: Vector2 = DEF_ALIGN[s]
 		var vd2: float = speed_of(ctx.def_team.player_at(String(s)))
 		var key: String = "d:" + String(s)
+		var assist_me: bool = res.assist_slots.has(String(s)) and String(s) != tackler_slot and not res.touchdown and not fumbled
+		if sneak and yards <= 2.5 and not wr_engaged.has(String(s)):
+			# the pile: everyone closes on it from the front (nobody runs through the wedge); the tackler and the men in on it get to the ball
+			var pg: Vector2 = Vector2(pile_x + 2.6 + 0.5 * float(i % 2), clampf(d1.y * 0.35, -2.6, 2.6))
+			if String(s) == tackler_slot and not res.touchdown:
+				pg = rb_end + hug
+			elif assist_me:
+				pg = rb_end + Vector2(1.0, 1.0 if i % 2 == 0 else -1.0)
+			_k(a, key, 0.25 * scale, d1 + (pg - d1).limit_length(0.5))
+			_k(a, key, t_end, d1 + (pg - d1).limit_length(vd2 * reach_s))
+			i += 1
+			continue
+		var t_from: float = 0.0
+		if keep and String(s) == read_slot:
+			# the end he read crashed down on the back at the mesh, then has to turn and chase the quarterback
+			var crash: Vector2 = Vector2(1.4, d1.y * 0.45)
+			crash = d1 + (crash - d1).limit_length(vd2 * t1 * dur * 0.9)
+			_k(a, key, t1, crash)
+			d1 = crash
+			t_from = t1
 		var goal: Vector2
 		if String(s) == tackler_slot and not res.touchdown:
 			goal = rb_end + hug
-		elif String(s) == support_slot and broke_free:
+		elif String(s) == support_slot and broke_free and not assist_me:
 			goal = d1 + ((rb_end + Vector2(-3.0, 1.8)) - d1).limit_length(vd2 * reach_s)
 		else:
 			var trail: Vector2 = Vector2(-1.6 - 0.5 * float(i % 3), -0.8 + 0.8 * float(i % 3))
@@ -847,34 +1126,63 @@ static func _run(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerR
 			var left_s: float = maxf((t_end - t_free) * dur, 0.3)
 			var away_e: Vector2 = from_pt - rb_end
 			var tgt: Vector2 = rb_end + hug if String(s) == tackler_slot and not res.touchdown else rb_end + (away_e.normalized() * 1.8 if away_e.length() > 0.8 else Vector2(-1.8, -0.8))
+			if assist_me:
+				tgt = rb_end + hug.rotated(1.2 if i % 2 == 0 else -1.2) * 1.2
 			_k(a, key, t_end, from_pt + (tgt - from_pt).limit_length(vd2 * left_s * 0.9))
 			i += 1
 			continue
 		if String(s) == tackler_slot and not res.touchdown:
 			# the tackler closes on the carrier along an intercept line, not along a straight line to where the play will end
-			_chase(a, key, ckey, d1, vd2 * 0.97, hug, t_end, dur, true)
+			_chase(a, key, ckey, d1, vd2 * 0.97, hug, t_end, dur, true, t_from, is_qb, true)
 			_k(a, key, t_end, goal)
+		elif assist_me and not (late_pursuit and _pursuit_rep(ctx, String(s)) != null and t_from == 0.0 and not (String(s) == support_slot and broke_free)):
+			# in on the tackle: he closes on the carrier from another angle and gets there with the tackler (the safety he made
+			# miss too: he recovers and is in on it)
+			var ag: Vector2 = hug.rotated(1.2 if i % 2 == 0 else -1.2) * 1.2
+			_chase(a, key, ckey, d1, vd2 * 0.97, ag, t_end, dur, true, t_from, true, true, los)
+			_k(a, key, t_end, rb_end + ag)
+		elif t_from > 0.0:
+			_chase(a, key, ckey, d1, vd2 * 0.95, Vector2(-1.6, 0.8), t_end, dur, false, t_from, true, true, los)
 		else:
 			# everyone else chases the ball carrier where he is NOW (not where the engine will leave him), at his own speed
 			var chase_trail: Vector2 = Vector2(-3.0, 1.8) if (String(s) == support_slot and broke_free) else Vector2(-1.6 - 0.5 * float(i % 3), -0.8 + 0.8 * float(i % 3))
+			if sneak:
+				chase_trail = Vector2(1.2 + 0.4 * float(i % 2), -1.4 + 1.4 * float(i % 3))      # out of a sneak they meet him from the front
 			var prep: Matchup = _pursuit_rep(ctx, String(s))
 			if late_pursuit and prep != null and not res.touchdown and not (String(s) == support_slot and broke_free):
 				# a defender with a free-chase rep who did NOT make the tackle: he arrives when his rep says he does
 				_late_pursuit(a, key, ckey, d1, vd2, t_end, dur, prep, res.assist_slots.has(String(s)), rb_end, 1.0 if i % 2 == 0 else -1.0)
 			elif String(s).begins_with("S_") and not (String(s) == support_slot and broke_free):
 				# a safety coming up finishes ON the carrier (in the pile), not off to one side of him
-				_chase(a, key, ckey, d1, vd2 * 0.95, Vector2(-0.5, 0.3 * (1.0 if i % 2 == 0 else -1.0)), t_end, dur, true)
+				_chase(a, key, ckey, d1, vd2 * 0.95, Vector2(-0.5, 0.3 * (1.0 if i % 2 == 0 else -1.0)), t_end, dur, true, 0.0, false, true, los)
 			else:
-				_chase(a, key, ckey, d1, vd2 * 0.95, chase_trail, t_end, dur)
+				_chase(a, key, ckey, d1, vd2 * 0.95, chase_trail, t_end, dur, false, 0.0, false, true, los)
 		i += 1
 
-	# captions and ball
+	# the men the log says he made miss: each gets to him on his way and goes down beside him
 	var rb_n: String = _nm(rb)
+	if true:      # (a fumble too: the misses came before it)
+		var nb: int = 0
+		var bseen: Dictionary = {}
+		for bs in res.broken:
+			var bk: String = "d:" + String(bs)
+			if String(bs) == tackler_slot or bseen.has(bs) or res.assist_slots.has(bs) or not (a["tracks"] as Dictionary).has(bk):
+				continue
+			bseen[bs] = true
+			var lo: float = t2 if not tackled_early else maxf(t1, t2 - 0.1)
+			var t_m: float = _miss_at(a, ctx, bk, ckey, lo + (t_end - lo) * (0.15 + 0.2 * float(nb)), t_end - 0.06, 1.0 if nb % 2 == 0 else -1.0)
+			if t_m >= 0.0:
+				_say(a, t_m, "%s breaks %s's tackle" % [rb_n, _nm(ctx.def_team.player_at(String(bs)))], C_GOLD)
+			nb += 1
+
+	# captions and ball
 	if approach != "":
 		var lbl: Dictionary = {"bounce": "bounces it outside", "cutback": "cuts back against the flow", "press": "presses the line", "downhill": "hits it downhill"}
 		if lbl.has(approach):
 			_say(a, t2, "%s %s" % [rb_n, lbl[approach]], C_NEUTRAL)
-	_say(a, 0.06, "Snap. %s takes the handoff" % rb_n, C_NEUTRAL)
+	_say(a, 0.06, _run_open_caption(ctx, rb_n, sneak, qb_draw, keep, read_slot, pull_m) if is_qb else "Snap. %s takes the handoff" % rb_n, C_NEUTRAL)
+	if qb_draw:
+		_say(a, t1 + hold_s / dur, "%s takes off on the draw" % rb_n, C_NEUTRAL)
 	if penetrator != null:
 		_say(a, t2, "%s shoots through the line" % _nm(penetrator.def_player), C_BAD)
 	elif carry_m != null:
@@ -888,7 +1196,11 @@ static func _run(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerR
 		_say(a, t_end - 0.12, "%s breaks free and makes %s miss" % [rb_n, _nm(support_m.def_player)], C_GOLD)
 
 	var ball: Array = [[0.0, Vector2(0.3, 0.0)], [0.1 * scale, Vector2(-3.6, 0.5)], [0.2 * scale, Vector2(-3.2, 0.3)]]
-	_follow(a, ball, ckey, maxf(t1, 0.2 * scale + 0.02), t_end)
+	if is_qb:
+		ball = [[0.0, Vector2(0.3, 0.0)], [0.06 * scale, q0 + Vector2(0.3, 0.0)]]      # the snap: his ball from the start
+		_follow(a, ball, ckey, 0.06 * scale + 0.01, t_end)
+	else:
+		_follow(a, ball, ckey, maxf(t1, 0.2 * scale + 0.02), t_end)
 	var td: bool = res.touchdown
 	if fumbled:
 		var pop: Vector2 = rb_end + Vector2(0.6, 0.9)
@@ -907,6 +1219,73 @@ static func _run(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerR
 		if tackler_slot != "":
 			(a["down"] as Dictionary)[ckey] = t_end
 	a["ball"] = ball
+
+
+## The opening caption of the quarterback's own run: what the play is (the log's words).
+static func _run_open_caption(ctx: PlayContext, qn: String, sneak: bool, draw: bool, keep: bool, read_slot: String, pull_m: Matchup) -> String:
+	if sneak:
+		return "Snap. %s sneaks it behind %s" % [qn, _nm(ctx.off_team.player_at("C"))]
+	if draw:
+		return "Snap. %s drops back to pass... it is a draw" % qn
+	if keep and read_slot != "":
+		return "Snap. %s reads %s and keeps it" % [qn, _nm(ctx.def_team.player_at(read_slot))]
+	if pull_m != null:
+		return "Snap. %s follows %s on %s" % [qn, _nm(pull_m.off_player), String(ctx.off_call.get("name", "the run"))]
+	return "Snap. %s keeps it on %s" % [qn, String(ctx.off_call.get("name", "the run"))]
+
+
+## A man the log says the carrier made miss (a broken tackle, a spy he beat): he leaves his path in time to get to the carrier at the
+## first moment he can between t_lo and t_hi, lunges at him from one side and goes down there. Returns the time of the miss (-1: no track).
+static func _miss_at(a: Dictionary, ctx: PlayContext, key: String, ckey: String, t_lo: float, t_hi: float, side: float, t_min: float = 0.05) -> float:
+	var tr: Array = _tr(a, key)
+	var ct: Array = _tr(a, ckey)
+	if tr.is_empty() or ct.is_empty():
+		return -1.0
+	var dur: float = float(a["duration"])
+	var v: float = speed_of(ctx.def_team.player_at(key.substr(2))) * 0.97
+	t_hi = maxf(t_hi, t_lo)
+	var t_m: float = t_hi
+	var t_b: float = 0.05
+	var found: bool = false
+	for n in 13:
+		var t: float = lerpf(t_lo, t_hi, float(n) / 12.0)
+		var tb: float = t - 0.06
+		while tb > t_min:
+			if _track_at(tr, tb).distance_to(_track_at(ct, t)) <= v * (t - tb) * dur:
+				break
+			tb -= 0.02
+		if tb > t_min:
+			t_m = t
+			t_b = tb
+			found = true
+			break
+	if not found:
+		t_b = maxf(t_min, 0.05)
+	var cpt: Vector2 = _track_at(ct, t_m)
+	var dirc: Vector2 = _track_at(ct, minf(t_m + 0.03, 1.0)) - _track_at(ct, maxf(t_m - 0.03, 0.0))
+	dirc = dirc.normalized() if dirc.length() > 0.05 else Vector2(1.0, 0.0)
+	var perp: Vector2 = Vector2(-dirc.y, dirc.x) * side
+	var p_b: Vector2 = _track_at(tr, t_b)
+	var from_dir: Vector2 = (p_b - cpt).normalized() if p_b.distance_to(cpt) > 0.3 else perp
+	var at: Vector2 = cpt + from_dir * 0.75 + perp * 0.25      # he lunges from where he came
+	at = p_b + (at - p_b).limit_length(v * (t_m - t_b) * dur)
+	var nt: Array = []
+	for kf in tr:
+		if float(kf[0]) < t_b - 0.001:
+			nt.append(kf)
+	nt.append([t_b, p_b])
+	for i in range(1, 5):
+		nt.append([t_b + (t_m - t_b) * float(i) / 4.0, p_b.lerp(at, float(i) / 4.0)])
+	var fall: Vector2 = at + perp * 0.4 - dirc * 0.5      # he grabs at air and goes down behind the carrier
+	var t_f: float = minf(t_m + 0.12, 1.0)
+	if t_f > t_m + 0.001:
+		nt.append([t_f, fall])
+	if t_f < 1.0:
+		nt.append([1.0, fall])
+	a["tracks"][key] = nt
+	(a["down"] as Dictionary)[key] = minf(t_m + 0.04, 1.0)
+	a["misses"] = a.get("misses", []) + [key]
+	return t_m
 
 
 ## The defender credited with a breakup is at the ball when it gets there: he closes from wherever his path had him, at a sprint
@@ -962,15 +1341,26 @@ static func _track_at(tr: Array, t: float) -> Vector2:
 
 ## Pursuit: from his spot, a defender runs at the carrier's CURRENT position (plus a trailing offset) in short legs, never faster than
 ## `speed` yd/s. One who is already ahead of the carrier closes to a spot in front of him instead of running through him.
-static func _chase(a: Dictionary, key: String, carrier_key: String, start: Vector2, speed: float, trail: Vector2, t_end: float, dur: float, meet: bool = false, t_start: float = 0.0) -> void:
+static func _chase(a: Dictionary, key: String, carrier_key: String, start: Vector2, speed: float, trail: Vector2, t_end: float, dur: float, meet: bool = false, t_start: float = 0.0, intercept: bool = false, hold_los: bool = false, los_x: float = 1.2) -> void:
 	var pos: Vector2 = start
 	var steps: int = 12
 	var t_prev: float = t_start
+	var ctr: Array = _tr(a, carrier_key)
+	var stopped_behind: bool = meet and _track_at(ctr, t_end).x < los_x - 0.4      # a stop behind the line: the tackler goes through to him
 	if t_start > 0.0:
 		_k(a, key, t_start, start)      # holds his spot until he breaks
 	for n in range(1, steps + 1):
 		var t: float = t_start + (t_end - t_start) * float(n) / float(steps)
-		var cp: Vector2 = _track_at(_tr(a, carrier_key), t + (t_end - t) * 0.0 if meet else t)      # the tackler leads him (an intercept line)
+		var cp: Vector2 = _track_at(ctr, t)
+		if intercept:
+			# a pursuit angle: he runs at the first spot on the carrier's path he can get to, not at where the carrier is now
+			var ti: float = t_end
+			for k2 in 11:
+				var tc: float = lerpf(t, t_end, float(k2) / 10.0)
+				if pos.distance_to(_track_at(ctr, tc)) <= speed * maxf(tc - t_prev, 0.0) * dur:
+					ti = tc
+					break
+			cp = _track_at(ctr, ti)
 		var target: Vector2 = cp + trail
 		if not meet:
 			# he closes on the side he comes from (a man downfield of the carrier stays in front of him, one behind trails him), so
@@ -980,6 +1370,8 @@ static func _chase(a: Dictionary, key: String, carrier_key: String, start: Vecto
 				var spread: float = trail.length() * (0.6 if away.x > 0.0 else 1.0)      # one coming from downfield closes right up to him
 				target = cp + away.normalized() * spread + Vector2(0.0, trail.y * 1.8)
 		var was_ahead: bool = pos.x > cp.x + 0.3
+		if hold_los and not stopped_behind and pos.x > los_x - 0.4 and (not meet or (cp.x < los_x - 0.4 and absf(target.y) < 5.5 and n < steps)):
+			target.x = maxf(target.x, los_x)      # on his side of the line he waits there: he does not run back through the blockers
 		pos += (target - pos).limit_length(speed * (t - t_prev) * dur)
 		if was_ahead and not meet:
 			pos.x = maxf(pos.x, cp.x + 0.5)      # one who is still in front of the carrier stays in front (he does not run past him)
@@ -1051,7 +1443,7 @@ static func _late_pursuit(a: Dictionary, key: String, carrier_key: String, start
 	# he runs the whole way, a little slower the later his rep says he is (never below a jog), and is there when the rep says
 	var floor_v: float = 0.7 if (assisted or String(pm.grade) == "BEATEN BADLY") else 0.55      # a man in on the play never jogs
 	var v_eff: float = clampf(d_est / maxf(arrive_s, 0.5), v * floor_v, v * 0.97)
-	_chase(a, key, carrier_key, start, v_eff, trail, arrive_s / dur, dur, true)
+	_chase(a, key, carrier_key, start, v_eff, trail, arrive_s / dur, dur, true, 0.0, assisted, true)      # (only runs use it: he holds the line; in on it: a pursuit angle)
 
 
 ## When does this defender first get to the ball carrier (within 1.6 yd) after the catch? (normalized time, 99 = never)
@@ -1095,10 +1487,10 @@ static func contact_time(a: Dictionary, def_key: String, carrier_key: String) ->
 ## ball carrier until the credited tackler has him (a man with an assist arrives with him, the rest a beat later), so nobody visibly beats the
 ## tackler to the ball. A defender who was already close at the catch (the man in coverage) eases away rather than jumping.
 static func _enforce_order(a: Dictionary, ctx: PlayContext, res: PlayResult) -> void:
-	if res.touchdown or res.tackler_slot == "" or res.lines.has("FUMBLE!"):
+	if res.touchdown or res.tackler_slot == "" or (res.lines.has("FUMBLE!") and not res.rec_fumble):      # (a catch fumbled away is still tackled first)
 		return
 	var cs: String = ""
-	if res.outcome == "complete":
+	if res.pass_outcome() == "complete":
 		cs = res.target_slot
 	elif res.outcome == "run":
 		cs = res.carrier_slot if res.carrier_slot != "" else "RB"
@@ -1110,7 +1502,13 @@ static func _enforce_order(a: Dictionary, ctx: PlayContext, res: PlayResult) -> 
 		return
 	var dur: float = float(a["duration"])
 	for k in (a["tracks"] as Dictionary).keys():
-		if not String(k).begins_with("d:") or String(k) == "d:" + res.tackler_slot:
+		if not String(k).begins_with("d:") or String(k) == "d:" + res.tackler_slot or (a.get("misses", []) as Array).has(String(k)):
+			continue      # (a man he made miss has already been to him and is down)
+		var held: bool = false
+		for bm in ctx.matchups:
+			if bm.role == "block" and "d:" + String(bm.def_slot) == String(k):
+				held = true      # engaged with his blocker: he is not pursuing, and pushing him off the carrier would tear him off the block
+		if held and not res.assist_slots.has(String(k).substr(2)):
 			continue
 		var assist: bool = res.assist_slots.has(String(k).substr(2))
 		if assist and arrival(a, String(k), ck) >= 99.0:
@@ -1128,8 +1526,9 @@ static func _bring_in(a: Dictionary, key: String, carrier_key: String, t_c: floa
 	var ct: Array = a["tracks"][carrier_key]
 	var dur: float = float(a["duration"])
 	var t_start: float = maxf(float(a.get("t_catch", 0.3)), 0.05)
-	var goal: Vector2 = _track_at(ct, t_c) + Vector2(-0.7, 0.6)
 	var p0: Vector2 = _track_at(tr, t_start)
+	var cpt: Vector2 = _track_at(ct, t_c)
+	var goal: Vector2 = cpt + ((p0 - cpt).normalized() * 0.9 if p0.distance_to(cpt) > 0.5 else Vector2(-0.7, 0.6))      # from the side he comes from
 	var run_s: float = p0.distance_to(goal) / maxf(v * 0.95, 1.0)
 	var t0: float = maxf(t_start, t_c - run_s / dur)      # he breaks as late as he can and still be there
 	var nt: Array = []
@@ -1292,6 +1691,43 @@ static func _path_len(start: Vector2, pts: Array) -> float:
 	return total
 
 
+## The side a scramble breaks to: away from the man the log names (the rusher who got to him, the blitzer he beat), else away from the
+## first rusher who beat his man, else either side.
+static func scramble_side(ctx: PlayContext, res: PlayResult) -> float:
+	var from: String = res.scramble_by
+	if from == "":
+		for m in ctx.matchups:
+			if m.role == "rush" and m.rolled and not m.won:
+				from = String(m.def_slot)
+				break
+	if from != "" and DEF_ALIGN.has(from) and absf((DEF_ALIGN[from] as Vector2).y) > 0.3:
+		return -signf((DEF_ALIGN[from] as Vector2).y)
+	return 1.0 if res.yards % 2 == 0 else -1.0
+
+
+## Where a scramble ends: the yards the engine gave him, out to the side he broke to, outside the tackle box and wider the longer he runs
+## (a sideline exit: at the sideline).
+static func scramble_end(ctx: PlayContext, res: PlayResult) -> Vector2:
+	var side: float = scramble_side(ctx, res)
+	if res.lines.has("He gets out of bounds."):
+		return Vector2(float(res.yards), side * SIDELINE_Y)
+	return Vector2(float(res.yards), side * clampf(7.5 + absf(float(res.yards)) * 0.35, 7.5, 16.0))
+
+
+## A scramble's path from the pocket to the end spot: (nobody open and nobody on him: he steps up first) out of the pocket outside the
+## tackle box, then upfield past the edge.
+static func scramble_path(ctx: PlayContext, res: PlayResult, drop_x: float, end_pt: Vector2) -> Array:
+	var side: float = signf(end_pt.y) if end_pt.y != 0.0 else 1.0
+	var pts: Array = []
+	if res.scramble_kind == "covered" and res.scramble_by == "":
+		pts.append(Vector2(drop_x + 2.0, side * 1.0))
+	pts.append(Vector2(drop_x + 1.2, side * 5.8))
+	if end_pt.x > -0.6:
+		pts.append(Vector2(-0.6, side * 7.2))
+	pts.append(end_pt)
+	return pts
+
+
 ## Solves the pace of a pass play IN SECONDS from real speeds, so that
 ##  - the target can run his route to where the ball arrives (deep balls take longer),
 ##  - the ball can travel there at BALL_SPEED,
@@ -1306,6 +1742,19 @@ static func _plan_pass_timing(ctx: PlayContext, res: PlayResult, play: Dictionar
 		throw_s = 1.0
 	var fallback: Dictionary = {"dur": dur_default, "t_throw": throw_s / dur_default,
 			"t_catch": (throw_s + 0.9) / dur_default, "tackler": "", "final": Vector2.ZERO}
+	if res.scramble:
+		# he tucks it when he would have thrown and runs to where the engine stopped him (t_throw = when he takes off)
+		# he holds until the rush gets there (the rushers' own arrival time), then runs the path at his speed
+		# (the run itself is timed by _scramble, which re-times the whole play in seconds)
+		var dur_s: float = dur_default
+		var go_s: float = throw_s + 0.35
+		for em in ctx.matchups:
+			if em.kind == "qb_escape" and em.won and res.scramble_kind == "escape" and DEF_ALIGN.has(String(em.def_slot)):
+				var dq: float = (DEF_ALIGN[String(em.def_slot)] as Vector2).distance_to(Vector2(drop_x - 0.6, 0.4))
+				go_s = maxf(go_s, dq / (maxf(speed_of(em.def_player), 6.0) * 1.1) + 0.05)      # the blitzer has to get there to be beaten
+		dur_s = maxf(dur_s, go_s / 0.62)
+		return {"dur": dur_s, "t_throw": throw_s / dur_s, "t_catch": minf((throw_s + 0.9) / dur_s, 0.9),      # (routes keep their normal pace)
+				"tackler": ("d:" + res.tackler_slot) if res.tackler_slot != "" else "", "final": scramble_end(ctx, res), "t_go": go_s / dur_s}
 	var tslot: String = res.target_slot
 	var read: Dictionary = {}
 	for rd in play["reads"]:
@@ -1321,7 +1770,7 @@ static func _plan_pass_timing(ctx: PlayContext, res: PlayResult, play: Dictionar
 
 	var recv: Player = ctx.off_team.player_at(tslot)
 	var start: Vector2 = OFF_ALIGN[tslot]
-	var complete: bool = res.outcome == "complete"
+	var complete: bool = res.pass_outcome() == "complete"
 	var catch_x: float = float(res.air_yards) if complete else float(read.get("depth", 6))
 	var plan_pts: Array = _route_plan(_route_type(read), start, catch_x, is_screen)
 	var catch_pt: Vector2 = plan_pts[plan_pts.size() - 1]
@@ -1392,13 +1841,535 @@ static func _plan_pass_timing(ctx: PlayContext, res: PlayResult, play: Dictionar
 	return {"dur": dur, "t_throw": (tc - flight_s) / dur, "t_catch": tc / dur, "tackler": tackler, "final": final_pt}
 
 
+## Re-times an animation built for `old_dur` seconds to `new_dur` (every key keeps its time in seconds); keys past the new end are cut at it.
+static func _rescale(a: Dictionary, old_dur: float, new_dur: float) -> void:
+	var f: float = old_dur / maxf(new_dur, 0.1)
+	var cut := func(tr: Array) -> Array:
+		var out: Array = []
+		for i in tr.size():
+			var t2: float = float(tr[i][0]) * f
+			if t2 <= 1.0:
+				out.append([t2, tr[i][1]])
+			else:
+				if i > 0 and float(out[out.size() - 1][0]) < 1.0:
+					var t_prev: float = float(tr[i - 1][0]) * f
+					var u: float = (1.0 - t_prev) / maxf(t2 - t_prev, 0.0001)
+					out.append([1.0, (tr[i - 1][1] as Vector2).lerp(tr[i][1], u)])
+				break
+		return out
+	for k in (a["tracks"] as Dictionary).keys():
+		a["tracks"][k] = cut.call(a["tracks"][k])
+	a["ball"] = cut.call(a["ball"])
+	for c in a["callouts"]:
+		c[0] = minf(float(c[0]) * f, 0.99)
+	for dk in (a["down"] as Dictionary).keys():
+		a["down"][dk] = minf(float(a["down"][dk]) * f, 1.0)
+	var fl: Array = a.get("flag", [])
+	if fl.size() == 2:
+		fl[0] = minf(float(fl[0]) * f, 0.99)
+	if a.has("stunt"):
+		for sk in ["t_c", "t_l"]:
+			a["stunt"][sk] = minf(float(a["stunt"][sk]) * f, 1.0)
+	a["duration"] = new_dur
+
+
+## A scramble, from the tuck on. Everything before it is the pass play as drawn (the drop, the rush, the routes, the coverage). He takes
+## off when the rush gets to him (an unblocked blitzer: as he makes him miss), out the side away from the man the log names, outside the
+## tackle box and upfield to the spot the engine gave him. The play is re-timed in seconds so that everyone the log names really gets there:
+## the tackler (on a slide: the man who touches him down; at the sideline: the man who pushes him out), the men in on it, the men he made
+## miss (a broken tackle, the spy he beat). Everyone else breaks on him when he tucks it: the rush turns and chases (the men he left behind
+## trail him), coverage comes off the receivers, and the receivers stop their routes and turn to block.
+static func _scramble(a: Dictionary, ctx: PlayContext, res: PlayResult, drop_x: float, t_go0: float, t_set0: float) -> void:
+	var dur0: float = float(a["duration"])
+	var qb: Player = ctx.off_team.player_at("QB")
+	var qn: String = _nm(qb)
+	var qk: String = "o:QB"
+	var vq: float = speed_of(qb) * 0.92
+	var slide: bool = res.lines.has("He slides before the hit.")
+	var sideline: bool = res.lines.has("He gets out of bounds.")
+	var td: bool = res.touchdown
+	var react: float = 0.25      # seconds: the defense sees him tuck it
+	var go_s: float = maxf(t_go0, float(a.get("rush_arrive", 0.0)) + 0.1 / dur0) * dur0
+	var p0: Vector2 = Vector2(drop_x, 0.0)
+	var end_pt: Vector2 = scramble_end(ctx, res)
+	var side: float = signf(end_pt.y) if end_pt.y != 0.0 else 1.0
+	var pts: Array = scramble_path(ctx, res, drop_x, end_pt)
+	var plen: float = _path_len(p0, pts)
+	var run_s: float = plen / vq
+	var tracks: Dictionary = a["tracks"]
+	var path_at := func(f: float) -> Vector2:      # where he is a fraction f of the way along his path
+		var want: float = plen * clampf(f, 0.0, 1.0)
+		var acc: float = 0.0
+		var prev: Vector2 = p0
+		for w in pts:
+			var seg: float = prev.distance_to(w)
+			if acc + seg >= want:
+				return prev.lerp(w, (want - acc) / maxf(seg, 0.001))
+			acc += seg
+			prev = w
+		return end_pt
+
+	# who the log names
+	var tk: String = "" if td else res.tackler_slot
+	var assists: Array = [] if td else res.assist_slots.duplicate()
+	var misses: Array = []
+	for b in res.broken:
+		if String(b) != tk and not assists.has(b) and not misses.has(b):
+			misses.append(String(b))
+	if res.scramble_spy != "" and res.scramble_spy_beaten and not misses.has(res.scramble_spy) and res.scramble_spy != tk:
+		misses.append(res.scramble_spy)
+	var blitzer: String = ""
+	if res.scramble_kind == "escape":
+		for em in ctx.matchups:
+			if em.kind == "qb_escape" and em.won:
+				blitzer = String(em.def_slot)
+	var at_tuck := func(key: String) -> Vector2:
+		return sample(tracks[key], clampf((go_s + react) / dur0, 0.0, 1.0)) if tracks.has(key) else Vector2.ZERO
+	var goal_of: Dictionary = {}
+	if tk != "" and tracks.has("d:" + tk):
+		var from_t: Vector2 = at_tuck.call("d:" + tk)
+		var g: Vector2 = end_pt + _hug_for(from_t, end_pt)
+		if sideline:
+			g = end_pt + Vector2(-0.3, -side * 0.8)      # he pushes him out from the inside
+		goal_of[tk] = g
+	var ai: int = 0
+	for asl in assists:
+		if tracks.has("d:" + String(asl)):
+			var hug_a: Vector2 = _hug_for(at_tuck.call("d:" + String(asl)), end_pt)
+			goal_of[String(asl)] = end_pt + hug_a.rotated(1.2 if ai % 2 == 0 else -1.2) * 1.2
+			ai += 1
+	# the run lasts long enough for all of them (he slows when he has to: he is dodging), within reason
+	var need: float = run_s
+	var need_tk: float = run_s      # the tackler always gets there (he cuts him off: the quarterback has to slow and dodge)
+	for gs in goal_of:
+		var vd: float = speed_of(ctx.def_team.player_at(String(gs))) * 0.95
+		var n_g: float = react + (at_tuck.call("d:" + String(gs)) as Vector2).distance_to(goal_of[gs]) / vd
+		need = maxf(need, n_g)
+		if String(gs) == tk:
+			need_tk = maxf(need_tk, n_g + 0.05)
+	for mi in misses.size():
+		var mk: String = "d:" + String(misses[mi])
+		if tracks.has(mk):
+			var f_m: float = minf(0.45 + 0.15 * float(mi), 0.8)
+			var vm: float = speed_of(ctx.def_team.player_at(String(misses[mi]))) * 0.97
+			need = maxf(need, (react + (at_tuck.call(mk) as Vector2).distance_to(path_at.call(f_m)) / vm) / f_m)
+	var run_t: float = maxf(minf(need, maxf(run_s * 2.5, run_s + 2.5)), need_tk)
+	var end_s: float = go_s + run_t
+	var dur: float = maxf(end_s / 0.97, 2.6)
+	_rescale(a, dur0, dur)
+	var tg: float = go_s / dur
+	var te: float = end_s / dur
+	var tr_: float = minf((go_s + react) / dur, te - 0.02)
+	a["t_tuck"] = tg
+	a["t_catch"] = tg      # (what the defense reacts to; the audits look at coverage then)
+	a["tackler"] = "d:" + tk if tk != "" and tracks.has("d:" + tk) else ""
+	a["focus"] = qk
+
+	# the quarterback: set, hold, then the path at an even pace
+	_truncate(a, qk, t_set0 * dur0 / dur)
+	_k(a, qk, t_set0 * dur0 / dur, p0)
+	_k(a, qk, tg, p0)
+	var acc_l: float = 0.0
+	var prev_q: Vector2 = p0
+	for w in pts:
+		acc_l += prev_q.distance_to(w)
+		prev_q = w
+		_k(a, qk, tg + (te - tg) * acc_l / maxf(plen, 0.01), w)
+	if sideline:
+		_k(a, qk, 1.0, end_pt + Vector2(0.2, side * 0.7))      # he runs on out of bounds
+	else:
+		_k(a, qk, 1.0, end_pt)
+
+	# coverage: a man who won his rep is on his receiver when the quarterback decides to go (that is why he went), so he closes on him
+	# over the second before the tuck
+	var t_a: float = maxf(tg - 1.2 / dur, 0.15)
+	var cover_on: Dictionary = {}      # def key -> the receiver he closes on (one man covering two: the nearer one)
+	for cm in ctx.matchups:
+		if cm.role != "route" or not cm.rolled or cm.won:
+			continue
+		var cdk0: String = "d:" + String(cm.def_slot)
+		var cok0: String = "o:" + String(cm.off_slot)
+		if not tracks.has(cdk0) or not tracks.has(cok0) or String(cm.def_slot) == blitzer or goal_of.has(String(cm.def_slot)):
+			continue      # (the men who make the tackle are timed from where they are: they break on him from there)
+		var dnew: float = sample(tracks[cdk0], t_a).distance_to(sample(tracks[cok0], tg))
+		if not cover_on.has(cdk0) or dnew < sample(tracks[cdk0], t_a).distance_to(sample(tracks[cover_on[cdk0]], tg)):
+			cover_on[cdk0] = cok0
+	for cdk in cover_on:
+		var cok: String = cover_on[cdk]
+		var vc: float = speed_of(ctx.def_team.player_at(String(cdk).substr(2))) * 0.95
+		var cp: Vector2 = sample(tracks[cdk], t_a)
+		if cp.distance_to(sample(tracks[cok], tg)) <= 1.8:
+			continue
+		_truncate(a, cdk, t_a)
+		_k(a, cdk, t_a, cp)
+		var n_c: int = 6
+		for ci in range(1, n_c + 1):
+			var tc2: float = lerpf(t_a, tr_, float(ci) / float(n_c))
+			var rp2: Vector2 = sample(tracks[cok], tc2)
+			var want_c: Vector2 = rp2 + (cp - rp2).normalized() * 0.8
+			want_c.x = maxf(want_c.x, 1.2)
+			cp += (want_c - cp).limit_length(vc * (tc2 - lerpf(t_a, tr_, float(ci - 1) / float(n_c))) * dur)
+			_k(a, cdk, tc2, cp)
+
+	# the defense
+	var rush_m: Dictionary = {}      # def slot -> his rush rep
+	for m in ctx.matchups:
+		if m.role == "rush" and not bool(m.meta.get("dropping", false)):
+			rush_m[String(m.def_slot)] = m
+	var di: int = 0
+	var miss_keys: Array = []
+	for dk in tracks.keys():
+		var dks: String = String(dk)
+		if not dks.begins_with("d:"):
+			continue
+		var sl: String = dks.substr(2)
+		var vd2: float = speed_of(ctx.def_team.player_at(sl))
+		if sl == blitzer:
+			# the unblocked man gets to him as he takes off and he makes him miss: the blitzer flies past and goes down
+			var bp: Vector2 = sample(tracks[dks], tg)
+			var dirb: Vector2 = (p0 - bp).normalized() if bp.distance_to(p0) > 0.2 else Vector2(-1.0, 0.0)
+			_truncate(a, dks, tg)
+			_k(a, dks, tg, bp)
+			_k(a, dks, minf(tg + 0.3 / dur, 1.0), p0 + dirb * 1.2 + Vector2(0.0, -side * 0.6))
+			_k(a, dks, 1.0, p0 + dirb * 1.5 + Vector2(0.0, -side * 0.6))
+			(a["down"] as Dictionary)[dks] = minf(tg + 0.25 / dur, 1.0)
+			miss_keys.append(dks)
+			continue
+		if misses.has(sl):
+			continue      # (below, once the chase is drawn)
+		if goal_of.has(sl):
+			# the tackler and the men in on it run to where he will be stopped, arriving with him
+			var ps: Vector2 = sample(tracks[dks], tr_)
+			_truncate(a, dks, tr_)
+			_k(a, dks, tr_, ps)
+			var gl: Vector2 = goal_of[sl]
+			gl = ps + (gl - ps).limit_length(vd2 * 0.95 * (1.0 - tr_) * dur)      # (never faster than he can run: a man too far away is late)
+			var t_arr: float = maxf(te, tr_ + ps.distance_to(gl) / (vd2 * 0.95) / dur)
+			for q in [0.35, 0.7]:
+				_k(a, dks, lerpf(tr_, t_arr, q), ps.lerp(gl, q))
+			_k(a, dks, minf(t_arr, 1.0), gl)
+			if t_arr < 1.0:
+				_k(a, dks, 1.0, gl)
+			continue
+		var rm: Matchup = rush_m.get(sl)
+		if rm != null and rm.won:
+			# still engaged with his blocker: he gets off it late and chases
+			var t_off: float = minf(tg + 0.45 / dur, te - 0.05)
+			var pe: Vector2 = sample(tracks[dks], t_off)
+			_truncate(a, dks, t_off)
+			_chase(a, dks, qk, pe, vd2 * 0.8, Vector2(-1.6, -side * 1.0), 1.0, dur, false, t_off)
+		elif rm != null:
+			# he got to the pocket and the quarterback got away from him: he turns and trails the play
+			var pb: Vector2 = sample(tracks[dks], tg)
+			_truncate(a, dks, tg)
+			_chase(a, dks, qk, pb, vd2 * 0.95, Vector2(-1.4, -side * (0.6 + 0.5 * float(di % 2))), 1.0, dur, false, tg)
+		else:
+			# coverage and zone men come off what they were doing and break on him
+			var pc: Vector2 = sample(tracks[dks], tr_)
+			_truncate(a, dks, tr_)
+			_chase(a, dks, qk, pc, vd2 * 0.95, Vector2(-1.6 - 0.5 * float(di % 3), -0.8 + 0.8 * float(di % 3)), 1.0, dur, false, tr_, true)
+		di += 1
+	# the men he makes miss: they come off their man when he tucks it and get to him on the way
+	var nm_i: int = 0
+	for ms in misses:
+		var mk2: String = "d:" + String(ms)
+		if not tracks.has(mk2):
+			continue
+		var f_lo: float = minf(0.45 + 0.15 * float(nm_i), 0.8)
+		var t_m: float = _miss_at(a, ctx, mk2, qk, tg + (te - tg) * f_lo, te - 0.05, 1.0 if nm_i % 2 == 0 else -1.0, tr_)
+		if t_m >= 0.0:
+			var who_m: String = _nm(ctx.def_team.player_at(String(ms)))
+			if String(ms) == res.scramble_spy:
+				_say(a, t_m, "%s makes %s, the spy, miss" % [qn, who_m], C_GOLD)
+			else:
+				_say(a, t_m, "%s breaks %s's tackle" % [qn, who_m], C_GOLD)
+		nm_i += 1
+	a["misses"] = (a.get("misses", []) as Array) + miss_keys
+
+	# the receivers stop their routes and turn to find someone to block
+	for s in _recv_slots():
+		var rk: String = "o:" + s
+		if not tracks.has(rk) or not _moved(a, rk):
+			continue
+		var t_r: float = minf(tr_, 0.95)
+		var rp: Vector2 = sample(tracks[rk], t_r)
+		var dir_r: Vector2 = rp - sample(tracks[rk], maxf(t_r - 0.05, 0.0))
+		dir_r = dir_r.normalized() if dir_r.length() > 0.05 else Vector2(1.0, 0.0)
+		_truncate(a, rk, t_r)
+		_k(a, rk, t_r, rp)
+		var stop: Vector2 = rp + dir_r * 1.2
+		_k(a, rk, minf(t_r + 0.6 / dur, 1.0), stop)
+		if t_r + 0.6 / dur < 1.0:
+			_k(a, rk, 1.0, stop + (end_pt - stop).limit_length(2.5))
+
+	# the ball is his from the snap
+	var ball: Array = [[0.0, Vector2(0.3, 0.0)], [0.08 * dur0 / dur, sample(tracks[qk], 0.08 * dur0 / dur)]]
+	_follow(a, ball, qk, 0.15 * dur0 / dur, 1.0)
+	a["ball"] = ball
+
+	# captions (the log's words)
+	match res.scramble_kind:
+		"escape":
+			_say(a, tg, "%s makes the unblocked %s miss and takes off" % [qn, _nm(ctx.def_team.player_at(blitzer)) if blitzer != "" else "blitzer"], C_GOLD)
+		"pressure":
+			_say(a, tg, "%s escapes the pressure from %s and scrambles" % [qn, _nm(ctx.def_team.player_at(res.scramble_by)) if res.scramble_by != "" else "the rush"], C_NEUTRAL)
+		_:
+			_say(a, tg, "Nobody open: %s tucks it and scrambles" % qn, C_NEUTRAL)
+	if res.scramble_spy != "" and not res.scramble_spy_beaten:
+		_say(a, lerpf(tg, te, 0.5), "%s, the spy, is right there" % _nm(ctx.def_team.player_at(res.scramble_spy)), C_BAD)
+	if res.explosive:
+		_say(a, lerpf(tg, te, 0.4), "EXPLOSIVE! %s is out of the pocket and gone" % qn, C_GOLD)
+	var txt: String
+	if td:
+		txt = "%s runs it in: TOUCHDOWN!" % qn
+	elif slide:
+		txt = "%s slides as %s closes: %s" % [qn, _nm(ctx.def_team.player_at(tk)) if tk != "" else "the defense", _gain(res.yards)]
+		(a["down"] as Dictionary)[qk] = te
+	elif sideline:
+		txt = "%s steps out of bounds: %s" % [qn, _gain(res.yards)]
+	else:
+		txt = "%s tackled by %s%s: %s" % [qn, _nm(ctx.def_team.player_at(tk)) if tk != "" else "the defense", _assist_text(ctx, res), _gain(res.yards)]
+		(a["down"] as Dictionary)[qk] = minf(te + 0.01, 1.0)
+	_say(a, te, txt, C_GOOD if td else C_NEUTRAL)
+
+
+## A defender doubling the best receiver (man call): from the snap he plays on that receiver, over the top (a safety) or
+## underneath (a backer), a step off the man covering him. When the ball goes to that receiver he is there at the catch.
+static func _double_track(a: Dictionary, ctx: PlayContext, res: PlayResult, zk: String, zreal: String, zb: String, zp: Vector2,
+		vz: float, dur: float, t_catch: float, ball_pt: Vector2, tackle_goal: Vector2) -> void:
+	var dbl_slot: String = ctx.real_o(ctx.double_on)
+	var rtk: Array = _tr(a, "o:" + dbl_slot)
+	var over: bool = zb.begins_with("S_")
+	var offd: Vector2 = Vector2(3.2, 0.9) if over else Vector2(-1.6, 1.3)
+	var is_target: bool = dbl_slot == res.target_slot and ball_pt.x > -90.0
+	var prev_t: float = 0.0
+	for td in [0.15, 0.3, 0.45, 0.6, 0.75, 0.9]:
+		if is_target and td >= t_catch - 0.01:
+			break
+		var want: Vector2 = sample(rtk, td) + offd * (0.5 + 0.5 * td)
+		want.x = maxf(want.x, 1.2)
+		zp += (want - zp).limit_length(vz * (td - prev_t) * dur)
+		prev_t = td
+		_k(a, zk, td, zp)
+	if is_target:
+		# the ball comes to his man: he closes on it (an interception or a big hit makes him the one who gets there)
+		var hot: bool = res.int_by == zreal or res.big_hit == zreal
+		var to_ball: Vector2 = ball_pt if res.int_by == zreal else ball_pt + (Vector2(1.0, -0.6) if over else Vector2(-0.8, 0.6))
+		zp += (to_ball - zp).limit_length(vz * (1.25 if hot else 1.0) * (t_catch - prev_t) * dur)
+		_k(a, zk, t_catch, zp)
+		prev_t = t_catch
+	if res.pass_outcome() == "complete" and not res.touchdown and prev_t < 0.97:
+		zp += (tackle_goal - zp).limit_length(vz * (1.0 - prev_t) * dur * 0.8)
+	_k(a, zk, 1.0, zp)
+
+
+## Defensive line twists, drawn only. The engine pairs every rusher with one blocker and rolls who won; a stunt is a way of SHOWING
+## those same results: one man crashes into the next gap and the other loops around behind him. Each rusher still meets his own
+## engine blocker (the blockers follow their men across, there is no pass-off), so grades, captions, sack credit and blame all stay true.
+## Picked from a hash of the snap (never the game's random numbers), so sims are unaffected.
+##   T-E: the tackle crashes outside, the end loops inside.  E-T: the end crashes inside, the tackle loops outside.
+##   T-T: one tackle crashes into the A gap, the other loops behind him to the outside.
+const STUNT_RATE: float = 0.2
+const STUNT_FRONTS: Dictionary = {"over": ["TE", "ET", "TT"], "under": ["TE", "ET", "TT"], "odd": ["ET", "TT"], "bear": ["ET", "TT"]}
+
+
+static func _stunt(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerRole, dur: float) -> void:
+	var kinds: Array = STUNT_FRONTS.get(ctx.front, [])
+	if kinds.is_empty():
+		return
+	# the rush pairs of the four down linemen: real defensive slot -> matchup (only a lineman on his own side's guard or tackle)
+	var pairs: Dictionary = {}
+	for m in ctx.matchups:
+		var mm: Matchup = m
+		if mm.role != "rush" or bool(mm.meta.get("dropping", false)):
+			continue
+		var ds: String = String(mm.def_slot)
+		if not (ds.begins_with("DE_") or ds.begins_with("DT_")) or not DEF_ALIGN.has(ds) or not OFF_ALIGN.has(String(mm.off_slot)):
+			continue
+		if pairs.has(ds):
+			pairs[ds] = null      # two blockers on one man: leave him alone
+			continue
+		pairs[ds] = mm
+	var want: Dictionary = {"DE_L": "LT", "DT_L": "LG", "DT_R": "RG", "DE_R": "RT"}
+	var skip: Dictionary = {}
+	if not ctx.dbl.is_empty():
+		for k in ["rusher", "blocker", "helper"]:
+			skip[String(ctx.dbl[k])] = true
+	if ctx.human_slot != "" and role != null and role.side == "defense":
+		skip[ctx.human_slot] = true      # a human lineman's rush is his own (not in a stunt yet); a human blocker can face one
+	var ok := func(ds: String) -> bool:
+		var pm: Variant = pairs.get(ds)
+		return pm != null and String((pm as Matchup).off_slot) == want[ds] and not skip.has(ds) and not skip.has(String((pm as Matchup).off_slot)) \
+				and not (role != null and role.side == "defense" and _is_you(a, pm))
+	var options: Array = []      # [kind, crasher slot, looper slot]
+	for sd in ["L", "R"]:
+		if ok.call("DE_" + sd) and ok.call("DT_" + sd):
+			if kinds.has("TE"):
+				options.append(["TE", "DT_" + sd, "DE_" + sd])
+			if kinds.has("ET"):
+				options.append(["ET", "DE_" + sd, "DT_" + sd])
+	if kinds.has("TT") and ok.call("DT_L") and ok.call("DT_R"):
+		options.append(["TT", "DT_L", "DT_R"])
+		options.append(["TT", "DT_R", "DT_L"])
+	if options.is_empty():
+		return
+	var rate: float = STUNT_RATE
+	if ctx.down >= 3 and ctx.to_go >= 7:
+		rate += 0.12      # obvious passing downs: rush games
+	if ctx.def_call.has("shows"):
+		rate += 0.15      # simulated pressures and disguises like to add a game up front
+	if not (ctx.def_call.get("extra_pairs", {}) as Dictionary).is_empty():
+		rate -= 0.1       # a real blitz: the line usually rushes straight
+	var key: String = "%s|%s|%d|%d|%d|%s|%d" % [ctx.off_call.get("id", ""), ctx.def_call.get("id", ""), ctx.down, ctx.to_go, ctx.ball_on, res.outcome, res.yards]
+	for m2 in ctx.matchups:
+		key += "|" + String((m2 as Matchup).grade)
+	var h: int = absi(key.hash())
+	if float(h % 1000) / 1000.0 >= rate:
+		return
+	var pick: Array = options[(h / 1000) % options.size()]
+	_draw_stunt(a, ctx, res, String(pick[0]), pairs[pick[1]], pairs[pick[2]], dur)
+
+
+static func _draw_stunt(a: Dictionary, ctx: PlayContext, res: PlayResult, kind: String, cm: Matchup, lm: Matchup, dur: float) -> void:
+	var c_d0: Vector2 = DEF_ALIGN[cm.def_slot]
+	var l_d0: Vector2 = DEF_ALIGN[lm.def_slot]
+	var c_o0: Vector2 = OFF_ALIGN[cm.off_slot]
+	var l_o0: Vector2 = OFF_ALIGN[lm.off_slot]
+	var c_new: Vector2      # where the crasher and his blocker meet ("contact", as in _pass: the rusher 0.6 upfield of it, the blocker 0.6 behind)
+	var l_new: Vector2
+	var l_way: Array = []   # the looper's path to it
+	var lb_way: Array = []  # his blocker's path (he follows him across, deeper than the crash)
+	var txt: String = ""
+	match kind:
+		"TE":
+			var outw: float = signf(l_o0.y)
+			var mid: float = (c_o0.y + l_o0.y) * 0.5
+			c_new = Vector2(-0.3, mid + 0.2 * outw)
+			l_new = Vector2(-0.3, c_o0.y - 0.6 * outw)
+			l_way = [l_d0 + Vector2(-0.6, 0.3 * outw), Vector2(c_d0.x + 0.4, c_d0.y + 0.2 * outw)]
+			lb_way = [l_o0 + Vector2(-1.0, 0.0), Vector2(-2.0, mid)]
+			txt = "T-E stunt: %s crashes outside, %s loops inside" % [_nm(cm.def_player), _nm(lm.def_player)]
+		"ET":
+			var outw2: float = signf(c_o0.y)
+			var mid2: float = (c_o0.y + l_o0.y) * 0.5
+			c_new = Vector2(-0.3, mid2 - 0.2 * outw2)
+			l_new = Vector2(-0.3, c_o0.y + 1.3 * outw2)
+			l_way = [l_d0 + Vector2(-0.5, -0.3 * outw2), Vector2(c_d0.x + 0.4, c_d0.y + 0.3 * outw2)]
+			lb_way = [l_o0 + Vector2(-1.0, 0.0), Vector2(-2.0, mid2)]
+			txt = "E-T stunt: %s crashes inside, %s loops outside" % [_nm(cm.def_player), _nm(lm.def_player)]
+		"TT":
+			var sgc: float = signf(c_o0.y)
+			c_new = Vector2(-0.3, c_o0.y - 0.9 * sgc)
+			l_new = Vector2(-0.3, c_o0.y + 0.6 * sgc)
+			l_way = [l_d0 + Vector2(-0.5, 0.0), Vector2(c_d0.x + 0.5, c_d0.y)]
+			lb_way = [l_o0 + Vector2(-1.0, 0.0), Vector2(-2.5, 0.0)]
+			txt = "Tackle twist: %s crashes the A gap, %s loops around him" % [_nm(cm.def_player), _nm(lm.def_player)]
+	var plan_c: Dictionary = _restage(a, ctx, cm, c_new, [], [c_o0 + Vector2(-1.0, 0.0)], 0.0, dur)
+	if plan_c.is_empty():
+		return
+	var plan_l: Dictionary = _restage(a, ctx, lm, l_new, l_way, lb_way, 0.08, dur)
+	if plan_l.is_empty():
+		return
+	for p in [plan_c, plan_l]:
+		a["tracks"][p["dk"]] = p["dtr"]
+		a["tracks"][p["ok"]] = p["otr"]
+	a["stunt"] = {"kind": kind, "crasher": String(cm.def_slot), "looper": String(lm.def_slot), "c_block": String(cm.off_slot), "l_block": String(lm.off_slot),
+			"t_c": plan_c["t"], "t_l": plan_l["t"]}
+	_say(a, 0.12, txt, C_NEUTRAL)
+	if not _is_you(a, lm):
+		# the looper's result is told as the loop, in place of the plain "X beats Y"
+		var beats: String = "%s beats %s" % [_nm(lm.def_player), _nm(lm.off_player)]
+		a["callouts"] = (a["callouts"] as Array).filter(func(c: Array) -> bool: return String(c[1]) != beats)
+		var sacked: bool = res.outcome == "sack" or (res.outcome == "fumble_lost" and not res.rec_fumble)
+		if lm.won:
+			_say(a, float(plan_l["t"]) + 0.02, "%s rides %s across and picks him up on the loop" % [_nm(lm.off_player), _nm(lm.def_player)], C_NEUTRAL)
+		elif not (sacked and res.blame_slot == lm.off_slot):
+			_say(a, float(plan_l["t"]) + 0.02, "%s loops free past %s" % [_nm(lm.def_player), _nm(lm.off_player)], C_BAD)
+
+
+## New paths for one rush pair up to a moved contact point: the rusher through `d_way`, the blocker through `o_way`, meeting at `c_new`
+## (the rusher 0.6 upfield of it, the blocker 0.6 behind it). The meeting is `delay` later than before, or later still if either man
+## needs the time to really get there. After it: a won block stays together (moved with the contact point); a rusher who won keeps his
+## run at the quarterback. Returns {} (no stunt) when the pair cannot get there in time.
+static func _restage(a: Dictionary, ctx: PlayContext, m: Matchup, c_new: Vector2, d_way: Array, o_way: Array, delay: float, dur: float) -> Dictionary:
+	var dk: String = "d:" + String(m.def_slot)
+	var okey: String = "o:" + String(m.off_slot)
+	var dtr: Array = a["tracks"][dk]
+	var otr: Array = a["tracks"][okey]
+	if dtr.size() < 3 or otr.size() < 3:
+		return {}
+	var t_old: float = float(dtr[1][0])
+	var c_old: Vector2 = (dtr[1][1] as Vector2) - Vector2(0.6, 0.0)
+	var t_next: float = float(dtr[2][0])
+	var d_pts: Array = [dtr[0][1]] + d_way + [c_new + Vector2(0.6, 0.0)]
+	var o_pts: Array = [otr[0][1]] + o_way + [c_new + Vector2(-0.6, 0.0)]
+	var vd: float = speed_of(m.def_player)
+	var vo: float = speed_of(m.off_player)
+	var t_new: float = maxf(t_old + delay, maxf(_path_len(d_pts[0], d_pts.slice(1)) / (vd * dur), _path_len(o_pts[0], o_pts.slice(1)) / (vo * dur)) + 0.03)
+	if t_new > t_next - 0.04:
+		return {}
+	if not m.won and (c_new + Vector2(0.6, 0.0)).distance_to(dtr[2][1]) / (vd * dur) > t_next - t_new:
+		return {}      # he won: from the new meeting point he could not reach the quarterback by the engine's time
+	var delta: Vector2 = Vector2.ZERO if not m.won else c_new - c_old      # (m.won: the offense won, the pair stays engaged)
+	return {"dk": dk, "ok": okey, "t": t_new, "dtr": _retime(dtr, d_pts, t_new, delta), "otr": _retime(otr, o_pts, t_new, delta)}
+
+
+## A track rebuilt as `pts` (spread over 0..t_new by distance), then its old keyframes after t_new, moved by `delta`.
+static func _retime(tr: Array, pts: Array, t_new: float, delta: Vector2) -> Array:
+	var total: float = maxf(_path_len(pts[0], pts.slice(1)), 0.01)
+	var out: Array = [[0.0, pts[0]]]
+	var run: float = 0.0
+	for i in range(1, pts.size()):
+		run += (pts[i - 1] as Vector2).distance_to(pts[i])
+		out.append([maxf(t_new * run / total, float(out[out.size() - 1][0]) + 0.001), pts[i]])
+	out[out.size() - 1][0] = t_new
+	for kf in tr:
+		if float(kf[0]) > t_new + 0.0005:
+			out.append([float(kf[0]), (kf[1] as Vector2) + delta])
+	return out
+
+
+const T_HIT: float = 0.93      # a catch fumbled away: when the hit lands and the ball comes out
+
+
+## The end of a catch that was fumbled (res.rec_fumble): the ball rides with the receiver to the hit, pops out at the tackle and is
+## fallen on: by the defender who recovered it (he dives on it), or back by the offense. A big hit says so.
+static func _catch_fumble_beat(a: Dictionary, ctx: PlayContext, res: PlayResult, ball: Array, okey: String, recv_n: String, tackler_name: String,
+		role: PlayerRole) -> void:
+	var down_at: Vector2 = sample(_tr(a, okey), 1.0)      # where he goes down: the ball squirts out beside him
+	var pop: Vector2 = down_at + Vector2(0.7, 0.9)
+	ball.append([T_HIT + 0.03, down_at.lerp(pop, 0.5)])
+	ball.append([1.0, pop])
+	if res.fumble_hit != "":
+		_say(a, T_HIT, "%s LAYS THE WOOD on %s: the ball comes out!" % [tackler_name, recv_n], C_GOOD if role == null else C_NEUTRAL)
+	elif res.forced_by != "":
+		_say(a, T_HIT, "%s punches the ball out!" % _nm(ctx.def_team.player_at(res.forced_by)), C_GOOD if role == null else C_NEUTRAL)
+	if res.outcome == "fumble_lost":
+		var rk: String = "d:" + res.recovered_by
+		var blocked: bool = false      # a man still tied up in a block stays in it
+		for bm in ctx.matchups:
+			if (bm.role == "block" or bm.role == "rush" or bm.role == "screen") and String(bm.def_slot) == res.recovered_by:
+				blocked = true
+		if res.recovered_by != "" and not blocked and (a["tracks"] as Dictionary).has(rk):      # he goes for the loose ball (at his own speed)
+			var rtr: Array = _tr(a, rk)
+			var lt: float = float(rtr[rtr.size() - 1][0])
+			if lt < 0.99:
+				var from: Vector2 = rtr[rtr.size() - 1][1]
+				var reach: float = speed_of(ctx.def_team.player_at(res.recovered_by)) * (1.0 - lt) * float(a["duration"]) * 0.9
+				_k(a, rk, 1.0, from + (pop + Vector2(0.3, 0.2) - from).limit_length(reach))
+		var who: String = _nm(ctx.def_team.player_at(res.recovered_by)) if res.recovered_by != "" else "the defense"
+		_say(a, 0.97, "FUMBLE! Recovered by %s" % who, C_BAD if role == null or role.side == "offense" else C_GOOD)
+	else:
+		_say(a, 0.97, "FUMBLE! %s fall on it" % ctx.off_team.nickname, C_GOLD)
+
+
 static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: PlayerRole) -> void:
 	var play: Dictionary = ctx.off_call
 	var qb: Player = ctx.off_team.player_at("QB")
 	var qb_n: String = _nm(qb)
 	var is_screen: bool = bool(play.get("screen", false))
 	var quick: bool = float(play.get("pass_pro_bonus", 0.0)) > 5.0
-	var sacked: bool = res.outcome == "sack" or res.outcome == "fumble_lost"
+	var sacked: bool = res.outcome == "sack" or (res.outcome == "fumble_lost" and not res.rec_fumble)
 	var drop_x: float = -3.5 if quick else -7.0
 	a["focus"] = "o:QB"
 
@@ -1415,6 +2386,7 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 		tackle_goal = final_pt + _hug_for(DEF_ALIGN[tackler_key.substr(2)], final_pt)
 	a["tackler"] = tackler_key
 	a["t_catch"] = t_catch
+	a["t_throw"] = t_throw
 
 	# --- QB
 	var t_sack: float = 0.72
@@ -1423,6 +2395,8 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 	if sacked:
 		_k(a, "o:QB", t_sack, Vector2(drop_x - 1.0, 0.6))
 		_k(a, "o:QB", 1.0, Vector2(drop_x - 1.2, 0.6))
+	elif res.scramble:
+		pass      # he sets in the pocket and holds: the run is drawn by _scramble, from the tuck on
 	else:
 		_k(a, "o:QB", 1.0, Vector2(drop_x + 0.5, 0.0))
 	var qb_hold: Array = [[0.0, OFF_ALIGN["QB"]], [t_set, Vector2(drop_x, 0.0)]]
@@ -1463,7 +2437,7 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 			_k(a, okey_s, tm, meet)
 			_k(a, okey_s, 1.0, meet + Vector2(1.5 if m.won else -0.5, 0.0))
 			_k(a, dkey, tm, meet + Vector2(0.9, 0.0))
-			if not m.won and dkey == tackler_key and res.outcome == "complete":
+			if not m.won and dkey == tackler_key and res.pass_outcome() == "complete":
 				# he beat the block: he sheds it and runs the ball carrier down (at his own speed), not stays hooked up with the blocker
 				var shed_from: Vector2 = meet + Vector2(0.9, 0.0)
 				var reach: Vector2 = shed_from + (tackle_goal - shed_from).limit_length(0.9 * maxf(v_def, 5.0) * (1.0 - tm - 0.04) * dur)
@@ -1483,6 +2457,8 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 		var t_arrive: float = t_sack if blamed else clampf(t_throw + 0.04, 0.3 + 0.9 / dur, 0.62)
 		if is_qb_escape:
 			t_arrive = t_sack if sacked else 0.85
+			if res.scramble and res.scramble_kind == "escape" and not beaten:
+				t_arrive = float(timing["t_go"])      # he gets there as the quarterback makes him miss
 			if not sacked:
 				# an unblocked rusher who starts far away (a blitzing corner) needs the time to really get there
 				var dist_q: float = d0.distance_to(Vector2(drop_x - 0.6, 0.4))
@@ -1496,6 +2472,8 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 				_k(a, dkey, minf(t_arrive + 0.1, 1.0), Vector2(drop_x + 1.2, 1.4))
 			if beaten and not sacked:
 				_say(a, 0.6, "%s comes free off the edge" % _nm(m.def_player), C_BAD)
+			if beaten:
+				a["rush_arrive"] = maxf(float(a.get("rush_arrive", 0.0)), t_arrive)
 			continue
 		var o0: Vector2 = OFF_ALIGN[m.off_slot]
 		# a rusher who starts far outside (a blitzing corner) meets his blocker near the pocket, and takes longer to get there
@@ -1535,6 +2513,7 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 		_k(a, dkey, t_meet, contact + Vector2(0.6, 0.0))
 		if beaten:
 			var qb_at: Vector2 = Vector2(drop_x - 0.5, 0.4 if d0.y >= 0.0 else -0.4)
+			a["rush_arrive"] = maxf(float(a.get("rush_arrive", 0.0)), t_arrive)
 			_k(a, dkey, t_arrive, qb_at + Vector2(0.8, 0.0))
 			_k(a, okey, t_arrive, qb_at + Vector2(2.0, d0.y * 0.1))
 			_k(a, dkey, 1.0, qb_at + Vector2(0.5, 0.3))
@@ -1557,6 +2536,10 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 				_say(a, 0.35, "%s shuts down %s" % [_nm(m.off_player), _nm(m.def_player)], C_GOLD)
 		if beaten and _is_you(a, m) and sacked and blamed:
 			_say(a, 0.45, "YOU vs %s: %s" % [_nm(m.off_player) if role.side == "defense" else _nm(m.def_player), role.grade_text(m)], C_BAD)
+
+	# a twist up front (drawn only: the pairs and their results are the engine's)
+	if not is_screen and not quick:
+		_stunt(a, ctx, res, role, dur)
 
 	# a double team on the best rusher: a neighbour with no rusher of his own slides over and helps; a neighbour who leaves his
 	# man to help only gets the caption (his man comes free)
@@ -1606,7 +2589,7 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 		if route_ms.has(s):
 			var rm: Matchup = route_ms[s]
 			var depth: float = float(rm.meta.get("depth", 6))
-			if s == res.target_slot and res.outcome == "complete":
+			if s == res.target_slot and res.pass_outcome() == "complete":
 				depth = float(res.air_yards)   # caught exactly where the result says
 			var rtype: String = _route_type(rm.meta)
 			var is_scr: bool = is_screen and rm.role == "route"
@@ -1631,7 +2614,7 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 			if role != null and _is_you(a, rm) and rm.rolled:
 				_say(a, maxf(0.2, t_catch - 0.12), "YOU vs %s: %s" % [_nm(rm.off_player) if role.side == "defense" else _nm(rm.def_player), role.grade_text(rm)],
 						C_GOOD if role.you_won(rm) else C_BAD)
-			if s == res.target_slot and res.outcome == "complete":
+			if s == res.target_slot and res.pass_outcome() == "complete":
 				_k(a, okey2, 1.0, Vector2(float(res.yards), y_end + (1.0 if y_end >= 0.0 else -1.0)))
 			else:
 				_k(a, okey2, 1.0, Vector2(depth + 4.0, y_end))
@@ -1648,7 +2631,7 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 
 	# --- coverage and zone drops (the target's defender is assigned first so the
 	# play always has the right man near the catch / tackle)
-	if tackler_key != "" and not screen_shed and tackler_key != "d:" + ctx.cover_def(res.target_slot):
+	if tackler_key != "" and not screen_shed and not res.scramble and tackler_key != "d:" + ctx.cover_def(res.target_slot):
 		# the defender best placed to run him down breaks toward the spot
 		var tk_start: Vector2 = sample(_tr(a, tackler_key), 0.0)
 		_k(a, tackler_key, 0.3 / dur, tk_start)
@@ -1757,6 +2740,10 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 			var land: Vector2 = Vector2(zl.x, zl.y)
 			var vz: float = speed_of(ctx.def_team.player_at(zreal))
 			var zp: Vector2 = sample(_tr(a, zk), 0.0)
+			if not zone_mode and ctx.double_on != "" and ctx.double_by.has(String(zb)) \
+					and _moved(a, "o:" + ctx.real_o(ctx.double_on)):
+				_double_track(a, ctx, res, zk, zreal, String(zb), zp, vz, dur, t_catch, ball_pt, tackle_goal)
+				continue
 			zp += (land - zp).limit_length(vz * 0.45 * dur)
 			_k(a, zk, 0.45, zp)
 			var t_last: float = 0.45          # the time of his last keyframe (the final moves are limited by what is left of it)
@@ -1773,21 +2760,6 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 				# the receiver he owns who is NOT getting the ball: he stays with him as he works through the zone (right on him when
 				# the defender won the rep, a few steps off when the receiver did), otherwise he only shades toward the ball
 				var cover_m: Matchup = null
-				if not zone_mode and ctx.double_by.has(String(zb)) and ctx.double_on != "":
-					# doubling: over the top (the safety) or underneath (a backer) of the best receiver, a step behind the man on him
-					var dbl_slot: String = ctx.real_o(ctx.double_on)
-					if _moved(a, "o:" + dbl_slot):
-						var rtk2: Array = _tr(a, "o:" + dbl_slot)
-						var over: bool = String(zb).begins_with("S_F") or String(zb) == "S_S"
-						var offd: Vector2 = Vector2(3.2, 0.9) if over else Vector2(-1.6, 1.3)
-						var prev_td: float = 0.45
-						for td in [0.6, 0.75, 0.9]:
-							var want_d: Vector2 = sample(rtk2, td) + offd
-							want_d.x = maxf(want_d.x, 1.2)
-							zp += (want_d - zp).limit_length(vz * (td - prev_td) * dur)
-							prev_td = td
-							_k(a, zk, td, zp)
-							t_last = td
 				for mm in ctx.matchups:
 					if (mm.role == "route" or mm.role == "route_rep") and mm.def_slot == zreal and mm.off_slot != res.target_slot 							and _moved(a, "o:" + String(mm.off_slot)) and not bool(mm.meta.get("keyed", false)):
 						if cover_m == null or (cover_m.won and not mm.won):
@@ -1807,7 +2779,7 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 					zp += ((ball_pt - zp) * 0.2).limit_length(vz * (t_catch - t_last) * dur)   # shades toward the ball
 					_k(a, zk, t_catch, zp)
 					t_last = t_catch
-			if res.outcome == "complete" and not res.touchdown and t_last < 0.97:
+			if res.pass_outcome() == "complete" and not res.touchdown and t_last < 0.97:
 				zp += (tackle_goal - zp).limit_length(vz * (1.0 - t_last) * dur * 0.8)
 			_k(a, zk, 1.0, zp)
 	# deep help: the safety plays over the top of his receiver (closer and tighter if the receiver beats him)
@@ -1824,14 +2796,14 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 		# He lost his deep-help rep and the receiver he was over the top of takes it the distance: he cannot stay ahead of him.
 		# On a bad loss he may slip (gray, down); otherwise he takes a bad angle and ends up trailing. A safety who won never does.
 		# (a matchup's `won` means the OFFENSE won: the safety lost his rep when it is true)
-		var burned: bool = res.outcome == "complete" and res.explosive and hm.won and String(hm.off_slot) == res.target_slot
+		var burned: bool = res.pass_outcome() == "complete" and res.explosive and hm.won and String(hm.off_slot) == res.target_slot
 		var slips: bool = burned and hm.grade == "DOMINANT WIN" and ((res.yards + String(hm.def_slot).length()) % 3 != 2)      # only a bad loss makes him fall
 		var trail: bool = hm.won or (burned and not slips)
 		for tth in [0.2, 0.4, 0.6, 0.8, 1.0]:
 			var rp: Vector2 = sample(_tr(a, okh), tth)
 			var want_h: Vector2 = rp + (Vector2(3.5, 0.6) if not trail else Vector2(-0.8, 0.5))
 			want_h.x = maxf(want_h.x, 6.0 if not trail else 2.0)
-			if not trail and tth > t_catch and res.outcome == "complete" and String(hm.off_slot) == res.target_slot:
+			if not trail and tth > t_catch and res.pass_outcome() == "complete" and String(hm.off_slot) == res.target_slot:
 				# the ball is caught: he is no longer "over the top", he comes up and meets the carrier (he does not run ahead of him)
 				want_h = rp + Vector2(0.6, 0.3)
 			if burned and not slips and tth > t_catch:
@@ -1875,7 +2847,7 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 
 	# a completion that goes the distance: nobody stands and watches. Every defensive back and backer not tied up in a block breaks on
 	# the carrier at his own real speed once he has the ball (the man he beat trails him, the rest run to cut him off).
-	if res.outcome == "complete" and res.touchdown and res.target_slot != "" and (a["tracks"] as Dictionary).has("o:" + res.target_slot):
+	if res.pass_outcome() == "complete" and res.touchdown and res.target_slot != "" and (a["tracks"] as Dictionary).has("o:" + res.target_slot):
 		var td_key: String = "o:" + res.target_slot
 		for s in DEF_ALIGN:
 			if rushing.has(s) or not (s.begins_with("S_") or s.begins_with("CB") or s.begins_with("LB")):
@@ -1905,6 +2877,9 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 		a["ball"] = ball
 		(a["down"] as Dictionary)["o:QB"] = t_sack
 		return
+	if res.scramble:
+		_scramble(a, ctx, res, drop_x, float(timing["t_go"]), t_set)
+		return
 	_follow(a, ball, "o:QB", 0.15, t_throw)
 	if target_m == null:
 		# Thrown away: it sails out of bounds behind the receivers, not to anybody.
@@ -1922,10 +2897,10 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 	var open_target: bool = target_m.won
 	a["focus"] = okey3
 	_say(a, t_throw, "%s throws to %s" % [qb_n, recv_n] if open_target else "%s forces it to %s" % [qb_n, recv_n], C_NEUTRAL)
-	match res.outcome:
+	match res.pass_outcome():      # (a catch fumbled away: the catch, then the ball comes out at the tackle)
 		"complete":
 			ball.append([t_catch, rpos])
-			_follow(a, ball, okey3, t_catch + 0.05, 1.0)
+			_follow(a, ball, okey3, t_catch + 0.05, T_HIT if res.rec_fumble else 1.0)
 			_say(a, t_catch + 0.02, "%s catches it%s" % [recv_n, "" if open_target else " in tight coverage"],
 					C_GOOD if open_target else C_GOLD)
 			if res.explosive:
@@ -1940,7 +2915,10 @@ static func _pass(a: Dictionary, ctx: PlayContext, res: PlayResult, role: Player
 			var end_txt: String = "%s tackled by %s%s: %s" % [recv_n, tackler_name, _assist_text(ctx, res), _gain(res.yards)]
 			if res.touchdown:
 				end_txt = "%s into the end zone: TOUCHDOWN!" % recv_n
-			_say(a, 0.97, end_txt, C_NEUTRAL if not res.touchdown else C_GOOD)
+			if res.rec_fumble:
+				_catch_fumble_beat(a, ctx, res, ball, okey3, recv_n, tackler_name, role)
+			else:
+				_say(a, 0.97, end_txt, C_NEUTRAL if not res.touchdown else C_GOOD)
 			if not res.touchdown:
 				(a["down"] as Dictionary)[okey3] = 1.0
 		"interception":

@@ -82,6 +82,14 @@ static func game_seed(st: CareerState, week: int, home: String) -> int:
 
 
 const EPA_KEYS: Array = ["n_pass", "epa_pass", "succ_pass", "n_rush", "epa_rush", "succ_rush", "n_st", "epa_st", "epa_pen", "sp_pass", "e_pass", "sp_rush", "e_rush"]
+## Pass protection (StatTracker): the offensive line's pass-pro snaps and the pressures it allowed.
+const PP_KEYS: Array = ["ol_pp", "ol_pp_press"]
+## 3rd and 4th down attempts and conversions (StatTracker.record_down_conversion).
+const DOWN_KEYS: Array = ["third_att", "third_conv", "fourth_att", "fourth_conv"]
+## Explosive plays (StatTracker.record): runs of 10+ and completions of 20+ (a scramble of 10+ is a pass-side one). Their rates are out of n_rush and n_pass.
+const EXPL_KEYS: Array = ["explosive_run", "explosive_pass"]
+## Penalties the team committed (StatTracker.record: charged to the team that fouled, with the real yards), pass interference apart.
+const PEN_KEYS: Array = ["penalties", "pen_yds", "dpi", "dpi_yds", "opi"]
 
 
 ## Keeps what each team did in a regular-season game: its expected points added by kind of play (see EpModel) and the play counts, for
@@ -95,6 +103,8 @@ static func note_team_stats(st: CareerState, week: int, home: String, away: Stri
 		var row: Dictionary = {"week": week, "team": tid, "opp": away if tid == home else home, "home": tid == home, "ep_v": EpModel.version(), "dv_v": DvoaModel.version()}
 		for k in EPA_KEYS:
 			row[k] = CareerJson.q(float(ts.get(k, 0.0)), 3) if not String(k).begins_with("n_") and not String(k).begins_with("succ") else int(ts.get(k, 0))
+		for k2 in PP_KEYS + DOWN_KEYS + EXPL_KEYS + PEN_KEYS:
+			row[k2] = int(ts.get(k2, 0))
 		rows.append(row)
 	st.season["team_games"] = rows
 
@@ -106,13 +116,29 @@ static func dvoa_table(st: CareerState) -> Dictionary:
 
 
 ## The season's EPA table so far: team id -> {games, off_pass, off_rush, off_all (EPA per play on passes and rushes), def_all (what the
-## opposing offenses got per play against it: lower is better), off_epa_game (all plays, per game), succ (share of plays that added points)}.
+## opposing offenses got per play against it: lower is better), off_epa_game (all plays, per game), succ / succ_pass / succ_rush / succ_def (% of plays that added points: all, passes, runs,
+## allowed), and the pressure, down conversion and explosive play rates}.
 static func epa_table(st: CareerState) -> Dictionary:
 	var rows: Array = st.season.get("team_games", [])
 	var by_team: Dictionary = {}
 	for r in rows:
-		var t: Dictionary = by_team.get(String(r["team"]), {"games": 0, "np": 0, "ep": 0.0, "nr": 0, "er": 0.0, "sp": 0, "sr": 0, "est": 0.0, "epen": 0.0, "dn": 0, "de": 0.0})
+		var t: Dictionary = by_team.get(String(r["team"]), {"games": 0, "np": 0, "ep": 0.0, "nr": 0, "er": 0.0, "sp": 0, "sr": 0, "est": 0.0, "epen": 0.0, "dn": 0, "de": 0.0, "olp": 0, "olpr": 0,
+				"third_att": 0, "third_conv": 0, "fourth_att": 0, "fourth_conv": 0,
+				"xr": 0, "xp": 0, "xn_r": 0, "xn_p": 0, "dx": 0, "dxn": 0, "ds": 0, "pen_games": 0, "penalties": 0, "pen_yds": 0, "dpi": 0, "dpi_yds": 0, "opi": 0})
 		t["games"] += 1
+		for dk in DOWN_KEYS:
+			t[dk] += int(r.get(dk, 0))      # (rows saved before down conversions were kept add nothing)
+		if r.has("explosive_run"):      # (rows saved before explosive plays were kept add nothing, their plays included)
+			t["xr"] += int(r["explosive_run"])
+			t["xp"] += int(r["explosive_pass"])
+			t["xn_r"] += int(r["n_rush"])
+			t["xn_p"] += int(r["n_pass"])
+		if r.has("penalties"):      # (rows saved before penalties were kept by the team that fouled add nothing, their games included)
+			t["pen_games"] += 1
+			for pk in PEN_KEYS:
+				t[pk] += int(r[pk])
+		t["olp"] += int(r.get("ol_pp", 0))      # (rows saved before pass protection was kept add nothing)
+		t["olpr"] += int(r.get("ol_pp_press", 0))
 		t["np"] += int(r["n_pass"])
 		t["ep"] += float(r["epa_pass"])
 		t["nr"] += int(r["n_rush"])
@@ -128,6 +154,10 @@ static func epa_table(st: CareerState) -> Dictionary:
 			continue
 		o["dn"] += int(r2["n_pass"]) + int(r2["n_rush"])
 		o["de"] += float(r2["epa_pass"]) + float(r2["epa_rush"])
+		o["ds"] += int(r2["succ_pass"]) + int(r2["succ_rush"])      # the opposing offense's successes (its plays are dn)
+		if r2.has("explosive_run"):      # the explosive plays it allowed
+			o["dx"] += int(r2["explosive_run"]) + int(r2["explosive_pass"])
+			o["dxn"] += int(r2["n_pass"]) + int(r2["n_rush"])
 	var out: Dictionary = {}
 	for tid in by_team:
 		var t2: Dictionary = by_team[tid]
@@ -135,8 +165,35 @@ static func epa_table(st: CareerState) -> Dictionary:
 		out[tid] = {"games": t2["games"], "off_pass": float(t2["ep"]) / maxf(float(t2["np"]), 1.0), "off_rush": float(t2["er"]) / maxf(float(t2["nr"]), 1.0),
 				"off_all": (float(t2["ep"]) + float(t2["er"])) / maxf(float(n), 1.0), "def_all": float(t2["de"]) / maxf(float(t2["dn"]), 1.0),
 				"off_epa_game": (float(t2["ep"]) + float(t2["er"]) + float(t2["est"]) + float(t2["epen"])) / maxf(float(t2["games"]), 1.0),
-				"succ": float(int(t2["sp"]) + int(t2["sr"])) / maxf(float(n), 1.0)}
+				"st_epa_game": float(t2["est"]) / maxf(float(t2["games"]), 1.0),      # the kicking game's points added per game
+				# success rates in % (EPA > 0; -1 = no plays): all, passes (dropbacks), runs, and allowed (the opposing offenses' rate)
+				"succ": _pct(int(t2["sp"]) + int(t2["sr"]), n), "succ_pass": _pct(int(t2["sp"]), int(t2["np"])),
+				"succ_rush": _pct(int(t2["sr"]), int(t2["nr"])), "succ_def": _pct(int(t2["ds"]), int(t2["dn"])),
+				# the line's pressure rate allowed (-1 = no snaps kept): snaps per pressure (none allowed: the snaps) and pressures / snaps in %
+				"ol_pp_per": float(t2["olp"]) / maxf(float(t2["olpr"]), 1.0) if int(t2["olp"]) > 0 else -1.0,
+				"ol_pp_pct": 100.0 * float(t2["olpr"]) / float(t2["olp"]) if int(t2["olp"]) > 0 else -1.0,
+				# 3rd and 4th down conversion rates in % (-1 = no attempts kept), with the counts behind them
+				"third_pct": 100.0 * float(t2["third_conv"]) / float(t2["third_att"]) if int(t2["third_att"]) > 0 else -1.0,
+				"fourth_pct": 100.0 * float(t2["fourth_conv"]) / float(t2["fourth_att"]) if int(t2["fourth_att"]) > 0 else -1.0,
+				"third_att": t2["third_att"], "third_conv": t2["third_conv"], "fourth_att": t2["fourth_att"], "fourth_conv": t2["fourth_conv"],
+				# explosive play rates in % (-1 = nothing kept): all plays, runs (10+ / runs), passes (20+ completions / dropbacks), and allowed
+				"expl_pct": _pct(int(t2["xr"]) + int(t2["xp"]), int(t2["xn_r"]) + int(t2["xn_p"])), "expl_run_pct": _pct(int(t2["xr"]), int(t2["xn_r"])),
+				"expl_pass_pct": _pct(int(t2["xp"]), int(t2["xn_p"])), "expl_def_pct": _pct(int(t2["dx"]), int(t2["dxn"])),
+				# penalties a game (-1 = nothing kept): all flags, their yards, defensive and offensive pass interference
+				"pen_g": _per_game(int(t2["penalties"]), int(t2["pen_games"])), "pen_yds_g": _per_game(int(t2["pen_yds"]), int(t2["pen_games"])),
+				"dpi_g": _per_game(int(t2["dpi"]), int(t2["pen_games"])), "dpi_yds_g": _per_game(int(t2["dpi_yds"]), int(t2["pen_games"])),
+				"opi_g": _per_game(int(t2["opi"]), int(t2["pen_games"]))}
 	return out
+
+
+## n a game, or -1 with no games kept.
+static func _per_game(n: int, games: int) -> float:
+	return float(n) / float(games) if games > 0 else -1.0
+
+
+## part / whole in %, or -1 with nothing to divide by.
+static func _pct(part: int, whole: int) -> float:
+	return 100.0 * float(part) / float(whole) if whole > 0 else -1.0
 
 
 ## The week's games between AI teams (and the user's too when include_user). Updates standings and the ledger.
@@ -173,6 +230,7 @@ static func sim_league_week(st: CareerState, week: int, include_user: bool = fal
 		InjuryCare.apply_events(st, res["injuries"])
 		out.append(res)
 	_save_standings(st, s)
+	CoachCarousel.mid_season(st, week)      # an owner whose team is awful (and far under its roster) may fire his head coach now
 	TradeEngine.weekly(st, week)      # the front offices make their deals (weeks 1 to the deadline)
 	FreeAgency.weekly_market(st, week)      # teams with cap room sign the best free agents still out there
 	if FreeAgency.weekly_cuts(st, week) != null:      # a team cuts a player who is playing badly (the user too)
@@ -242,7 +300,7 @@ static func prepare_user_game(st: CareerState, week: int, info_override: Diction
 	var kind: String = "league" if (rec.status == "active" or playoff) else "practice_squad"
 	var user_team: Team
 	var opp_team: Team
-	var options: Dictionary = {"seed": game_seed(st, week, String(info["home"])), "overtime": playoff, "injuries": kind == "league"}
+	var options: Dictionary = {"seed": game_seed(st, week, String(info["home"])), "overtime": true if playoff else "regular", "injuries": kind == "league"}
 	var ledger := GameLedger.new()
 	if kind == "league":
 		user_team = (st.rosters[rec.team_id] as TeamRoster).build_engine_team(st.players)

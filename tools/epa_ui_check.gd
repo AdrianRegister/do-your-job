@@ -45,6 +45,15 @@ func _process(_d: float) -> bool:
 	hub._epa_fill()
 	var first: TreeItem = hub.epa_tree.get_root().get_first_child()
 	print("best defense first: ", first.get_text(0), " ", first.get_text(6))
+	var pen_cols: Array = []      # the penalty columns (a game): the league's totals behind them, and the top row's text
+	var pen_sum := {"pen_g": 0.0, "dpi_g": 0.0, "opi_g": 0.0}
+	for r in hub._epa_rows:
+		for pk in pen_sum:
+			pen_sum[pk] += float(r.get(pk, -1.0))
+	for ci in CareerHubScreen.EPA_COLS.size():
+		if CareerHubScreen.EPA_PEN.has(String(CareerHubScreen.EPA_COLS[ci][1])):
+			pen_cols.append("%s=%s" % [CareerHubScreen.EPA_COLS[ci][0], first.get_text(ci)])
+	print("penalty columns (top row): ", ", ".join(pen_cols), " | league a team a game: flags %.2f, DPI %.2f, OPI %.2f" % [pen_sum["pen_g"] / 32.0, pen_sum["dpi_g"] / 32.0, pen_sum["opi_g"] / 32.0])
 	hub._show_overlay("roster")
 	print("roster overlay rows ", hub._rx_rows.size(), " tree items ", hub.rx_tree.get_root().get_child_count(), " note: ", hub.rx_note.text)
 	var r0: Dictionary = hub._rx_rows[0]

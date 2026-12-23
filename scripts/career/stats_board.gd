@@ -13,15 +13,15 @@ const COLUMNS: Dictionary = {
 	"overview": [["AGE", "", "age", 0], ["OVR", "", "ovr", 0], ["GP", "", "games", 0], ["RTG", "", "rating", 1], ["OFF SNAPS", "SNAPS", "snaps_off", 0], ["DEF SNAPS", "SNAPS", "snaps_def", 0]],
 	"defense": [["GP", "", "games", 0], ["RTG", "", "rating", 1], ["SOLO", "TACKLES", "solo", 0], ["AST", "TACKLES", "ast", 0], ["TOT", "TACKLES", "tackles", 0],
 		["SACK", "SACKS", "sacks", 1], ["YDS", "SACKS", "sack_yds", 0], ["TFL", "SACKS", "tfl", 1], ["PD", "INTERCEPTIONS", "pd", 0], ["INT", "INTERCEPTIONS", "def_ints", 0],
-		["FF", "FUMBLES", "ff", 0], ["FR", "FUMBLES", "fr", 0], ["TGT", "COVERAGE", "cov_tgt", 0], ["REC", "COVERAGE", "cov_rec", 0], ["YDS", "COVERAGE", "cov_yds", 0], ["PRESS", "PRESSURE", "pressures", 0]],
+		["FF", "FUMBLES", "ff", 0], ["FR", "FUMBLES", "fr", 0], ["TGT", "COVERAGE", "cov_tgt", 0], ["REC", "COVERAGE", "cov_rec", 0], ["YDS", "COVERAGE", "cov_yds", 0], ["PRESS", "PRESSURE", "pressures", 0], ["DPI", "PENALTIES", "dpi", 0], ["PEN", "PENALTIES", "pen", 0]],
 	"passing": [["GP", "", "games", 0], ["RTG", "", "rating", 1], ["ATT", "PASSING", "pass_att", 0], ["CMP", "PASSING", "pass_cmp", 0], ["PCT", "PASSING", "cmp_pct", 1], ["YDS", "PASSING", "pass_yds", 0],
-		["Y/A", "PASSING", "ypa", 1], ["TD", "PASSING", "pass_td", 0], ["INT", "PASSING", "ints", 0], ["SACKED", "PASSING", "sacked", 0], ["INACC", "MISSES", "inacc", 0], ["RUSH YDS", "RUSHING", "rush_yds", 0]],
-	"rushing": [["GP", "", "games", 0], ["RTG", "", "rating", 1], ["ATT", "RUSHING", "rush_att", 0], ["YDS", "RUSHING", "rush_yds", 0], ["AVG", "RUSHING", "ypc", 1], ["TD", "RUSHING", "rush_td", 0],
-		["REPS", "CARRIES", "o_carry", 0], ["WIN%", "CARRIES", "carry_win", 0], ["REC", "RECEIVING", "rec", 0], ["REC YDS", "RECEIVING", "rec_yds", 0]],
+		["Y/A", "PASSING", "ypa", 1], ["TD", "PASSING", "pass_td", 0], ["INT", "PASSING", "ints", 0], ["SACKED", "PASSING", "sacked", 0], ["INACC", "MISSES", "inacc", 0], ["CAR", "RUSHING", "rush_att", 0], ["RUSH YDS", "RUSHING", "rush_yds", 0], ["TD", "RUSHING", "rush_td", 0]],
+	"rushing": [["GP", "", "games", 0], ["RTG", "", "rating", 1], ["ATT", "RUSHING", "rush_att", 0], ["YDS", "RUSHING", "rush_yds", 0], ["AVG", "RUSHING", "ypc", 1], ["TD", "RUSHING", "rush_td", 0], ["SCR", "RUSHING", "scrambles", 0],
+		["REPS", "CARRIES", "o_carry", 0], ["WIN%", "CARRIES", "carry_win", 0], ["REC", "RECEIVING", "rec", 0], ["REC YDS", "RECEIVING", "rec_yds", 0], ["FUM", "FUMBLES", "fum", 0], ["LOST", "FUMBLES", "fum_lost", 0]],
 	"receiving": [["GP", "", "games", 0], ["RTG", "", "rating", 1], ["TGT", "RECEIVING", "tgt", 0], ["REC", "RECEIVING", "rec", 0], ["PCT", "RECEIVING", "catch_pct", 0], ["YDS", "RECEIVING", "rec_yds", 0],
-		["AVG", "RECEIVING", "ypr", 1], ["TD", "RECEIVING", "rec_td", 0], ["DROP", "RECEIVING", "drops", 0], ["ROUTES", "ROUTES", "o_route", 0], ["WIN%", "ROUTES", "route_win", 0], ["YAC WIN%", "AFTER CATCH", "yac_win", 0]],
+		["AVG", "RECEIVING", "ypr", 1], ["TD", "RECEIVING", "rec_td", 0], ["DROP", "RECEIVING", "drops", 0], ["ROUTES", "ROUTES", "o_route", 0], ["WIN%", "ROUTES", "route_win", 0], ["YAC WIN%", "AFTER CATCH", "yac_win", 0], ["FUM", "AFTER CATCH", "fum", 0], ["LOST", "AFTER CATCH", "fum_lost", 0], ["OPI", "PENALTIES", "opi", 0], ["PEN", "PENALTIES", "pen", 0]],
 	"blocking": [["GP", "", "games", 0], ["RTG", "", "rating", 1], ["SNAPS", "SNAPS", "snaps_off", 0], ["REPS", "PASS PROTECTION", "o_rush", 0], ["WIN%", "PASS PROTECTION", "passpro_win", 0], ["PRESS ALLOWED", "PASS PROTECTION", "pressures_allowed", 0],
-		["REPS", "RUN BLOCKING", "o_block", 0], ["WIN%", "RUN BLOCKING", "block_win", 0]],
+		["REPS/PRESS", "PASS PROTECTION", "pp_per", 1], ["PRESS%", "PASS PROTECTION", "pp_pct", 1], ["REPS", "RUN BLOCKING", "o_block", 0], ["WIN%", "RUN BLOCKING", "block_win", 0], ["PEN", "PENALTIES", "pen", 0]],
 	"kicking": [["GP", "", "games", 0], ["RTG", "", "rating", 1], ["FGM", "FIELD GOALS", "fgm", 0], ["FGA", "FIELD GOALS", "fga", 0], ["PCT", "FIELD GOALS", "fg_pct", 1],
 		["50+ M", "FIELD GOALS", "fgm_50", 0], ["50+ A", "FIELD GOALS", "fga_50", 0], ["XPM", "EXTRA POINTS", "xpm", 0], ["XPA", "EXTRA POINTS", "xpa", 0], ["PCT", "EXTRA POINTS", "xp_pct", 1],
 		["KO", "KICKOFFS", "ko", 0], ["TB%", "KICKOFFS", "tb_pct", 0], ["AVG START", "KICKOFFS", "ko_start_avg", 1]],
@@ -185,6 +185,8 @@ static func rows(st: CareerState, category: String, filters: Dictionary = {}, so
 					vals.append(float(rec.age))
 				"ovr":
 					vals.append(CareerProgression.overall(rec))
+				"pp_per", "pp_pct":
+					vals.append(pp_value(line, String(c[2])) if rec.position == "OL" else -1.0)
 				_:
 					vals.append(-1.0 if (not only_ids.is_empty() and line.is_empty()) else value(line, String(c[2])))
 		out.append({"id": String(id), "name": rec.name, "team": tid, "tag": String(rec.squad_tier), "pos": DepthRules.detail_of(rec) if rec.position == "DL" else rec.position, "vals": vals, "rank": 0, "is_user": id == st.user_player_id})
@@ -213,6 +215,20 @@ static func rows(st: CareerState, category: String, filters: Dictionary = {}, so
 			last_val = v
 		out[i2]["rank"] = rank
 	return out
+
+
+## Fewer pass-protection snaps than this and the season's pressure columns show a dash (a backup's handful of snaps would top the list).
+const PP_MIN_SNAPS: float = 40.0
+
+
+## The NFL's pressure rate allowed for a lineman's season: "pp_per" = pass-pro snaps per pressure (with none allowed, his snaps: a lower
+## bound), "pp_pct" = pressures / snaps in percent. -1 below PP_MIN_SNAPS or on a line saved before the counters existed.
+static func pp_value(line: Dictionary, formula: String) -> float:
+	var reps: float = _v(line, "pp_snaps")
+	if reps < PP_MIN_SNAPS:
+		return -1.0
+	var pr: float = _v(line, "pp_press")
+	return reps / maxf(pr, 1.0) if formula == "pp_per" else 100.0 * pr / reps
 
 
 static func format_value(v: float, decimals: int) -> String:

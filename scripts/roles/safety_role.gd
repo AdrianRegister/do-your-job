@@ -186,7 +186,7 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			tally["cov_wins"] += 1 if won else 0
 			if res.target_slot == rm.off_slot and rm.role == "route":
 				tally["targets"] += 1
-				match res.outcome:
+				match res.pass_outcome():      # (a catch fumbled away is still a completion allowed)
 					"complete":
 						tally["completions"] += 1
 						tally["cov_yards"] += res.yards
@@ -204,8 +204,6 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 							tally["dropped"] += 1
 						else:
 							tally["qb_miss"] += 1
-					"penalty":
-						tally["pi"] += 1
 		elif rm.role == "rush":
 			tally["blitz_reps"] += 1
 			tally["blitz_wins"] += 1 if won else 0
@@ -224,6 +222,8 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 	if res.broken.has(slot):
 		tally["missed"] += res.broken.count(slot)      # the carrier / receiver broke his tackle (tackling against elusiveness)
 		_missed_now = true
+	if res.penalty_kind == "pi" and res.penalty_def == slot:      # (the man on the receiver, or the help safety who crashed into him)
+		tally["pi"] += 1
 	if _window_int(res):
 		tally["ints"] += 1
 	if res.big_hit == slot:
@@ -231,13 +231,13 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 		if not _hit_by_route_owner(res):
 			tally["pbu"] += 1
 	apply_defense_credit(ctx, res)   # tackles, assists, sacks, forced fumbles, recoveries (NFL-style)
-	if res.lines.has("FUMBLE!") and res.forced_by == slot and ctx.run_fx.has("s_tackle") and float(ctx.run_fx["s_tackle"].get("fumble", 0.0)) > 0.0:
+	if res.fumble_hit == slot or (res.lines.has("FUMBLE!") and res.forced_by == slot and ctx.run_fx.has("s_tackle") and float(ctx.run_fx["s_tackle"].get("fumble", 0.0)) > 0.0):      # (a big hit after the catch too)
 		tally["forced_fumbles"] += 1
 	if res.explosive:
 		tally["team_explosive"] += 1
-	if res.outcome == "complete" or res.outcome == "incomplete" or res.outcome == "interception":
+	if ["complete", "incomplete", "interception"].has(res.pass_outcome()):
 		tally["team_pass_att"] += 1
-		tally["team_pass_yds"] += res.yards if res.outcome == "complete" else 0
+		tally["team_pass_yds"] += res.yards if res.pass_outcome() == "complete" else 0
 	elif is_run and (res.outcome == "run" or res.outcome == "fumble_lost"):
 		tally["team_run_att"] += 1
 		tally["team_run_yds"] += res.yards
@@ -357,6 +357,7 @@ func recap_rows() -> Array:
 	rows.append(["Completions / yards allowed", "%d / %d" % [int(tally["completions"]), int(tally["cov_yards"])]])
 	rows.append(["Passes defended / interceptions", "%d / %d" % [int(tally["pbu"]), int(tally["ints"])]])
 	rows.append(["Incomplete: QB missed / dropped", "%d / %d" % [int(tally["qb_miss"]), int(tally["dropped"])]])
+	rows.append(["Pass interference flags", str(tally["pi"])])
 	rows.append(["Explosive plays allowed in coverage", str(tally["explosive"])])
 	rows.append(["Explosive plays by the offense while on field", str(tally["team_explosive"])])
 	rows.append(["Run-support reps won", _pct(int(tally["run_wins"]), int(tally["run_reps"]))])
@@ -520,6 +521,10 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 		delta += 0.9
 		note = "Your sack swings the momentum to the defense!"
 	if not is_run:
+		if res.penalty_kind == "pi" and res.penalty_def == slot:
+			delta -= 0.8
+			hes -= 0.3
+			note = "Your pass interference flag gives the offense a gift."
 		if res.big_hit == slot:
 			delta += 0.9
 			hes += 0.5
@@ -542,4 +547,8 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 	elif res.yards < 0 and res.tackler_slot == slot:
 		delta += 0.5
 		note = "Your tackle for loss fires up the defense!"
+	if res.rec_fumble and res.forced_by == slot:      # he took the ball off a receiver after the catch
+		delta += 1.0 if res.outcome == "fumble_lost" else 0.4
+		note = ("Your big hit after the catch knocks the ball loose!" if res.fumble_hit == slot else "You punch the ball out after the catch!") \
+				+ (" The defense has it!" if res.outcome == "fumble_lost" else "")
 	return {"delta": delta, "note": note, "flavor": hes}

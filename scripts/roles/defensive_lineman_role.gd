@@ -158,16 +158,16 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 	apply_defense_credit(ctx, res)   # tackles, assists, sacks (halves too), forced fumbles, recoveries
 	if res.broken.has(slot):
 		tally["missed"] += res.broken.count(slot)      # the back broke his tackle at the line (tackling against elusiveness)
-	if res.penalty_def == slot:
+	if res.penalty_def == slot and res.penalty_kind == "offside":
 		tally["offside"] += 1
 	if res.outcome == "sack":
 		tally["team_sacks"] += 1
 	elif res.outcome == "run":
 		tally["team_run_att"] += 1
 		tally["team_run_yds"] += res.yards
-	elif res.outcome == "complete" or res.outcome == "incomplete" or res.outcome == "interception":
+	elif ["complete", "incomplete", "interception"].has(res.pass_outcome()):
 		tally["team_pass_att"] += 1
-		tally["team_pass_yds"] += res.yards if res.outcome == "complete" else 0
+		tally["team_pass_yds"] += res.yards if res.pass_outcome() == "complete" else 0
 
 
 func _pct(n: int, d: int) -> String:
@@ -390,7 +390,7 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 	if res.outcome == "run" and res.yards < 0 and res.tackler_slot == slot:       # only when HE made the tackle for loss
 		delta += 0.5
 		note = "Your tackle for loss fires up the defense!"
-	if res.penalty_def == slot:
+	if res.penalty_def == slot and res.penalty_kind == "offside":
 		delta -= 1.0
 		note = "Your offside penalty gives the offense a free five yards."
 	if res.outcome == "run" and res.yards >= 10 and m != null and not you_won(m):

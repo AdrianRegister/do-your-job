@@ -40,4 +40,5 @@ static func run(st: CareerState, year: int) -> int:
 		book.erase(id2)
 	if not gone.is_empty():
 		st.log_event("league", "The league archives are cleaned out: %d long-retired players are forgotten." % gone.size())
+	CoachCarousel.purge(st, year)      # (and the coaches retired long ago)
 	return gone.size()

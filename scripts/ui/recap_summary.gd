@@ -22,10 +22,11 @@ var team_rows: Array = []             # [label, user value, opp value]
 ## The order the player's groups are shown in (groups with no rows are left out).
 const PLAYER_ORDER: Array = ["PLAYING TIME", "PASS RUSH", "COVERAGE", "RUN DEFENSE AND TACKLING", "RUSHING", "RECEIVING", "BLOCKING",
 	"KICKING", "PUNTING", "SNAPPING", "SPECIAL TEAMS", "DISCIPLINE", "DECISIONS", "TEAM WHILE YOU PLAYED", "IMPACT ON THE GAME", "OTHER"]
-const TEAM_GROUPS: Array = [["SCORING AND VOLUME", ["Points", "Total yards", "Plays", "First downs", "Explosive plays (run 10+, pass 20+)"]],
-	["MOVING THE BALL", ["Rushing", "Passing", "EPA per play (pass / rush / all)"]],
-	["TURNOVERS AND MISTAKES", ["Sacks taken", "Interceptions thrown", "Fumbles lost", "Penalties"]]]
-const LOWER_BETTER: Array = ["Sacks taken", "Interceptions thrown", "Fumbles lost", "Penalties"]
+const TEAM_GROUPS: Array = [["SCORING AND VOLUME", ["Points", "Total yards", "Plays", "First downs", "3rd down conversions", "4th down conversions", "Explosive plays (run 10+, pass 20+)"]],
+	["MOVING THE BALL", ["Rushing", "QB scrambles", "Passing", "EPA per play (pass / rush / all)", "Success rate (pass / rush / all)"]],
+	["PROTECTION", ["OL pass protection", "Sacks taken"]],
+	["TURNOVERS AND MISTAKES", ["Interceptions thrown", "Fumbles lost", "Penalties", "Pass interference (DPI / OPI)"]]]
+const LOWER_BETTER: Array = ["Sacks taken", "Interceptions thrown", "Fumbles lost", "Penalties", "Pass interference (DPI / OPI)"]
 
 
 func _ready() -> void:
@@ -377,11 +378,19 @@ func _team_group(v: VBoxContainer, title: String, rows: Array) -> void:
 		v.add_child(_compare_row(String(r[0]), String(r[1]), String(r[2])))
 
 
-## The number a team row is compared on (yards for rushing and passing, the first number otherwise; EPA: the all-plays value).
+## The number a team row is compared on (yards for rushing, scrambles and passing, the first number otherwise; EPA: the all-plays value).
 static func compare_value(label: String, text: String) -> float:
 	if label.begins_with("EPA"):
 		var parts: PackedStringArray = text.split("/")
 		return float(parts[parts.size() - 1].strip_edges()) if parts.size() > 0 else 0.0
+	if label.begins_with("Success rate"):      # compared on the overall rate (the last part, "45%"), -1 = no plays
+		var last: String = text.get_slice("/", text.get_slice_count("/") - 1).strip_edges()
+		return -1.0 if last == "-" or last.is_empty() else last.trim_suffix("%").to_float()
+	if label.ends_with("pass protection") or label.ends_with("down conversions") or label.begins_with("Explosive plays"):      # compared on the rate (the % in brackets; lower is better for pressure), -1 = no snaps / attempts
+		var pm := RegEx.new()
+		pm.compile("\\((\\d+(\\.\\d+)?)%\\)")
+		var hit: RegExMatch = pm.search(text)
+		return float(hit.get_string(1)) if hit != null else -1.0
 	var re := RegEx.new()
 	re.compile("(?<!\\d)-?\\d+(\\.\\d+)?")      # a minus after a digit is a separator ("12-80"), otherwise a sign ("-3")
 	var nums: Array = []
@@ -389,8 +398,10 @@ static func compare_value(label: String, text: String) -> float:
 		nums.append(float(m.get_string()))
 	if nums.is_empty():
 		return 0.0
-	if label == "Rushing" and nums.size() > 1:
+	if (label == "Rushing" or label == "QB scrambles") and nums.size() > 1:      # (scrambles: "3 for 24 yds", on the yards)
 		return float(nums[1])
+	if label.begins_with("Pass interference") and nums.size() > 2:      # "2 for 37 yds / 1": every flag, DPI and OPI
+		return float(nums[0]) + float(nums[2])
 	if label == "Passing" and nums.size() > 2:
 		return float(nums[2])
 	return float(nums[0])
@@ -405,9 +416,12 @@ func _compare_row(label: String, a: String, b: String) -> Control:
 	box.add_child(top)
 	var va: float = compare_value(label, a)
 	var vb: float = compare_value(label, b)
-	var lower: bool = LOWER_BETTER.has(label)
+	var lower: bool = LOWER_BETTER.has(label) or label.ends_with("pass protection")
 	var a_wins: bool = (va < vb) if lower else (va > vb)
 	var b_wins: bool = (vb < va) if lower else (vb > va)
+	if va < 0.0 or vb < 0.0:      # a side with no value ("-": no pass-pro snaps) is not compared
+		a_wins = false
+		b_wins = false
 	var al := _label(a, 15, "good" if a_wins else "text", false)
 	al.custom_minimum_size = Vector2(120, 0)
 	top.add_child(al)
@@ -419,7 +433,7 @@ func _compare_row(label: String, a: String, b: String) -> Control:
 	bl.custom_minimum_size = Vector2(120, 0)
 	bl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	top.add_child(bl)
-	if not label.begins_with("EPA"):
+	if not label.begins_with("EPA") and not label.ends_with("pass protection"):
 		var bar := ShareBar.new()
 		bar.left = maxf(va, 0.0)
 		bar.right = maxf(vb, 0.0)

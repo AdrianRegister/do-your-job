@@ -20,6 +20,7 @@ var _book: Dictionary
 var _rosters: Dictionary
 var _taken: Dictionary = {}
 var _bars: Dictionary = {}       # detail -> what a good starter is there (DraftNeed.bars), computed at the first pick
+var modes: Dictionary = {}       # team id -> its GM's window (GeneralManager.modes): how it weighs need and readiness (TalentFlow.WINDOW_DRAFT)
 
 
 func _init(book: Dictionary = {}, rosters: Dictionary = {}, draft_year: int = 2026) -> void:
@@ -102,6 +103,7 @@ func ai_choice(team_id: String, rng: RandomNumberGenerator) -> String:
 	var cur_round: int = picks.size() / maxi(order.size(), 1) + 1
 	var best_id: String = ""
 	var best: float = -1e9
+	var taste: Dictionary = TalentFlow.WINDOW_DRAFT.get(String(modes.get(team_id, "balanced")), TalentFlow.WINDOW_DRAFT["balanced"])
 	var avail: Array = available()
 	for i in mini(40, avail.size()):
 		var rec: PlayerRecord = _book[avail[i]]
@@ -109,7 +111,8 @@ func ai_choice(team_id: String, rng: RandomNumberGenerator) -> String:
 		var nd: float = DraftNeed.need(roster, _book, det, float(_bars.get(det, 70.0)), int(counts.get(det, 0)) + int(took.get(det, 0)), int(took.get(det, 0)))
 		if cur_round == 1 and took_r1.has(TalentFlow.POSITION_OF[det]) and nd < 0.8:
 			continue
-		var s: float = float(rec.combine["stock"]) + float(DraftNeed.PREMIUM.get(det, 0.0)) + float(DraftNeed.NEED_WEIGHT.get(det, 0.0)) * nd + rng.randfn(0.0, 1.5)
+		var s: float = float(rec.combine["stock"]) + float(DraftNeed.PREMIUM.get(det, 0.0)) + float(DraftNeed.NEED_WEIGHT.get(det, 0.0)) * nd * float(taste["need"]) + rng.randfn(0.0, 1.5)
+		s += (TalentFlow._value_for(rec, float(taste["now"])) - TalentFlow._value(rec))      # a team going for it likes the ready man, a rebuild the upside
 		if s > best:
 			best = s
 			best_id = String(avail[i])

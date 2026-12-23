@@ -13,12 +13,13 @@ const RED := "bad"
 const CATEGORIES: Dictionary = {
 	"overview": [["SNAPS", "snaps", 0], ["PASS YDS", "pass_yds", 0], ["RUSH YDS", "rush_yds", 0], ["REC YDS", "rec_yds", 0], ["TKL", "tkl", 0], ["SACKS", "sacks", 1],
 			["PRESS", "pressures", 0], ["INT", "def_ints", 0], ["PD", "pd", 0]],
-	"passing": [["SNAPS", "snaps", 0], ["CMP", "pass_cmp", 0], ["ATT", "pass_att", 0], ["YDS", "pass_yds", 0], ["TD", "pass_td", 0], ["INT", "ints", 0], ["SACKED", "sacked", 0]],
-	"rushing": [["SNAPS", "snaps", 0], ["CAR", "rush_att", 0], ["YDS", "rush_yds", 0], ["YPC", "ypc", 1], ["TD", "rush_td", 0]],
-	"receiving": [["SNAPS", "snaps", 0], ["TGT", "tgt", 0], ["REC", "rec", 0], ["YDS", "rec_yds", 0], ["YPR", "ypr", 1], ["TD", "rec_td", 0], ["DROPS", "drops", 0]],
+	"passing": [["SNAPS", "snaps", 0], ["CMP", "pass_cmp", 0], ["ATT", "pass_att", 0], ["YDS", "pass_yds", 0], ["TD", "pass_td", 0], ["INT", "ints", 0], ["SACKED", "sacked", 0],
+			["CAR", "rush_att", 0], ["RUSH YDS", "rush_yds", 0]],
+	"rushing": [["SNAPS", "snaps", 0], ["CAR", "rush_att", 0], ["YDS", "rush_yds", 0], ["YPC", "ypc", 1], ["TD", "rush_td", 0], ["SCR", "scrambles", 0], ["SCR YDS", "scr_yds", 0], ["FUM", "fum", 0], ["LOST", "fum_lost", 0]],
+	"receiving": [["SNAPS", "snaps", 0], ["TGT", "tgt", 0], ["REC", "rec", 0], ["YDS", "rec_yds", 0], ["YPR", "ypr", 1], ["TD", "rec_td", 0], ["DROPS", "drops", 0], ["FUM", "fum", 0], ["LOST", "fum_lost", 0], ["OPI", "opi", 0], ["PEN", "pen", 0]],
 	"defense": [["SNAPS", "snaps", 0], ["TKL", "tkl", 0], ["SOLO", "solo", 0], ["AST", "ast", 0], ["TFL", "tfl", 1], ["SACKS", "sacks", 1], ["PRESS", "pressures", 0],
-			["INT", "def_ints", 0], ["PD", "pd", 0], ["FF", "ff", 0], ["FR", "fr", 0], ["TGT", "cov_tgt", 0], ["REC ALW", "cov_rec", 0], ["YDS ALW", "cov_yds", 0]],
-	"blocking": [["SNAPS", "snaps", 0], ["PASS SNAPS", "o_rush", 0], ["PRESS ALW", "pressures_allowed", 0], ["RUN REPS", "o_block", 0], ["RUN WINS", "o_block_w", 0], ["RUN WIN%", "runwin", 0]],
+			["INT", "def_ints", 0], ["PD", "pd", 0], ["FF", "ff", 0], ["FR", "fr", 0], ["TGT", "cov_tgt", 0], ["REC ALW", "cov_rec", 0], ["YDS ALW", "cov_yds", 0], ["DPI", "dpi", 0], ["PEN", "pen", 0]],
+	"blocking": [["SNAPS", "snaps", 0], ["PASS SNAPS", "o_rush", 0], ["PRESS ALW", "pressures_allowed", 0], ["REPS/PRESS", "pp_per", 1], ["PRESS%", "pp_pct", 1], ["RUN REPS", "o_block", 0], ["RUN WINS", "o_block_w", 0], ["RUN WIN%", "runwin", 0], ["PEN", "pen", 0]],
 }
 const CATEGORY_ORDER: Array = ["overview", "passing", "rushing", "receiving", "defense", "blocking"]
 const DEFAULT_SORT: Dictionary = {"overview": "rating", "passing": "pass_yds", "rushing": "rush_yds", "receiving": "rec_yds", "defense": "tkl", "blocking": "o_block"}
@@ -142,7 +143,17 @@ func _val(r: Dictionary, key: String) -> float:
 			return 100.0 * float(d.get("o_block_w", 0.0)) / float(d.get("o_block", 0.0)) if float(d.get("o_block", 0.0)) > 0.0 else 0.0
 		"pos":
 			return float(r["order"])
+		"pp_per", "pp_pct":      # OL only (the NFL's pressure rate allowed); -1 = not shown. No pressure: his snaps (a lower bound)
+			var reps: float = float(d.get("pp_snaps", 0.0))
+			if not RecapTable.is_ol(String(r["label"])) or reps <= 0.0:
+				return -1.0
+			var pr: float = float(d.get("pp_press", 0.0))
+			return reps / maxf(pr, 1.0) if key == "pp_per" else 100.0 * pr / reps
 	return float(d.get(key, 0.0))
+
+
+static func is_ol(label: String) -> bool:
+	return label in ["LT", "LG", "C", "RG", "RT"]
 
 
 ## A category lists the players it is about (passers, ball carriers, targets, defenders, blockers); the overview lists everyone.
@@ -261,7 +272,12 @@ func _refresh() -> void:
 		it.set_text_alignment(3, HORIZONTAL_ALIGNMENT_CENTER)
 		for j2 in cols.size():
 			var ck: String = String(cols[j2][1])
-			it.set_text(4 + j2, _fmt(_val(r2, ck), int(cols[j2][2]), ck != "snaps"))
+			var cv: float = _val(r2, ck)
+			if ck == "pp_per" or ck == "pp_pct":
+				var clean: bool = cv >= 0.0 and float((r2["d"] as Dictionary).get("pp_press", 0.0)) <= 0.0
+				it.set_text(4 + j2, "-" if cv < 0.0 else ("%d+" % roundi(cv) if clean and ck == "pp_per" else "%.1f" % cv))
+			else:
+				it.set_text(4 + j2, _fmt(cv, int(cols[j2][2]), ck != "snaps"))
 			it.set_text_alignment(4 + j2, HORIZONTAL_ALIGNMENT_RIGHT)
 			if 4 + j2 == sort_col:
 				it.set_custom_bg_color(4 + j2, UiTheme.col("primary_soft"))

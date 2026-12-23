@@ -17,6 +17,7 @@ static func run(st: CareerState) -> Dictionary:
 				if id == st.user_player_id:
 					st.log_event("award", "%s win the Super Bowl: %s is a champion." % [roster.display_name(), rec.name])
 	CareerAwards.summarize_season(st, year)
+	PerformanceReview.run_season(st)      # the owners' and head coaches' reviews of the season (results over expected)
 	var s: Standings = CareerSeason.standings(st)
 	var rec_row: Dictionary = {"year": year, "champion": champion, "standings": s.order(st.league.team_ids()), "awards": {"winners": aw["winners"], "all_pro_1": aw["all_pro_1"], "all_pro_2": aw["all_pro_2"], "pro_bowl": aw["pro_bowl"], "candidates": aw["candidates"]},
 			"playoffs": _playoff_record(st)}

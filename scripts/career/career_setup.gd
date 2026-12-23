@@ -23,6 +23,9 @@ static func start_league(st: CareerState) -> Array:
 	Contracts.ensure(st)      # every player's contract and the league's salary level
 	PickBook.ensure(st)
 	GeneralManager.ensure(st)
+	GeneralManager.declare_windows(st, st.calendar.year())
+	CoachingStaff.ensure(st)      # the coaches as people
+	CoachContracts.ensure(st)     # their deals (paid by the owners, outside the cap)
 	return loaded
 
 
@@ -33,6 +36,7 @@ static func prepare_draft(st: CareerState) -> DraftEngine:
 	var yr: int = year
 	var ids: Array = DraftEngine.generate_class(st.players, year, CLASS_PER_TEAM * st.league.team_count(), st.rng(), func() -> String: return st.new_player_id(yr))
 	var eng := DraftEngine.new(st.players, st.rosters, year)
+	eng.modes = GeneralManager.modes(st)
 	eng.class_ids = ids
 	var user: PlayerRecord = st.user_player()
 	if user != null:
@@ -50,7 +54,9 @@ static func prepare_draft(st: CareerState) -> DraftEngine:
 
 
 static func engine(st: CareerState) -> DraftEngine:
-	return DraftEngine.from_dict(st.draft, st.players, st.rosters)
+	var eng: DraftEngine = DraftEngine.from_dict(st.draft, st.players, st.rosters)
+	eng.modes = GeneralManager.modes(st)
+	return eng
 
 
 ## Runs the user's combine with his choices and refreshes his draft stock.

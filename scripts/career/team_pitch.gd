@@ -6,7 +6,7 @@ extends RefCounted
 const PHILOSOPHY: Dictionary = {
 	"win_now": {"label": "WIN NOW", "text": "pays picks for veterans and wants to win this year"},
 	"balanced": {"label": "BALANCED", "text": "builds through both the draft and veterans"},
-	"builder": {"label": "REBUILDING", "text": "sells veterans, collects picks and builds around young players"},
+	"rebuild": {"label": "REBUILDING", "text": "sells veterans, collects picks and builds around young players"},
 }
 
 
@@ -20,7 +20,7 @@ static func build(st: CareerState, tid: String, user: PlayerRecord, offer: Dicti
 	var r: TeamRoster = st.rosters[tid]
 	var rt: Dictionary = MatchupPreview.league_ratings(st)[tid]
 	var gm: Dictionary = GeneralManager.of(st, tid)
-	var phil: Dictionary = PHILOSOPHY.get(String(gm.get("philosophy", "balanced")), PHILOSOPHY["balanced"])
+	var phil: Dictionary = PHILOSOPHY.get(GeneralManager.mode(gm), PHILOSOPHY["balanced"])      # the window he declared this season
 	var year: int = st.calendar.year()
 	# last season
 	var last_rec: String = "no record"
@@ -77,6 +77,7 @@ static func build(st: CareerState, tid: String, user: PlayerRecord, offer: Dicti
 		"last_record": last_rec, "last_pct": last_pct, "champion": champion,
 		"gm": String(gm.get("name", "?")), "gm_since": int(gm.get("since", 0)), "mode": String(phil["label"]), "mode_text": String(phil["text"]), "trend": trend,
 		"hc": String(co.get("head_coach", "?")), "oc": String((co.get("oc", {}) as Dictionary).get("name", "?")), "oc_rating": int((co.get("oc", {}) as Dictionary).get("play_calling", 0)),
+		"oc_title": String((co.get("oc", {}) as Dictionary).get("title", "OC")), "dc_title": String((co.get("dc", {}) as Dictionary).get("title", "DC")),
 		"dc": String((co.get("dc", {}) as Dictionary).get("name", "?")), "dc_rating": int((co.get("dc", {}) as Dictionary).get("play_calling", 0)),
 		"st": String((co.get("st", {}) as Dictionary).get("name", "?")), "st_rating": int((co.get("st", {}) as Dictionary).get("play_calling", 0)),
 		"style": String(r.style), "cap_space": Contracts.cap_k(year) - payroll_after, "avg_age": (age_sum / float(maxi(age_n, 1))),

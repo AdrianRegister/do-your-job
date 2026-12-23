@@ -169,6 +169,32 @@ static func tendencies(calls: Dictionary, to_go: int, pb: Playbook = null, sit: 
 	return out
 
 
+## How much more (or less) often the OC calls a quarterback run (a play tagged qb_run) for this quarterback: rules.qb_run_calls,
+## a curve over his mobility (a dual threat gets them often, a pocket passer almost never; the sneak keeps a floor). 1 for other plays.
+static func qb_run_mult(pb: Playbook, play: Dictionary, qb: Player) -> float:
+	var tags: Array = play.get("tags", [])
+	var cfg: Dictionary = pb.rules.get("qb_run_calls", {})
+	if not tags.has("qb_run") or cfg.is_empty() or qb == null:
+		return 1.0
+	var curve: Array = cfg["curve"]
+	var mob: float = qb.stat("mobility")
+	var m: float = float(curve[curve.size() - 1][1])
+	if mob <= float(curve[0][0]):
+		m = float(curve[0][1])
+	else:
+		for i in range(1, curve.size()):
+			if mob <= float(curve[i][0]):
+				var x0: float = float(curve[i - 1][0])
+				var x1: float = float(curve[i][0])
+				m = lerpf(float(curve[i - 1][1]), float(curve[i][1]), (mob - x0) / (x1 - x0))
+				break
+	var floors: Dictionary = cfg.get("floor", {})
+	for t in tags:
+		if floors.has(String(t)):
+			m = maxf(m, float(floors[String(t)]))
+	return m
+
+
 ## How strongly a coordinator leans toward counters: ~0.09 for an elite one, 0 at 55, negative below.
 static func counter_strength(play_calling: float) -> float:
 	return (play_calling - 55.0) / 45.0 * 0.07
@@ -397,8 +423,9 @@ static func call_pair(pb: Playbook, off_team: Team, def_team: Team, to_go: int, 
 	var o_ids: Array = pb.offense.keys()
 	var o_w: Array = []
 	var oi: int = 0
+	var qb: Player = off_team.player_at("QB")
 	for o in o_ids:
-		o_w.append(float(off_tend[o]) * exp(k_o * float((def_e["adv"] as Array)[oi])))
+		o_w.append(float(off_tend[o]) * exp(k_o * float((def_e["adv"] as Array)[oi])) * qb_run_mult(pb, pb.offense[o], qb))
 		oi += 1
 	var o_id: String = _weighted_pick(o_ids, o_w, rng)
 
@@ -449,7 +476,8 @@ static func call_pair(pb: Playbook, off_team: Team, def_team: Team, to_go: int, 
 			var a2: float = pb.scheme_adv(String(o), d_id)
 			if a2 > cur_o_adv + 0.5:
 				cand_o.append(String(o))
-				cand_ow.append(exp(COUNTER_SHARPNESS * (a2 - max_o_adv)) * sit_mult(pb, sit, pb.offense[String(o)].get("tags", []), "off"))   # he still respects down and distance
+				cand_ow.append(exp(COUNTER_SHARPNESS * (a2 - max_o_adv)) * sit_mult(pb, sit, pb.offense[String(o)].get("tags", []), "off")
+						* qb_run_mult(pb, pb.offense[String(o)], qb))   # he still respects down and distance, and his quarterback's legs
 		var best_o: String = o_id if cand_o.is_empty() else _weighted_pick(cand_o, cand_ow, rng)
 		if best_o != o_id:
 			o_id = best_o

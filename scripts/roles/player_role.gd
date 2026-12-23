@@ -19,6 +19,9 @@ var cv_yards: int = 0
 var cv_target: String = ""
 var cv_td: bool = false
 var cv_defended: String = ""
+var cv_fumble: bool = false          # the ball came out on the last snap ...
+var cv_lost: bool = false            # ... and the defense has it
+var cv_forced: String = ""           # who forced it
 var light: bool = false               # a shadow role grading an AI player: skips the choice / read bookkeeping (it never reaches the grade)
 var strict_snaps: bool = false        # career: a snap only counts when his slot is in the personnel / package on the field
 
@@ -204,7 +207,7 @@ func record(_ctx: PlayContext, _res: PlayResult) -> void:
 ## losing one on a throw-away or incompletion must not hurt (or help) the player.
 func rep_mattered(m: Matchup, res: PlayResult) -> bool:
 	if m != null and m.role == "screen":
-		return res.outcome == "complete"
+		return res.pass_outcome() == "complete"
 	return true
 
 
@@ -493,7 +496,10 @@ func note_momentum(_delta: float, _level: float) -> void:
 
 ## Remembers how the snap ended so the rep text can agree with it.
 func note_cover_result(res: PlayResult) -> void:
-	cv_outcome = res.outcome
+	cv_outcome = res.pass_outcome()      # (a catch fumbled away is still a catch: the coverage text agrees with that)
+	cv_fumble = res.lines.has("FUMBLE!")
+	cv_lost = res.outcome == "fumble_lost"
+	cv_forced = res.forced_by
 	cv_yards = res.yards
 	cv_target = res.target_slot
 	cv_td = res.touchdown
@@ -532,8 +538,10 @@ func cover_win_text(m: Matchup, foe: String, dominant: bool) -> String:
 func carry_win_text(foe: String, dominant: bool) -> String:
 	if cv_td:
 		return "You get a hand on %s, but he breaks free and scores." % foe if dominant else "You get to %s, but he is already in the end zone." % foe
-	if cv_outcome == "fumble_lost":
-		return "You jar the ball loose from %s!" % foe
+	if cv_fumble and cv_forced == slot:
+		return ("You jar the ball loose from %s, and the defense has it!" if cv_lost else "You jar the ball loose from %s, but the offense falls on it.") % foe
+	if cv_lost:
+		return "You are in on %s, and the ball comes out: the defense has it!" % foe
 	if cv_yards >= 4:
 		return "You are in on %s, but he drags you for %s." % [foe, _yards_text(cv_yards)]
 	if cv_yards >= 1:

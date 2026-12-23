@@ -165,7 +165,7 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			# only the defender the quarterback actually threw against is credited
 			if res.target_slot == rm.off_slot and rm.role == "route":
 				tally["targets"] += 1
-				match res.outcome:
+				match res.pass_outcome():      # (a catch fumbled away is still a completion allowed)
 					"complete":
 						tally["completions"] += 1
 						tally["cov_yards"] += res.yards
@@ -183,8 +183,6 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 							tally["dropped"] += 1
 						else:
 							tally["qb_miss"] += 1
-					"penalty":
-						tally["pi"] += 1
 		elif rm.role == "rush":
 			tally["blitz_reps"] += 1
 			tally["blitz_wins"] += 1 if won else 0
@@ -193,14 +191,14 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 			tally["support_wins"] += 1 if won else 0
 	if res.broken.has(slot):
 		tally["missed"] += res.broken.count(slot)      # the carrier / receiver broke his tackle (tackling against elusiveness)
-	if res.penalty_kind == "pi" and res.penalty_def == slot:
-		pass
+	if res.penalty_kind == "pi" and res.penalty_def == slot:      # (only the defender flagged: it may be the help safety, not the man on him)
+		tally["pi"] += 1
 	if _window_int(res):
 		tally["ints"] += 1
 	apply_defense_credit(ctx, res)   # tackles, assists, sacks, forced fumbles, recoveries (NFL-style)
-	if res.outcome == "complete" or res.outcome == "incomplete" or res.outcome == "interception":
+	if ["complete", "incomplete", "interception"].has(res.pass_outcome()):
 		tally["team_pass_att"] += 1
-		tally["team_pass_yds"] += res.yards if res.outcome == "complete" else 0
+		tally["team_pass_yds"] += res.yards if res.pass_outcome() == "complete" else 0
 	elif is_run and (res.outcome == "run" or res.outcome == "fumble_lost"):
 		tally["team_run_att"] += 1
 		tally["team_run_yds"] += res.yards
@@ -454,7 +452,11 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 				if res.yards >= 15 or res.explosive:
 					delta -= 0.6
 					avoid -= 0.4
-			"penalty":
-				delta -= 0.8
-				note = "Your pass interference flag gives the offense a gift."
+	if res.penalty_kind == "pi" and res.penalty_def == slot:
+		delta -= 0.8
+		note = "Your pass interference flag gives the offense a gift."
+	if res.rec_fumble and res.forced_by == slot:      # he took the ball off a receiver after the catch
+		delta += 1.0 if res.outcome == "fumble_lost" else 0.4
+		note = ("Your big hit after the catch knocks the ball loose!" if res.fumble_hit == slot else "You punch the ball out after the catch!") \
+				+ (" The defense has it!" if res.outcome == "fumble_lost" else "")
 	return {"delta": delta, "note": note, "flavor": avoid}

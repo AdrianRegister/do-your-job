@@ -47,11 +47,16 @@ const TAB_GAME := 4
 # "This play": before the snap your assignment, odds and choices; after it, the result
 var play_head: Label
 var note_box: RichTextLabel           # a snap you are not in (the sideline, the bench, special teams)
-var pre_box: VBoxContainer
+# the pre-snap card (popup)
+var popup_root: Control
+var pop_title: Label
+var pop_calls: RichTextLabel
 var pop_assign: RichTextLabel
-var alerts_box: RichTextLabel         # motion, shifts, mismatches, audibles
-var odds_pct: Label
-var choices_wrap: VBoxContainer
+var pop_snap: Button
+var pop_hide: Button
+var _popup_hidden: bool = false
+var _pop_calls_text: String = ""
+var _pop_assign_text: String = ""
 var res_box: VBoxContainer
 var rep_panel: PanelContainer
 var rep_title: Label
@@ -59,7 +64,7 @@ var rep_sub: Label
 var rep_detail: Label
 var res_text: RichTextLabel
 var _pending_res: Dictionary = {}
-var pop_calls: RichTextLabel          # "The look": both calls, the coordinators, personnel and formation
+var look_text: RichTextLabel          # "The look": both calls, the coordinators, personnel and formation
 var log_box: RichTextLabel
 var action_btn: Button
 var you_panel: StatPanel
@@ -94,6 +99,7 @@ func _ready() -> void:
 
 	_build_menu()
 	_build_game()
+	_build_popup()
 	_show_menu()
 
 
@@ -806,57 +812,6 @@ func _build_play_page(v: VBoxContainer) -> void:
 	note_box = _card_text()
 	v.add_child(note_box)
 
-	pre_box = VBoxContainer.new()
-	pre_box.add_theme_constant_override("separation", UiTheme.sp(6))
-	v.add_child(pre_box)
-	pre_box.add_child(_section_head("YOUR ASSIGNMENT"))
-	pop_assign = _card_text()
-	pre_box.add_child(pop_assign)
-	alerts_box = _card_text()
-	alerts_box.add_theme_font_size_override("normal_font_size", UiTheme.fs(14))
-	alerts_box.add_theme_font_size_override("bold_font_size", UiTheme.fs(14))
-	alerts_box.add_theme_font_size_override("italics_font_size", UiTheme.fs(14))
-	pre_box.add_child(alerts_box)
-	# the odds: the win chance large beside its bar, the parts of it under
-	var odds_card := UiTheme.card("soft")
-	pre_box.add_child(odds_card)
-	var ov := VBoxContainer.new()
-	ov.add_theme_constant_override("separation", UiTheme.sp(4))
-	odds_card.add_child(ov)
-	var oh := HBoxContainer.new()
-	oh.add_theme_constant_override("separation", UiTheme.sp(12))
-	ov.add_child(oh)
-	var ol := VBoxContainer.new()
-	ol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ol.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	ol.add_theme_constant_override("separation", UiTheme.sp(4))
-	oh.add_child(ol)
-	ol.add_child(_section_head("WIN CHANCE"))
-	odds_bar = ProgressBar.new()
-	odds_bar.min_value = 0
-	odds_bar.max_value = 100
-	odds_bar.show_percentage = false
-	odds_bar.custom_minimum_size = Vector2(0, 12)
-	ol.add_child(odds_bar)
-	odds_pct = Label.new()
-	odds_pct.add_theme_font_size_override("font_size", UiTheme.fs(30))
-	UiTheme.role(odds_pct, GOLD)
-	oh.add_child(odds_pct)
-	odds_label = _card_text()
-	odds_label.tooltip_text = "Rating points on your rep. Game plan: your coordinator's call and the momentum. Preparation: scheme mastery, film study and readiness. Your choices: the picks below (a read-driven pick stays hidden)."
-	odds_label.add_theme_font_size_override("normal_font_size", UiTheme.fs(14))
-	odds_label.add_theme_font_size_override("bold_font_size", UiTheme.fs(14))
-	ov.add_child(odds_label)
-	choices_wrap = VBoxContainer.new()
-	choices_wrap.add_theme_constant_override("separation", UiTheme.sp(6))
-	pre_box.add_child(choices_wrap)
-	choices_wrap.add_child(_section_head("YOUR CHOICES"))
-	decision_box = VBoxContainer.new()
-	decision_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	decision_box.add_theme_constant_override("separation", UiTheme.sp(10))
-	decision_box.visible = false
-	choices_wrap.add_child(decision_box)
-
 	res_box = VBoxContainer.new()
 	res_box.add_theme_constant_override("separation", UiTheme.sp(8))
 	res_box.visible = false
@@ -881,11 +836,11 @@ func _build_play_page(v: VBoxContainer) -> void:
 
 func _build_look_page(v: VBoxContainer) -> void:
 	v.add_child(_section_head("THE CALLS AND THE LOOK"))
-	pop_calls = _card_text()
-	pop_calls.add_theme_font_size_override("normal_font_size", UiTheme.fs(15))
-	pop_calls.add_theme_font_size_override("bold_font_size", UiTheme.fs(15))
-	pop_calls.add_theme_font_size_override("italics_font_size", UiTheme.fs(15))
-	v.add_child(pop_calls)
+	look_text = _card_text()
+	look_text.add_theme_font_size_override("normal_font_size", UiTheme.fs(15))
+	look_text.add_theme_font_size_override("bold_font_size", UiTheme.fs(15))
+	look_text.add_theme_font_size_override("italics_font_size", UiTheme.fs(15))
+	v.add_child(look_text)
 
 
 func _build_matchup_page(v: VBoxContainer) -> void:
@@ -1059,44 +1014,161 @@ func _card_text(fit: bool = true) -> RichTextLabel:
 	return r
 
 
-## The "This play" tab before a snap you are in: your assignment, the alerts of the look, the odds and your choices. `calls` (both
-## calls, the coordinators, the look) goes to "The look".
-func _show_presnap_card(calls: String, assign: String, alerts: String = "") -> void:
+## Everything you need to know before the snap, in one card: the calls, your assignment, your choices and
+## a summary of the matchup odds. Built once; refreshed for every snap you are in.
+func _build_popup() -> void:
+	popup_root = Control.new()
+	popup_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	popup_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	popup_root.visible = false
+	add_child(popup_root)
+	var dim := ColorRect.new()
+	dim.color = UiTheme.col("dim")
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	popup_root.add_child(dim)
+
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.07
+	panel.anchor_right = 0.93
+	panel.anchor_top = 0.015
+	panel.anchor_bottom = 0.985
+	panel.theme_type_variation = &"Card"
+	popup_root.add_child(panel)
+
+	var mg := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		mg.add_theme_constant_override("margin_" + side, UiTheme.sp(18))
+	panel.add_child(mg)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", UiTheme.sp(9))
+	mg.add_child(vb)
+
+	pop_title = Label.new()
+	pop_title.add_theme_font_size_override("font_size", UiTheme.fs(22))
+	pop_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_wrap(pop_title)
+	vb.add_child(pop_title)
+	vb.add_child(HSeparator.new())
+
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", UiTheme.sp(32))
+	vb.add_child(cols)
+	var lc := VBoxContainer.new()
+	lc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lc.size_flags_stretch_ratio = 1.5
+	lc.add_theme_constant_override("separation", UiTheme.sp(6))
+	cols.add_child(lc)
+	lc.add_child(_section_head("PLAY CALLS"))
+	pop_calls = _card_text()
+	lc.add_child(pop_calls)
+
+	var rc := VBoxContainer.new()
+	rc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rc.add_theme_constant_override("separation", UiTheme.sp(6))
+	cols.add_child(rc)
+	rc.add_child(_section_head("PLAY SUMMARY"))
+	odds_label = _card_text()
+	rc.add_child(odds_label)
+	odds_bar = ProgressBar.new()
+	odds_bar.min_value = 0
+	odds_bar.max_value = 100
+	odds_bar.show_percentage = false
+	odds_bar.custom_minimum_size = Vector2(0, 18)
+	rc.add_child(odds_bar)
+	rc.add_child(_section_head("YOUR ASSIGNMENT"))
+	pop_assign = _card_text()
+	rc.add_child(pop_assign)
+
+	vb.add_child(HSeparator.new())
+	vb.add_child(_section_head("YOUR CHOICES"))
+	var cs := ScrollContainer.new()
+	cs.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	cs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	cs.custom_minimum_size = Vector2(0, 140)
+	vb.add_child(cs)
+	decision_box = VBoxContainer.new()
+	decision_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	decision_box.add_theme_constant_override("separation", UiTheme.sp(16))
+	decision_box.visible = false
+	cs.add_child(decision_box)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", UiTheme.sp(12))
+	vb.add_child(row)
+	pop_hide = Button.new()
+	pop_hide.text = "Peek at the field"
+	pop_hide.custom_minimum_size = Vector2(190, 52)
+	pop_hide.pressed.connect(_hide_popup)
+	row.add_child(pop_hide)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(sp)
+	pop_snap = UiTheme.button("", "primary")
+	pop_snap.text = "Snap the ball"
+	pop_snap.custom_minimum_size = Vector2(300, 52)
+	pop_snap.add_theme_font_size_override("font_size", UiTheme.fs(20))
+	pop_snap.pressed.connect(_on_action)
+	row.add_child(pop_snap)
+
+
+func _open_popup(calls: String, assign: String) -> void:
+	_pop_calls_text = calls
+	_pop_assign_text = assign
+	pop_title.text = "PRE-SNAP  -  " + game.status_text()
 	pop_calls.clear()
 	pop_calls.append_text(UiTheme.bb(calls))
 	pop_assign.clear()
-	pop_assign.append_text(UiTheme.bb(assign.replace("\n\n", "\n").strip_edges()))
-	alerts_box.clear()
-	alerts_box.append_text(UiTheme.bb(alerts.strip_edges()))
-	alerts_box.visible = alerts.strip_edges() != ""
-	note_box.visible = false
-	res_box.visible = false
-	pre_box.visible = true
-	choices_wrap.visible = decision_box.visible
-	play_head.visible = false      # (the assignment heads the card)
-	action_btn.text = "Snap the ball"
+	pop_assign.append_text(UiTheme.bb(assign))
+	pop_snap.text = "Snap the ball"
 	if ctx != null and ctx.kind != "scrimmage":
-		action_btn.text = {"punt": "Punt it", "kickoff": "Kick off"}.get(ctx.kind, "Kick it")
+		pop_snap.text = {"punt": "Punt it", "kickoff": "Kick off"}.get(ctx.kind, "Kick it")
+	pop_snap.disabled = false
+	_popup_hidden = false
+	popup_root.visible = true
+	action_btn.visible = false
+	# the side panel behind it: "The look" keeps the calls, "This play" says where the card is
+	look_text.clear()
+	look_text.append_text(UiTheme.bb(calls))
+	res_box.visible = false
+	note_box.visible = true
+	note_box.clear()
+	note_box.append_text(UiTheme.bb("[color=#9aa7b8]Your play card is open: make your calls there and snap the ball.[/color]"))
+	play_head.visible = true
+	play_head.text = "BEFORE THE SNAP"
 	_show_tab(TAB_PLAY)
+
+
+func _close_popup() -> void:
+	popup_root.visible = false
+	_popup_hidden = false
+	action_btn.visible = true
+
+
+## Lets the player look at the field before committing; the main button reopens the card.
+func _hide_popup() -> void:
+	popup_root.visible = false
+	_popup_hidden = true
+	action_btn.visible = true
+	action_btn.text = "Open the play card"
+	note_box.clear()
+	note_box.append_text(UiTheme.bb("[color=#9aa7b8]Look at the field, then open the play card again to make your calls and snap.[/color]"))
 
 
 ## "This play" for a snap you are not in: what is going on, in a line.
 func _show_note(note: String) -> void:
-	pre_box.visible = false
 	res_box.visible = false
 	note_box.visible = note != ""
 	note_box.clear()
 	note_box.append_text(UiTheme.bb(note))
 	play_head.visible = true
 	play_head.text = "THIS SNAP"
-	pop_calls.clear()
-	pop_calls.append_text(UiTheme.bb("[color=#9aa7b8]No call to read: you are not in this snap.[/color]"))
+	look_text.clear()
+	look_text.append_text(UiTheme.bb("[color=#9aa7b8]No call to read: you are not in this snap.[/color]"))
 
 
-## The win chance shown large (p < 0: no single chance).
+## The odds bar (p < 0: no single chance).
 func _set_odds(p: float) -> void:
 	odds_bar.value = maxf(p, 0.0) * 100.0
-	odds_pct.text = ("%d%%" % roundi(p * 100.0)) if p >= 0.0 else "–"
 
 
 # ------------------------------------------------------------------- flow
@@ -1212,6 +1284,9 @@ func _on_action() -> void:
 		return
 	match phase:
 		"presnap":
+			if _popup_hidden:
+				_open_popup(_pop_calls_text, _pop_assign_text)
+				return
 			_snap()
 		"postsnap":
 			_next_call()
@@ -1260,7 +1335,7 @@ func _skip_to_my_snap() -> void:
 		return
 	busy = true
 	decision_box.visible = false
-	choices_wrap.visible = false
+	popup_root.visible = false
 	skip_btn.visible = false
 	var n: int = 0
 	var key_lines: Array = []
@@ -1411,13 +1486,13 @@ func _refresh_presnap() -> void:
 		var oc: Dictionary = ctx.off_call
 		var dc: Dictionary = ctx.def_call
 		# You know your own side's call. The other side's call is hidden: you read the look (the formation, personnel, down and distance...).
-		var off_known: String = "[b]%s offense[/b] (OC %s): [color=#ffd54a][b]%s[/b][/color]\n[color=#9aa7b8]%s[/color]\n\n" % [
-				ctx.off_team.nickname, ctx.off_team.oc_name, String(oc["name"]), String(oc["description"])]
-		var def_known: String = "[b]%s defense[/b] (DC %s): [color=#ffd54a][b]%s[/b][/color]\n[color=#9aa7b8]%s[/color]\n\n" % [
-				ctx.def_team.nickname, ctx.def_team.dc_name, String(dc["name"]),
+		var off_known: String = "[b]%s offense[/b] (%s %s calls it): [color=#ffd54a][b]%s[/b][/color]\n[color=#9aa7b8]%s[/color]\n\n" % [
+				ctx.off_team.nickname, ctx.off_team.oc_title, ctx.off_team.oc_name, String(oc["name"]), String(oc["description"])]
+		var def_known: String = "[b]%s defense[/b] (%s %s calls it): [color=#ffd54a][b]%s[/b][/color]\n[color=#9aa7b8]%s[/color]\n\n" % [
+				ctx.def_team.nickname, ctx.def_team.dc_title, ctx.def_team.dc_name, String(dc["name"]),
 				String(dc["label"]) if ctx.package == "base" else "%s, %s" % [_pkg_label(ctx.package), String(dc["coverage"])]]
-		var off_hidden: String = "[b]%s offense[/b] (OC %s): [color=#9aa7b8]the call is hidden: read the look.[/color]\n\n" % [ctx.off_team.nickname, ctx.off_team.oc_name]
-		var def_hidden: String = "[b]%s defense[/b] (DC %s): [color=#9aa7b8]the call is hidden: read the look.[/color]\n\n" % [ctx.def_team.nickname, ctx.def_team.dc_name]
+		var off_hidden: String = "[b]%s offense[/b] (%s %s calls it): [color=#9aa7b8]the call is hidden: read the look.[/color]\n\n" % [ctx.off_team.nickname, ctx.off_team.oc_title, ctx.off_team.oc_name]
+		var def_hidden: String = "[b]%s defense[/b] (%s %s calls it): [color=#9aa7b8]the call is hidden: read the look.[/color]\n\n" % [ctx.def_team.nickname, ctx.def_team.dc_title, ctx.def_team.dc_name]
 		calls_text = (off_known + def_hidden) if role.side == "offense" else (off_hidden + def_known)
 		calls_text += _scheme_line()
 		if m != null and role.hides_play():
@@ -1447,8 +1522,9 @@ func _refresh_presnap() -> void:
 			_clear_cards("Sideline")
 	_build_decisions(m)
 	if m != null and ctx.kind == "scrimmage" and role.is_on_field(ctx):
-		_show_presnap_card(calls_text, _my_call_line() + assign_text, _scheme_alerts())
+		_open_popup(calls_text, assign_text)
 	else:
+		_close_popup()
 		_show_note(note if note != "" else "[color=#9aa7b8]You are not in this snap: watch it.[/color]")
 		if note != "":
 			log_box.append_text(UiTheme.bb(note + "\n"))
@@ -1487,7 +1563,7 @@ func _kick_presnap() -> void:
 		assign = "[color=#ffd54a][b]Gunner[/b][/color]\nThe coordinator called the punt. You get off the line and down the field: choose the release that beats the man across from you. Win the rep and the punt is downed or the returner has no room."
 	elif returning:
 		assign = "[color=#ffd54a][b]Returner[/b][/color]\nThe coordinators called the kick and the return. You decide how you take it: the approach, the lane (read the coverage) and the catch. Point at an option to see what it does."
-	_show_presnap_card(String(role.call("card_text", ctx)), assign)
+	_open_popup(String(role.call("card_text", ctx)), assign)
 
 
 func _build_kick_decisions() -> void:
@@ -1502,7 +1578,7 @@ func _build_kick_decisions() -> void:
 	if groups.is_empty():
 		return
 	var grid := GridContainer.new()
-	grid.columns = 1
+	grid.columns = mini(groups.size(), 3)
 	grid.add_theme_constant_override("h_separation", UiTheme.sp(22))
 	grid.add_theme_constant_override("v_separation", UiTheme.sp(12))
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1694,20 +1770,11 @@ func _your_plan_adj() -> float:
 	return ctx.dc_adj + ctx.def_momentum_adj
 
 
-## Your side's call, in a line on top of your assignment (the other side's call stays hidden).
-func _my_call_line() -> String:
-	if role.side == "offense":
-		return "[color=#9aa7b8]The call:[/color] [b]%s[/b] [color=#9aa7b8](%s)[/color]\n" % [String(ctx.off_call["name"]), _form_label(ctx.formation)]
-	var dc: Dictionary = ctx.def_call
-	return "[color=#9aa7b8]The call:[/color] [b]%s[/b] [color=#9aa7b8](%s)[/color]\n" % [String(dc["name"]),
-			String(dc["label"]) if ctx.package == "base" else "%s, %s" % [_pkg_label(ctx.package), String(dc["coverage"])]]
-
-
 ## Who has the scheme edge, the two coordinators, and any pre-snap reads.
 func _scheme_line() -> String:
 	# (the scheme edge between the two calls is not shown before the snap: it would give the hidden call away)
-	var s: String = "[color=#9aa7b8]OC %s (%d) vs DC %s (%d)[/color]\n" % [ctx.off_team.oc_name,
-			roundi(ctx.off_team.oc_rating()), ctx.def_team.dc_name, roundi(ctx.def_team.dc_rating())]
+	var s: String = "[color=#9aa7b8]%s %s (%d) vs %s %s (%d)[/color]\n" % [ctx.off_team.oc_title, ctx.off_team.oc_name,
+			roundi(ctx.off_team.oc_rating()), ctx.def_team.dc_title, ctx.def_team.dc_name, roundi(ctx.def_team.dc_rating())]
 	s += "[color=#9aa7b8]%s vs %s[/color]\n" % [String(ctx.off_team.nickname) + " " + _pers_label(ctx.personnel), _pkg_label(ctx.package) + ", " + _front_label(ctx.front)]
 	var qb_lbl: String = String(playbook.qb_depth.get(ctx.qb_class, {}).get("label", ctx.qb_class))
 	var form_lbl: String = _form_label(ctx.formation)
@@ -1792,10 +1859,9 @@ func _show_cards(m: Matchup) -> void:
 	_set_odds(p)
 	odds_label.clear()
 	var plan: float = _your_plan_adj()
-	# the parts of the chance, one short line each: what it is, then the rating points it adds
-	var parts: Array = [["Stamina %d%% vs %d%%" % [roundi(me.energy), roundi(foe.energy)], adj], ["Game plan", plan]]
+	var extra: String = ""
 	if role.side == "offense" and m.role == "rush" and m.off_slot != "QB" and (ctx.prot_rush != 0.0 or ctx.reads.has("defense_look")):
-		parts.append(["Protection call", ctx.prot_rush])
+		extra += "\nProtection call: [color=%s]%+.1f rating[/color]" % [GREEN if ctx.prot_rush >= 0.0 else RED, ctx.prot_rush]
 	var shown_bonus: float = 0.0
 	var any_shown: bool = false
 	for gid in ctx.choice_fx:
@@ -1803,15 +1869,14 @@ func _show_cards(m: Matchup) -> void:
 			shown_bonus += float(ctx.choice_fx[gid].get("bonus", 0.0))
 			any_shown = true
 	if not career_setup.is_empty():
-		parts.append(["Preparation", game.user_bonus])
+		var prep: float = game.user_bonus
+		extra += "\nPreparation (scheme mastery, film study, readiness): [color=%s]%+.1f rating[/color]" % [GREEN if prep >= 0.0 else RED, prep]
 	if any_shown:
-		parts.append(["Your choices", shown_bonus])
-	var t: String = "[b]%s[/b]   you [color=#ffd54a][b]%.0f[/b][/color] vs [color=#ff9a9a][b]%.0f[/b][/color] them\n" % [
-			role.matchup_label(m), rating_you, rating_them]
-	for i in parts.size():
-		var v: float = float(parts[i][1])
-		t += "[color=#9aa7b8]%s[/color] [color=%s]%+.1f[/color]%s" % [String(parts[i][0]), GREEN if v >= 0.0 else RED, v, "\n" if i % 2 == 1 else "     "]
-	odds_label.append_text(UiTheme.bb(t.strip_edges()))
+		extra += "\nYour choice: [color=%s]%+.1f rating[/color]" % [GREEN if shown_bonus >= 0.0 else RED, shown_bonus]
+	odds_label.append_text(UiTheme.bb("[b]%s[/b]\nYour rating [color=#ffd54a]%.0f[/color] vs [color=#ff9a9a]%.0f[/color]  |  win chance [b]%d%%[/b]\nStamina %d%% vs %d%%  ([color=%s]%+.1f rating[/color])\nGame plan: coordinator + momentum  ([color=%s]%+.1f rating[/color])%s" % [
+			role.matchup_label(m), rating_you, rating_them, roundi(p * 100.0),
+			roundi(me.energy), roundi(foe.energy), GREEN if adj >= 0.0 else RED, adj,
+			GREEN if plan >= 0.0 else RED, plan, extra]))
 
 
 ## The cards of a defender before the snap: his own player, the foe and the odds stay hidden until the play shows who he faces.
@@ -1839,6 +1904,8 @@ func _clear_cards(msg: String) -> void:
 func _snap() -> void:
 	busy = true
 	decision_box.visible = false
+	popup_root.visible = false
+	_popup_hidden = false
 	action_btn.visible = true
 	action_btn.disabled = true
 	var header: String = game.status_text()
@@ -1906,7 +1973,6 @@ func _snap() -> void:
 ## "This play" after the snap: your rep (won or lost, the odds, what happened) in a tinted card, then the play.
 func _show_result(r: Dictionary) -> void:
 	note_box.visible = false
-	pre_box.visible = false
 	res_box.visible = true
 	# (the scoreboard has moved on: say which snap this was)
 	play_head.visible = true
@@ -2010,18 +2076,9 @@ func _choice_style(bg: Color, border: Color, width: int = 2) -> StyleBoxFlat:
 
 ## Big toggle cards instead of small buttons: the selected one is outlined in gold.
 func _style_choice_button(b: Button) -> void:
-	b.custom_minimum_size = Vector2(0, 36)
-	b.add_theme_font_size_override("font_size", UiTheme.fs(14))
+	b.custom_minimum_size = Vector2(104, 40)
+	b.add_theme_font_size_override("font_size", UiTheme.fs(15))
 	b.theme_type_variation = &"ButtonChoice"
-	# tighter than the theme's choice tiles (the side panel is a column), in the same palette colours
-	var none := Color(0, 0, 0, 0)
-	var r: int = UiTheme.RADIUS
-	b.add_theme_stylebox_override("normal", UiTheme._box(UiTheme.col("surface"), UiTheme.col("border"), r, 13, 9))
-	b.add_theme_stylebox_override("hover", UiTheme._box(UiTheme.col("surface2"), UiTheme.col("line"), r, 13, 9))
-	b.add_theme_stylebox_override("pressed", UiTheme._box(UiTheme.col("primary_soft"), UiTheme.col("primary"), r, 13, 9, 2))
-	b.add_theme_stylebox_override("hover_pressed", UiTheme._box(UiTheme.col("primary_soft"), UiTheme.col("primary"), r, 13, 9, 2))
-	b.add_theme_stylebox_override("disabled", UiTheme._box(UiTheme.col("surface2"), none, r, 13, 9))
-	b.add_theme_stylebox_override("focus", UiTheme._box(none, UiTheme.col("primary"), r, 13, 9, 2))
 
 
 ## One block per choice group the role offers on this snap (technique, protection call, ...).
@@ -2040,9 +2097,8 @@ func _build_decisions(m: Matchup) -> void:
 		stance = "balanced"
 		picks.clear()
 	# The stance row: one pick sets every technique group (and the coach's call the read groups too); your own picks stay from snap to snap.
-	var srow := HFlowContainer.new()
-	srow.add_theme_constant_override("h_separation", UiTheme.sp(6))
-	srow.add_theme_constant_override("v_separation", UiTheme.sp(6))
+	var srow := HBoxContainer.new()
+	srow.add_theme_constant_override("separation", UiTheme.sp(8))
 	decision_box.add_child(srow)
 	var slab := Label.new()
 	slab.text = "Stance"
@@ -2057,7 +2113,7 @@ func _build_decisions(m: Matchup) -> void:
 		sb.text = String(st[1])
 		sb.tooltip_text = String(STANCE_TIPS[String(st[0])])
 		_style_choice_button(sb)
-		sb.custom_minimum_size = Vector2(0, 34)
+		sb.custom_minimum_size = Vector2(120, 34)
 		sb.button_pressed = stance == String(st[0])
 		var skey: String = String(st[0])
 		sb.pressed.connect(func() -> void:
@@ -2072,8 +2128,9 @@ func _build_decisions(m: Matchup) -> void:
 	srow.add_child(snote)
 	# The groups sit side by side in a grid (no scrolling to reach them); one shared line under the grid explains whatever option
 	# the mouse is on, or the one last picked.
+	var cols: int = 1 if groups.size() <= 1 else (2 if groups.size() <= 2 or groups.size() == 4 else 3)
 	var grid := GridContainer.new()
-	grid.columns = 1          # one group a row: the side panel is a column
+	grid.columns = cols
 	grid.add_theme_constant_override("h_separation", UiTheme.sp(22))
 	grid.add_theme_constant_override("v_separation", UiTheme.sp(12))
 	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL

@@ -21,6 +21,7 @@ static func comply(st: CareerState) -> Array:
 	tids.sort()
 	for tid in tids:
 		var r: TeamRoster = st.rosters[tid]
+		var m: String = GeneralManager.mode_of(st, String(tid))
 		var guard: int = 0
 		while Contracts.payroll_k(st, String(tid)) > cap and guard < 40:
 			guard += 1
@@ -34,6 +35,10 @@ static func comply(st: CareerState) -> Array:
 				var s: float = TradeEngine.player_value(st, rec, market, {}) / float(maxi(Contracts.cap_hit_k(rec), 1))
 				if _is_base_starter(r, id):
 					s += 5.0
+				if m == "rebuild" and rec.age >= 29:
+					s *= 0.8          # a rebuild cuts the veterans' money first
+				elif m == "win_now" and rec.age <= 24 and not _is_base_starter(r, id):
+					s *= 0.8          # a team going for it would rather lose a young backup than a veteran
 				if s < worst_s:
 					worst_s = s
 					worst = rec
@@ -93,6 +98,11 @@ static func offer_from(st: CareerState, rec: PlayerRecord, tid: String, market: 
 	var gap: float = CareerProgression.overall(rec) - RookieStatus.weakest_starter(r, st.players, DepthRules.detail_of(rec))
 	# a team that needs him pays a little over the market, a GM who negotiates well pays a little under
 	var f: float = 1.0 + clampf(gap / 60.0, -0.1, 0.12) - (float(gm.get("negotiation", 65)) - 65.0) / 100.0 * 0.12 - (float(gm.get("cap", 65)) - 65.0) / 100.0 * 0.05
+	match GeneralManager.mode(gm):
+		"win_now":
+			f *= 1.05 if gap > 0.0 else 1.0      # a team going for it pays to fill a hole
+		"rebuild":
+			f *= 0.97
 	deal["salary_k"] = maxi(int(roundf(float(deal["salary_k"]) * f * ask_mult)), Contracts.min_salary_k(st.calendar.year()))      # ask_mult < 1: he has gone unsigned, so his price drops
 	var ev: Dictionary = RookieStatus.evaluate(rec, r, st.players, 5, 0)
 	return {"team": tid, "salary_k": int(deal["salary_k"]), "years": int(deal["years"]), "tier": String(ev["tier"]), "gap": gap}
@@ -118,7 +128,7 @@ static func offers_for(st: CareerState, rec: PlayerRecord, own_team: String = ""
 			payroll -= Contracts.cap_hit_k(rec)
 		if payroll + int(o["salary_k"]) > cap:
 			continue
-		o["interest"] = gap + float(rng.randfn(0.0, 3.0)) + (4.0 if String(tid) == own_team else 0.0)
+		o["interest"] = gap + float(rng.randfn(0.0, 3.0)) + (4.0 if String(tid) == own_team else 0.0) + GeneralManager.fa_interest(GeneralManager.mode_of(st, String(tid)), rec.age)
 		out.append(o)
 	out.sort_custom(func(a, b): return float(a["interest"]) > float(b["interest"]))
 	return out.slice(0, SHOWN_OFFERS)
@@ -175,6 +185,11 @@ static func _keeps(st: CareerState, rec: PlayerRecord, r: TeamRoster, market: Di
 		var want_s: float = 0.6 + 0.3 * p + (0.15 if starter else 0.0) - (0.2 if rec.age >= 38 else 0.0)
 		return rng.randf() < clampf(want_s, 0.1, 0.96)
 	var want: float = 0.25 + 0.7 * p + (0.2 if starter else 0.0) - (0.15 if rec.age >= 32 else 0.0)
+	match GeneralManager.mode_of(st, r.team_id):
+		"win_now":
+			want += 0.1 if starter else 0.0          # a team going for it keeps its starters together
+		"rebuild":
+			want += -0.15 if rec.age >= 29 else (0.1 if rec.age <= 25 else 0.0)      # and a rebuild lets the veterans go
 	return rng.randf() < clampf(want, 0.05, 0.97)
 
 
@@ -294,9 +309,10 @@ static func _market_round(st: CareerState, market: Dictionary, rng: RandomNumber
 			var o: Dictionary = offer_from(st, rec2, String(tid), market, rng, ask_mult)
 			if float(o["gap"]) < 3.0:
 				continue
-			if Contracts.payroll_k(st, String(tid)) + int(o["salary_k"]) > cap:
+			var m: String = GeneralManager.mode_of(st, String(tid))
+			if Contracts.payroll_k(st, String(tid)) + int(o["salary_k"]) > int(float(cap) * (1.0 - GeneralManager.cap_reserve(m))):
 				continue
-			var interest: float = float(o["gap"]) + float(rng.randfn(0.0, 2.0))
+			var interest: float = float(o["gap"]) + float(rng.randfn(0.0, 2.0)) + GeneralManager.fa_interest(m, rec2.age)
 			if interest > best_i:
 				best_i = interest
 				best = o
@@ -346,15 +362,19 @@ static func weekly_cuts(st: CareerState, week: int) -> PlayerRecord:
 	tids.sort()
 	for tid in tids:
 		var r: TeamRoster = st.rosters[tid]
+		var m: String = GeneralManager.mode_of(st, String(tid))
+		var cut_p: float = 0.3 if m == "win_now" else 0.2      # a team going for it has less patience with a man playing badly
 		for id in r.active_ids.duplicate():
 			var rec: PlayerRecord = st.players[id]
 			if rec.recent_grades.size() < 6 or _is_base_starter(r, id) or not rec.injury.is_empty():
 				continue
+			if m == "rebuild" and rec.age <= 24:
+				continue          # a rebuild lets its young players play through it
 			var avg: float = 0.0
 			for g in rec.recent_grades:
 				avg += float(g)
 			avg /= float(rec.recent_grades.size())
-			if avg >= 50.0 or rng.randf() > 0.2:
+			if avg >= 50.0 or rng.randf() > cut_p:
 				continue
 			var better: int = 0
 			for oid in r.active_ids:

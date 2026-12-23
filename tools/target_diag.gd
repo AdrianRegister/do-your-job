@@ -1,11 +1,14 @@
 extends SceneTree
 ## League targets by receiver position: godot --headless --path . --script res://tools/target_diag.gd -- <games>
-## NFL reference (approximate): target share WR 63% / TE 20% / RB 17%; catch rate WR 63% / TE 70% / RB 78%; yards per target WR 8.0 / TE 7.2 / RB 5.6.
+## NFL 2023-25 (nflverse): target share WR 59% / TE 23% / RB 18%; catch rate WR 62.6% / TE 71.6% / RB 78.1%; yards per target WR 7.9 / TE 7.3 / RB 5.8.
+const WorldTeams = preload("res://tools/world_teams.gd")
+
 func _initialize() -> void:
 	var a: PackedStringArray = OS.get_cmdline_user_args()
 	var n: int = int(a[0]) if a.size() > 0 else 150
-	var teams: Dictionary = DataLoader.load_teams()
+	var teams: Dictionary = WorldTeams.load_teams()   # (PRESET=full: the 32-team career rosters, tools/world_teams.gd)
 	var pb: Playbook = Playbook.from_file()
+	WorldTeams.apply_tune(pb)
 	var ids: Array = teams.keys()
 	ids.sort()
 	var tg: Dictionary = {}

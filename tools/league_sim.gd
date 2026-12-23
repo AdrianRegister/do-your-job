@@ -176,14 +176,16 @@ func _check_ledger(ledger: Dictionary, box: Dictionary) -> void:
 
 
 func _leaders(ledger: Dictionary) -> void:
-	print("\n== League leaders, last season (14 games + playoffs; NFL 17-game leaders scaled x0.82 in brackets) ==")
-	_top(ledger, "pass_yds", "passing yards", 4, "[~3700]")
-	_top(ledger, "rush_yds", "rushing yards", 4, "[~1250]")
-	_top(ledger, "rec_yds", "receiving yards", 5, "[~1400]")
-	_top(ledger, "sacks", "sacks", 5, "[~14]")
-	_top(ledger, "def_ints", "interceptions", 4, "[~6]")
-	_top(ledger, "tackles", "tackles (solo + assists)", 4, "[~120]")
-	_top(ledger, "pass_td", "passing touchdowns", 3, "[~33]")
+	# NFL typical leaders over 17 games (2023-25, .claude/skills/nfl-stats/references/benchmarks.md), scaled to this league's season
+	var k: float = float(league.games_per_team()) / 17.0
+	print("\n== League leaders, last season (%d games + playoffs; NFL 17-game leaders scaled x%.2f in brackets) ==" % [league.games_per_team(), k])
+	_top(ledger, "pass_yds", "passing yards", 4, "[~%d]" % roundi(4750.0 * k))
+	_top(ledger, "rush_yds", "rushing yards", 4, "[~%d]" % roundi(1700.0 * k))
+	_top(ledger, "rec_yds", "receiving yards", 5, "[~%d]" % roundi(1770.0 * k))
+	_top(ledger, "sacks", "sacks", 5, "[~%d]" % roundi(20.0 * k))
+	_top(ledger, "def_ints", "interceptions", 4, "[~%.1f]" % (8.0 * k))
+	_top(ledger, "tackles", "tackles (solo + assists)", 4, "[~%d]" % roundi(180.0 * k))
+	_top(ledger, "pass_td", "passing touchdowns", 3, "[~%d]" % roundi(42.0 * k))
 
 
 func _top(ledger: Dictionary, key: String, label: String, n: int, ref: String) -> void:

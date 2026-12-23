@@ -1,10 +1,12 @@
 extends SceneTree
 ## League-wide play totals over many AI-vs-AI games (to compare the engine before and after a rule change).
 ## godot --headless --path . --script res://tools/league_stats.gd -- [games per team]
+const WorldTeams = preload("res://tools/world_teams.gd")
+
 func _initialize() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var per_team: int = int(args[0]) if args.size() > 0 else 8
-	var teams: Dictionary = DataLoader.load_teams()
+	var teams: Dictionary = WorldTeams.load_teams()   # (PRESET=full: the 32-team career rosters, tools/world_teams.gd)
 	var pb: Playbook = Playbook.from_file()
 	var ids: Array = teams.keys()
 	ids.sort()

@@ -1,0 +1,19 @@
+{
+  "_note": "End-of-season reviews (PerformanceReview). Every measure is a z-score against the league that season. weights: how each score mixes them. team (the head coach): wins over the roster-expected wins, DVOA over expected, EPA per play over expected. offense / defense (the coordinators, and a head coach on the side he calls): the unit's EPA and DVOA over expected. absolute: the record and DVOA as they are. building: the young core (players 25 and under), its growth since last season, draft hits (the last four drafts' starters) and cap room (building_first: the first season, with no growth yet). gm: how each window weighs absolute results, the playoffs, the team score and building; negative_mult scales a bad score (a win-now GM is judged harder, a rebuild with patience). blend: the weights of the last seasons in the job, newest first. security: the standing thresholds of the job labels.",
+  "weights": {
+    "team": {"wins_over": 0.4, "over_dvoa": 0.3, "over_epa": 0.3},
+    "offense": {"off_epa": 0.5, "off_dvoa": 0.5},
+    "defense": {"def_epa": 0.5, "def_dvoa": 0.5},
+    "absolute": {"abs_win": 0.6, "abs_dvoa": 0.4},
+    "building": {"young": 0.3, "young_growth": 0.3, "hits": 0.25, "cap": 0.15},
+    "building_first": {"young": 0.5, "hits": 0.3, "cap": 0.2}
+  },
+  "gm": {
+    "win_now": {"absolute": 0.35, "playoffs": 0.3, "team": 0.3, "building": 0.05, "negative_mult": 1.25},
+    "balanced": {"absolute": 0.3, "playoffs": 0.15, "team": 0.35, "building": 0.2, "negative_mult": 1.0},
+    "rebuild": {"absolute": 0.1, "playoffs": 0.0, "team": 0.3, "building": 0.6, "negative_mult": 0.7}
+  },
+  "blend": [0.5, 0.3, 0.2],
+  "security": {"secure": 0.3, "stable": -0.25, "warm": -0.6},
+  "keep_seasons": 12
+}

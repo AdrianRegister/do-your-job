@@ -16,8 +16,8 @@ func _init(t: Team, s: String) -> void:
 		"snaps": 0, "bench_snaps": 0,
 		"route_reps": 0, "route_wins": 0, "read_routes": 0,
 		"block_reps": 0, "block_wins": 0, "run_block_reps": 0, "run_block_wins": 0,
-		"pass_block_reps": 0, "pass_block_wins": 0, "pancakes": 0, "pressures": 0, "holds": 0,
-		"targets": 0, "catches": 0, "rec_yards": 0, "tds": 0, "ints": 0, "explosive": 0, "broken_tackles": 0,
+		"pass_block_reps": 0, "pass_block_wins": 0, "pancakes": 0, "pressures": 0, "holds": 0, "opi": 0,
+		"targets": 0, "catches": 0, "rec_yards": 0, "tds": 0, "ints": 0, "explosive": 0, "broken_tackles": 0, "fumbles": 0, "fumbles_lost": 0,
 		"team_att": 0, "team_yds": 0,
 		"energy_sum": 0.0, "energy_min": 100.0,
 		"calls_made": 0, "calls_best": 0, "reads_right": 0, "choices": {},
@@ -123,9 +123,9 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 						tally["pancakes"] += 1
 	if m != null and m.role == "route":
 		tally["read_routes"] += 1
-	if res.target_slot == slot:
+	if res.target_slot == slot and res.penalty_kind != "opi":      # (a play wiped out by his flag is not a target)
 		tally["targets"] += 1
-		match res.outcome:
+		match res.pass_outcome():      # (a catch he fumbled away is still a catch)
 			"complete":
 				tally["catches"] += 1
 				tally["rec_yards"] += res.yards
@@ -136,8 +136,15 @@ func record(ctx: PlayContext, res: PlayResult) -> void:
 					tally["explosive"] += 1
 			"interception":
 				tally["ints"] += 1
+		if res.rec_fumble:      # he put it on the ground after the catch
+			tally["fumbles"] += 1
+			if res.outcome == "fumble_lost":
+				tally["fumbles_lost"] += 1
 	if res.penalty_slot == slot:
-		tally["holds"] += 1
+		if res.penalty_kind == "opi":
+			tally["opi"] += 1
+		else:
+			tally["holds"] += 1
 	if res.outcome == "run":
 		tally["team_att"] += 1
 		tally["team_yds"] += res.yards
@@ -169,7 +176,7 @@ func receiving_grade() -> float:
 	var yprr: float = float(tally["rec_yards"]) / float(n)
 	var g2: float = 65.0 + (yprr - avg) * (25.0 / (elite - avg))
 	g2 -= float(tally["ints"]) * 4.0
-	var g: float = 0.6 * g1 + 0.4 * g2
+	var g: float = 0.6 * g1 + 0.4 * g2 - float(tally["fumbles_lost"]) * 6.0      # a lost fumble: the same charge as a back's
 	g = 65.0 + (g - 65.0) * float(n) / (float(n) + SAMPLE)
 	return clampf(g, 20.0, 99.0)
 
@@ -190,7 +197,7 @@ func grade() -> float:
 	if rn + bn == 0:
 		return -1.0
 	var g: float = (maxf(receiving_grade(), 0.0) * float(rn) + maxf(block_grade(), 0.0) * float(bn)) / float(rn + bn)
-	g -= float(tally["holds"]) * 4.0
+	g -= float(tally["holds"]) * 4.0 + float(tally["opi"]) * 3.0
 	return clampf(g, 20.0, 99.0)
 
 
@@ -204,8 +211,12 @@ func live_stat_lines() -> Array:
 	out.append("Blocks won: %d/%d" % [int(tally["block_wins"]), int(tally["block_reps"])])
 	if int(tally["ints"]) > 0:
 		out.append("Interceptions thrown to you: %d" % int(tally["ints"]))
+	if int(tally["fumbles"]) > 0:
+		out.append("Fumbles: %d (%d lost)" % [int(tally["fumbles"]), int(tally["fumbles_lost"])])
 	if int(tally["holds"]) > 0:
 		out.append("Holding penalties: %d" % int(tally["holds"]))
+	if int(tally["opi"]) > 0:
+		out.append("Offensive pass interference: %d" % int(tally["opi"]))
 	return out
 
 
@@ -226,11 +237,13 @@ func recap_rows() -> Array:
 	rows.append(["Broken tackles (after the catch)", str(tally["broken_tackles"])])
 	rows.append(["Yards per route run", "n/a" if rn == 0 else "%.2f  (NFL: elite 2.4, typical ~1.6)" % (float(tally["rec_yards"]) / float(rn))])
 	rows.append(["Interceptions when targeted", str(tally["ints"])])
+	rows.append(["Fumbles after the catch (lost)", "%d (%d)" % [int(tally["fumbles"]), int(tally["fumbles_lost"])]])
 	rows.append(["Route wins", _pct(int(tally["route_wins"]), rn)])
 	rows.append(["Run-block wins", _pct(int(tally["run_block_wins"]), int(tally["run_block_reps"]))])
 	rows.append(["Pass-block wins (kept in)", _pct(int(tally["pass_block_wins"]), int(tally["pass_block_reps"]))])
 	rows.append(["Pancake blocks", str(tally["pancakes"])])
 	rows.append(["Holding penalties", str(tally["holds"])])
+	rows.append(["Offensive pass interference flags", str(tally["opi"])])
 	rows.append(["Team rushing while on field",
 			"%d-%d (%.1f ypc)" % [int(tally["team_att"]), int(tally["team_yds"]), float(tally["team_yds"]) / float(maxi(int(tally["team_att"]), 1))]])
 	rows.append(["Coverage reads: best route chosen", "%d of %d  (read right %d times)" % [int(tally["calls_best"]), int(tally["calls_made"]), int(tally["reads_right"])]])
@@ -339,7 +352,16 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 			"interception":
 				delta -= 1.4
 				note = "The pass to you is picked off. The offense is rattled."
-	if res.penalty_slot == slot:
+		if res.rec_fumble and res.outcome == "fumble_lost":      # the catch counted for nothing: the ball is theirs
+			delta -= 1.5
+			note = "You fumble it away after the catch. The offense is deflated."
+		elif res.rec_fumble:
+			delta -= 0.4
+			note = "You put it on the ground after the catch; luckily it bounces back to the offense."
+	if res.penalty_slot == slot and res.penalty_kind == "opi":
+		delta -= 1.2
+		note = "Your push-off draws a flag and wipes out the play."
+	elif res.penalty_slot == slot:
 		delta -= 1.4
 		note = "Your holding penalty kills the drive's momentum."
 	return {"delta": delta, "note": note}

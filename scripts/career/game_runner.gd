@@ -67,7 +67,7 @@ static func play(book: Dictionary, home: TeamRoster, away: TeamRoster, pb: Playb
 	var ledger := GameLedger.new()
 	if track:
 		gs.observer = Callable(ledger, "observe")
-	gs.start(ht, at, pb, {"seed": game_seed, "overtime": playoff, "quarter_seconds": quarter_seconds, "injuries": injuries})
+	gs.start(ht, at, pb, {"seed": game_seed, "overtime": true if playoff else "regular", "quarter_seconds": quarter_seconds, "injuries": injuries})
 	gs.set_stadium(home.team_id if site == "" else ("" if site == "none" else site))        # (site "none": a neutral, calm field)
 	var guard: int = 0
 	while not gs.game_over and guard < MAX_PLAYS:

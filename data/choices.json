@@ -241,7 +241,7 @@
           },
           "hold": 1.0,
           "stamina": 1.1,
-          "desc": "Sell the stem, then cut hard. Great against man; in zone you run past the open spot."
+          "desc": "Sell the stem, then cut hard. Great against man; in zone you run past the open spot. A hard cut with your hands out risks an offensive pass interference flag now and then."
         },
         {
           "key": "chip",
@@ -332,7 +332,7 @@
           },
           "hold": 1.0,
           "stamina": 1.2,
-          "desc": "Use your hands to beat the jam. Always helps a little, but wears you down."
+          "desc": "Use your hands to beat the jam. Always helps a little, but wears you down, and the officials watch your hands: more offensive pass interference flags."
         }
       ]
     },
@@ -401,9 +401,10 @@
             "comp_tight": 0.04,
             "yac": -0.8,
             "exp": 0.7,
-            "int": -0.02
+            "int": -0.02,
+            "fumble": -0.008
           },
-          "desc": "Body the ball, tuck it away. Fewer drops and picks, but fewer yards after the catch."
+          "desc": "Body the ball, tuck it away. Fewer drops and picks, but fewer yards after the catch. Ball security too: he rarely fumbles."
         },
         {
           "key": "contested",
@@ -416,7 +417,7 @@
             "exp": 0.9,
             "int": 0.02
           },
-          "desc": "Go up and take it. Wins the tight-window throws; a little riskier on routine ones."
+          "desc": "Go up and take it. Wins the tight-window throws; a little riskier on routine ones, and fighting for the ball draws more offensive pass interference flags."
         },
         {
           "key": "upfield",
@@ -427,9 +428,10 @@
             "comp_tight": -0.05,
             "yac": 1.2,
             "exp": 1.5,
-            "int": 0.0
+            "int": 0.0,
+            "fumble": 0.015
           },
-          "desc": "Eyes on the open field. Big after-catch and explosive chances, but more drops."
+          "desc": "Eyes on the open field. Big after-catch and explosive chances, but more drops, and the ball is loose when he gets hit."
         }
       ]
     },
@@ -906,7 +908,10 @@
           },
           "hold": 1.0,
           "stamina": 0.95,
-          "desc": "Keep contain and stay home on draws and runs; you give up the quick pass rush."
+          "fx": {
+            "scramble": 0.6
+          },
+          "desc": "Keep contain and stay home on draws, runs and scrambles; you give up the quick pass rush."
         }
       ]
     },
@@ -1361,10 +1366,10 @@
           "fx": {
             "int": 0.06,
             "exp": 1.5,
-            "pi": 0.15,
+            "pi": 0.08,
             "comp": 0.0
           },
-          "desc": "Go for the pick. Much better interception odds when it is thrown your way, but big plays and pass-interference flags are more likely (a flag is about a 15% chance when the pass is incomplete)."
+          "desc": "Go for the pick. Much better interception odds when it is thrown your way, but big plays and pass-interference flags are more likely (about 8 points more flag chance on a throw at you that is not caught, on top of the usual risk)."
         },
         {
           "key": "safe",

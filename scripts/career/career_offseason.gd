@@ -34,12 +34,16 @@ static func run(st: CareerState, user_protected: bool = false, auto_fa: bool = t
 	var dy: int = st.calendar.year()
 	for line in GeneralManager.review(st, dy - 1):      # a front office that keeps losing is replaced
 		st.log_event("front_office", String(line))
+	CoachingStaff.offseason(st, dy - 1)      # every coach a year older: growth toward his ceiling, or decline
+	CoachCarousel.offseason(st, dy - 1)      # owners judge their head coaches, head coaches their staffs; the jobs are filled
+	for wline in GeneralManager.declare_windows(st, dy):      # each GM says where his team is: win now, balanced or a rebuild
+		st.log_event("front_office", String(wline))
 	PickBook.ensure(st)
 	var slots: Array = PickBook.draft_slots(st, dy)      # the draft is made by whoever owns each pick
 	var noise: Dictionary = {}
 	for gtid in st.gms:
 		noise[gtid] = 0.8 + GeneralManager.scout_noise(st.gms[gtid]) * 0.6
-	var rep: Dictionary = TalentFlow.offseason(st.players, st.rosters, dy, st.rng(), seq, [user.id] if user_protected else [], user.id, slots, noise, user.id if prospect else "")
+	var rep: Dictionary = TalentFlow.offseason(st.players, st.rosters, dy, st.rng(), seq, [user.id] if user_protected else [], user.id, slots, noise, user.id if prospect else "", GeneralManager.modes(st))
 	st.id_seq = int(seq[0])
 	_dbg("TalentFlow")
 	PickBook.draft_held(st, dy)

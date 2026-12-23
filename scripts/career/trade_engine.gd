@@ -116,6 +116,7 @@ static func _run(st: CareerState, rounds: int, attempt_mult: float, week: int) -
 		for tid in tids:
 			var gm: Dictionary = GeneralManager.of(st, String(tid))
 			var p: float = (float(c["attempt_base"]) + float(c["attempt_aggression"]) * float(gm.get("aggression", 50)) / 100.0) * attempt_mult
+			p *= float((c["window_buy_mult"] as Dictionary).get(GeneralManager.mode(gm), 1.0))      # a team going for it shops more, a rebuild less
 			if rng.randf() >= p:
 				continue
 			if _count_this_season(st, String(tid)) >= int(c["max_trades_per_team_season"]):
@@ -188,6 +189,8 @@ static func _attempt(st: CareerState, bt: String, market: Dictionary, ranks: Dic
 				continue      # nobody builds a trade around a fullback, a kicker, a punter or a long snapper
 			if not _star_for_sale(st, x, String(stid), ranks):
 				continue      # a star the front office will not move this year
+			if GeneralManager.mode(gmb) == "rebuild" and x.age >= int(c["rebuild_max_buy_age"]):
+				continue      # a rebuilding team does not trade for veterans
 			if not weak.has(det):
 				weak[det] = RookieStatus.weakest_starter(buyer, st.players, det)
 			var gain: float = CareerProgression.overall(x) - float(weak[det])
@@ -217,8 +220,11 @@ static func _star_for_sale(st: CareerState, x: PlayerRecord, stid: String, ranks
 		p *= float(c["star_old_mult"])
 	if int(x.contract.get("years", 2)) <= 1:
 		p *= float(c["star_expiring_mult"])
-	if String(GeneralManager.of(st, stid).get("philosophy", "")) == "builder":
+	var sm: String = GeneralManager.mode_of(st, stid)
+	if sm == "rebuild":
 		p *= float(c["star_builder_mult"])
+	elif sm == "win_now":
+		p *= float(c["star_win_now_mult"])      # a team going for it keeps its stars
 	if int(ranks.get(stid, 16)) < 8:
 		p *= float(c["star_rebuild_mult"])
 	var r := RandomNumberGenerator.new()
@@ -248,14 +254,16 @@ static func _try_deal(st: CareerState, bt: String, stid: String, xid: String, ga
 				same += 1
 		if same == 0:
 			margin += float(c["seller_only_player_margin"])
-		if String(gms.get("philosophy", "")) == "builder" and x.age >= 29:
+		if GeneralManager.mode(gms) == "rebuild" and x.age >= 29:
 			margin -= 0.1
+		elif GeneralManager.mode(gms) == "win_now":
+			margin += 0.1      # a team going for it does not sell the men it needs
 	var required: float = seller_val * (1.0 + margin) * (1.0 - GeneralManager.edge(gms, gmb))
 	# what the buyer can pay with: picks, and players who are not starters
 	var assets: Array = []      # [{kind, ref, sv (seller view), bv (buyer view), sal}]
 	for pk in PickBook.owned(st, bt):
 		var pv: float = pick_value(st, pk, ranks)
-		assets.append({"kind": "pick", "ref": pk, "sv": pv * (1.0 + 0.0), "bv": pv * (0.9 if String(gmb.get("philosophy", "")) == "builder" else (1.1 if String(gmb.get("philosophy", "")) == "win_now" else 1.0)) / 1.0, "sal": 0})
+		assets.append({"kind": "pick", "ref": pk, "sv": pv * GeneralManager.pick_taste(gms), "bv": pv * GeneralManager.pick_taste(gmb), "sal": 0})
 	for aid in buyer.active_ids:
 		var ap: PlayerRecord = st.players[aid]
 		if _is_starter(buyer, aid) or not ap.injury.is_empty() or _recently_moved(st, aid, week):

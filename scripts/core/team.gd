@@ -35,7 +35,10 @@ const BASE_DEF: Array = ["DE_L", "DT_L", "DT_R", "DE_R", "LB_L", "LB_M", "LB_R",
 var off_slots: Array = []
 var def_slots: Array = []
 
-# Coordinators: play_calling = quality of counter-picks, adaptability = pre-snap reads/audibles
+# Coordinators: play_calling = quality of counter-picks, adaptability = pre-snap reads/audibles. oc_* / dc_* are the side's PLAY-CALLER:
+# the coordinator, or the head coach when he calls it himself (oc_title / dc_title "HC").
+var oc_title: String = "OC"
+var dc_title: String = "DC"
 var oc_name: String = ""
 var oc_calling: float = 70.0
 var oc_adapt: float = 70.0
@@ -403,10 +406,12 @@ static func from_dict(d: Dictionary, schema: Dictionary) -> Team:
 	t.alt_color = Color.html(String(d.get("alt", "#F2F2F2")))
 	var oc: Dictionary = d.get("oc", {})
 	t.oc_name = String(oc.get("name", "Offensive Coordinator"))
+	t.oc_title = String(oc.get("title", "OC"))
 	t.oc_calling = float(oc.get("play_calling", 70))
 	t.oc_adapt = float(oc.get("adaptability", 70))
 	var dc: Dictionary = d.get("dc", {})
 	t.dc_name = String(dc.get("name", "Defensive Coordinator"))
+	t.dc_title = String(dc.get("title", "DC"))
 	t.dc_calling = float(dc.get("play_calling", 70))
 	t.dc_adapt = float(dc.get("adaptability", 70))
 	var stc: Dictionary = d.get("st", {})

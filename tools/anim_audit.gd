@@ -255,21 +255,35 @@ func _check(o: String, d: String, ctx: PlayContext, res: PlayResult, a: Dictiona
 			var dend: Vector2 = _pos(a, d_key, 0.9)
 			var oend: Vector2 = _pos(a, o_key, 0.9)
 			var pen: bool = res.lines.size() > 0 and _is_penetrator(ctx, res, m)
-			if m.won and not pen and dend.x - d0.x < 0.5:
-				_flag("run block WON but defender not driven back", "%s %s vs %s dx=%.1f" % [tag, m.off_slot, m.def_slot, dend.x - d0.x])
-			if not m.won and not pen and dend.x - d0.x > 0.2:
-				_flag("run block LOST but defender driven back", "%s %s vs %s dx=%.1f" % [tag, m.off_slot, m.def_slot, dend.x - d0.x])
+			# a man the log has in on the tackle (an assist) or missing one shed his block to get to the carrier, like the tackler
+			pen = pen or res.assist_slots.has(String(m.def_slot)) or res.broken.has(String(m.def_slot))
+			# measured from the farthest point he got to (where he was met: a linebacker filling downhill is met in front of his spot)
+			var met_x: float = d0.x
+			var tm: float = 0.0
+			while tm <= 0.9:
+				met_x = minf(met_x, _pos(a, d_key, tm).x)
+				tm += 0.02
+			if m.won and not pen and dend.x - met_x < 0.5:
+				_flag("run block WON but defender not driven back", "%s %s vs %s dx=%.1f" % [tag, m.off_slot, m.def_slot, dend.x - met_x])
+			if not m.won and not pen and dend.x - met_x > 0.2:
+				_flag("run block LOST but defender driven back", "%s %s vs %s dx=%.1f" % [tag, m.off_slot, m.def_slot, dend.x - met_x])
 			if oend.distance_to(dend) > 5.5 and not pen:
 				_flag("blocker and defender not engaged at the end", "%s %s vs %s dist=%.1f" % [tag, m.off_slot, m.def_slot, oend.distance_to(dend)])
 	if not is_run and not is_screen:
-		var sacked: bool = res.outcome == "sack" or res.outcome == "fumble_lost"
+		var sacked: bool = res.outcome == "sack" or (res.outcome == "fumble_lost" and not res.rec_fumble)
 		for m in ctx.matchups:
 			if not m.rolled or m.role != "rush":
 				continue
 			var d_key2: String = "d:" + String(m.def_slot)
 			var min_d: float = 99.0
 			var t: float = 0.3
-			while t <= 1.0:
+			var t_rush_end: float = 1.0
+			if res.scramble and a.has("t_tuck"):
+				# a scramble: the rush is judged up to the tuck (after it everyone chases him, and the tackler gets there)
+				var pf_r: float = float(a.get("pre_frac", 0.0))
+				t_rush_end = (float(a["t_tuck"]) - pf_r) / maxf(1.0 - pf_r, 0.01)
+				t = minf(t, t_rush_end * 0.6)
+			while t <= t_rush_end:
 				min_d = minf(min_d, _pos(a, d_key2, t).distance_to(_pos(a, "o:QB", t)))
 				t += 0.05
 			if not m.won and min_d > 3.0 and not (m.off_slot == "QB" and not sacked):

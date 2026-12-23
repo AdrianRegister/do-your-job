@@ -51,7 +51,7 @@ static func roll(ctx: PlayContext, res: PlayResult, rng: RandomNumberGenerator) 
 		boost.call(ctx.off_team.player_at(res.carrier_slot), "carrier")
 	if res.target_slot != "":
 		boost.call(ctx.off_team.player_at(res.target_slot), "target")
-	if res.outcome == "sack" or res.outcome == "fumble_lost":
+	if res.outcome == "sack" or (res.outcome == "fumble_lost" and not res.rec_fumble):
 		boost.call(ctx.off_team.player_at("QB"), "sacked")
 		for k in res.sack_credits:
 			boost.call(ctx.def_team.player_at(String(k)), "sacker")
