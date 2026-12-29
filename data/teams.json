@@ -68,7 +68,8 @@
    "speed",
    "ball_skills",
    "awareness",
-   "run_defense"
+   "run_defense",
+   "pass_rush"
   ],
   "FB": [
    "run_block",

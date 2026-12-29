@@ -715,10 +715,10 @@ func _coaches_panel() -> void:
 			mark = i
 		rows.append([String(r["id"]), String(r["gm"]), String(r["window"]), _seat(String(r["gm_security"])), String(r["hc"]),
 				"%.0f %s" % [float(r["hc_rating"]), String(r["hc_letter"])], str(int(r["hc_tenure"])), _seat(String(r["hc_security"])),
-				String(r["calls_off"]), String(r["calls_def"]), String(r["oc"]), String(r["dc"]), String(r["st"]),
+				String(r["calls_off"]), String(r["calls_def"]), String(r["def_lineup"]), String(r["oc"]), String(r["dc"]), String(r["st"]),
 				Contracts.money(int(r["payroll"])), Contracts.money(int(r["owed"])) if int(r["owed"]) > 0 else "-"])
 	action_box.add_child(_plain_tree([["TEAM", 70], ["GM", 130], ["WINDOW", 86], ["SEAT", 50], ["HEAD COACH", 130], ["RTG", 56], ["YRS", 32], ["SEAT", 50],
-			["OFF. CALLS", 140], ["DEF. CALLS", 140], ["OC", 140], ["DC", 140], ["ST", 140], ["PAY", 60], ["OWED", 60]], rows, 420, mark))
+			["OFF. CALLS", 140], ["DEF. CALLS", 140], ["FAVOURED LINEUP", 165], ["OC", 140], ["DC", 140], ["ST", 140], ["PAY", 60], ["OWED", 60]], rows, 420, mark))
 	action_box.add_child(_section("COACHING POOL"))
 	var pr: Array = CoachReport.pool_rows(state)
 	if pr.is_empty():
@@ -728,8 +728,9 @@ func _coaches_panel() -> void:
 		var prow: Array = []
 		for p in pr:
 			prow.append([String(p["name"]) + (" (former HC)" if bool(p["former_hc"]) else ""), str(int(p["age"])), String(p["side"]), "%.0f %s" % [float(p["rating"]), String(p["letter"])],
-					String(p["last"]), ("%+.2f" % float(p["standing"])) if p["standing"] != null else "-", Contracts.money(int(p["ask"])), str(int(p["idle"]))])
-		action_box.add_child(_plain_tree([["COACH", 190], ["AGE", 40], ["SIDE", 70], ["RTG", 54], ["LAST JOB", 110], ["FORM", 54], ["ASKS", 64], ["IDLE", 40]], prow, mini(420, 60 + 26 * prow.size())))
+					String(p["last"]), ("%+.2f" % float(p["standing"])) if p["standing"] != null else "-", Contracts.money(int(p["ask"])), str(int(p["idle"])),
+					String(p["lineup"]) if String(p["lineup"]) != "" else "-"])
+		action_box.add_child(_plain_tree([["COACH", 190], ["AGE", 40], ["SIDE", 70], ["RTG", 54], ["LAST JOB", 110], ["FORM", 54], ["ASKS", 64], ["IDLE", 40], ["FAVOURED LINEUP", 165]], prow, mini(420, 60 + 26 * prow.size())))
 	action_box.add_child(_section("NEWS"))
 	var nw: Array = CoachReport.news(state, 60)
 	if nw.is_empty():
@@ -1395,7 +1396,7 @@ func _result_panel() -> void:
 	if String(r["kind"]) == "inactive":
 		action_box.add_child(_label("You were inactive (injured): the team played without you.", 15))
 	else:
-		action_box.add_child(_label("%d snaps, grade %s%s." % [int(r["snaps"]), str(r["grade"]) if int(r["snaps"]) > 0 else "-", " (half-length practice squad game)" if String(r["kind"]) == "practice_squad" else ""], 15))
+		action_box.add_child(_label("%d snaps, grade %s, +%d xp%s." % [int(r["snaps"]), str(r["grade"]) if int(r["snaps"]) > 0 else "-", roundi(float(r.get("xp", 0.0))), " (half-length practice squad game)" if String(r["kind"]) == "practice_squad" else ""], 15))
 	var ev: Dictionary = last_result.get("evaluation", {})
 	if bool(ev.get("changed", false)):
 		action_box.add_child(_label(String(ev["text"]), 16, GOLD))

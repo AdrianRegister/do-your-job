@@ -45,7 +45,8 @@
     83,
     73,
     77,
-    69
+    69,
+    76
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -71,7 +72,8 @@
     84,
     74,
     76,
-    64
+    64,
+    74
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -83,7 +85,7 @@
    "name": "Roger McCreary",
    "number": 32,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -97,7 +99,8 @@
     79,
     76,
     71,
-    64
+    64,
+    76
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -123,7 +126,8 @@
     71,
     71,
     68,
-    62
+    62,
+    61
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -135,7 +139,7 @@
    "name": "Christian Izien",
    "number": 34,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -149,7 +153,8 @@
     80,
     68,
     64,
-    60
+    60,
+    72
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -175,7 +180,8 @@
     80,
     71,
     67,
-    60
+    60,
+    63
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -201,7 +207,8 @@
     80,
     78,
     79,
-    81
+    81,
+    95
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -227,7 +234,8 @@
     72,
     70,
     78,
-    72
+    72,
+    76
    ],
    "confidence": "existing",
    "injury_note": "Q",
@@ -253,7 +261,8 @@
     82,
     83,
     89,
-    82
+    82,
+    84
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -279,7 +288,8 @@
     68,
     75,
     72,
-    63
+    63,
+    66
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -305,7 +315,8 @@
     80,
     68,
     74,
-    58
+    58,
+    67
    ],
    "confidence": "existing",
    "injury_note": "IR",
@@ -1419,7 +1430,8 @@
     77,
     60,
     64,
-    55
+    55,
+    60
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1445,7 +1457,8 @@
     68,
     65,
     63,
-    64
+    64,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1471,7 +1484,8 @@
     67,
     71,
     71,
-    57
+    57,
+    63
    ],
    "confidence": "estimated",
    "injury_note": "IR",

@@ -45,7 +45,8 @@
     84,
     74,
     78,
-    65
+    65,
+    83
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -71,7 +72,8 @@
     88,
     79,
     81,
-    68
+    68,
+    90
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -83,7 +85,7 @@
    "name": "Javon Bullard",
    "number": 29,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -97,7 +99,8 @@
     83,
     76,
     65,
-    71
+    71,
+    78
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -123,7 +126,8 @@
     80,
     63,
     70,
-    60
+    60,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -149,7 +153,8 @@
     75,
     70,
     63,
-    59
+    59,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -161,7 +166,7 @@
    "name": "Kamal Hadden",
    "number": 27,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -175,7 +180,8 @@
     82,
     61,
     67,
-    60
+    60,
+    68
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -201,7 +207,8 @@
     86,
     84,
     89,
-    82
+    82,
+    80
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -227,7 +234,8 @@
     76,
     73,
     83,
-    76
+    76,
+    86
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -253,7 +261,8 @@
     64,
     70,
     73,
-    64
+    64,
+    62
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -279,7 +288,8 @@
     72,
     75,
     68,
-    63
+    63,
+    72
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1422,7 +1432,8 @@
     70,
     55,
     57,
-    54
+    54,
+    59
    ],
    "confidence": "generated",
    "injury_note": "",

@@ -1,0 +1,3569 @@
+{
+ "_note": "PFR advanced defense (nflverse pfr_advstats, advstats_season_def.csv), corners and safeties, seasons 2023, 2024, 2025, 2026 pooled: blitzes, pressures, sacks, games.",
+ "players": {
+  "AJ Finley": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 13.0
+  },
+  "AJ Haulcy": {
+   "bltz": 16.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "AJ Parker": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 1.0
+  },
+  "AJ Terrell": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 59.0
+  },
+  "Adoree Jackson": {
+   "bltz": 6.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 42.0
+  },
+  "Ahkello Witherspoon": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 36.0
+  },
+  "Ahmad Gardner": {
+   "bltz": 16.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 64.0
+  },
+  "Akayleb Evans": {
+   "bltz": 8.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 39.0
+  },
+  "Alex Austin": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 21.0
+  },
+  "Alex Cook": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 10.0
+  },
+  "Alijah Clark": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 23.0
+  },
+  "Alijah Huzzie": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 2.0
+  },
+  "Alohi Gilman": {
+   "bltz": 22.0,
+   "prss": 6.0,
+   "sk": 1.0,
+   "g": 73.0
+  },
+  "Alontae Taylor": {
+   "bltz": 89.0,
+   "prss": 21.0,
+   "sk": 8.0,
+   "g": 60.0
+  },
+  "Amani Hooker": {
+   "bltz": 45.0,
+   "prss": 10.0,
+   "sk": 1.0,
+   "g": 71.0
+  },
+  "Amani Oruwariye": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 10.0
+  },
+  "Ambry Thomas": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Ameer Speed": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 27.0
+  },
+  "Amik Robertson": {
+   "bltz": 25.0,
+   "prss": 3.0,
+   "sk": 1.0,
+   "g": 63.0
+  },
+  "Andre Chachere": {
+   "bltz": 5.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Andre Cisco": {
+   "bltz": 47.0,
+   "prss": 8.0,
+   "sk": 2.5,
+   "g": 69.0
+  },
+  "Andrew Adams": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Andrew Booth": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 24.0
+  },
+  "Andrew Mukuba": {
+   "bltz": 3.0,
+   "prss": 1.0,
+   "sk": 0.5,
+   "g": 26.0
+  },
+  "Andrew Wingard": {
+   "bltz": 48.0,
+   "prss": 7.0,
+   "sk": 0.0,
+   "g": 48.0
+  },
+  "Andru Phillips": {
+   "bltz": 47.0,
+   "prss": 9.0,
+   "sk": 3.5,
+   "g": 44.0
+  },
+  "Anthony Johnson": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 21.0
+  },
+  "Anthony Kendall": {
+   "bltz": 0.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Antoine Winfield": {
+   "bltz": 118.0,
+   "prss": 24.0,
+   "sk": 9.0,
+   "g": 49.0
+  },
+  "Antonio Hamilton": {
+   "bltz": 7.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 40.0
+  },
+  "Antonio Johnson": {
+   "bltz": 77.0,
+   "prss": 12.0,
+   "sk": 4.5,
+   "g": 60.0
+  },
+  "ArDarius Washington": {
+   "bltz": 31.0,
+   "prss": 8.0,
+   "sk": 3.0,
+   "g": 36.0
+  },
+  "Art Green": {
+   "bltz": 1.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 20.0
+  },
+  "Arthur Maulet": {
+   "bltz": 18.0,
+   "prss": 4.0,
+   "sk": 2.0,
+   "g": 26.0
+  },
+  "Artie Burns": {
+   "bltz": 7.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 18.0
+  },
+  "Asante Samuel": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 41.0
+  },
+  "Ashtyn Davis": {
+   "bltz": 15.0,
+   "prss": 3.0,
+   "sk": 0.0,
+   "g": 61.0
+  },
+  "Avery Smith": {
+   "bltz": 1.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 4.0
+  },
+  "Avieon Terrell": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Avonte Maddox": {
+   "bltz": 5.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 37.0
+  },
+  "Ayden Garnes": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 7.0
+  },
+  "Azareyeh Thomas": {
+   "bltz": 5.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 26.0
+  },
+  "Beanie Bishop": {
+   "bltz": 11.0,
+   "prss": 2.0,
+   "sk": 0.5,
+   "g": 17.0
+  },
+  "Beau Brade": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 11.0
+  },
+  "Benjamin Morrison": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Benjamin St-Juste": {
+   "bltz": 8.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 59.0
+  },
+  "Billy Bowman": {
+   "bltz": 15.0,
+   "prss": 4.0,
+   "sk": 1.5,
+   "g": 11.0
+  },
+  "Bobby McCain": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 13.0
+  },
+  "Bradley Roby": {
+   "bltz": 5.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 9.0
+  },
+  "Bralyn Lux": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 2.0
+  },
+  "Brandin Echols": {
+   "bltz": 7.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 56.0
+  },
+  "Brandon Cisse": {
+   "bltz": 6.0,
+   "prss": 3.0,
+   "sk": 1.5,
+   "g": 13.0
+  },
+  "Brandon Codrington": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Brandon Facyson": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Brandon Johnson": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Brandon Jones": {
+   "bltz": 43.0,
+   "prss": 8.0,
+   "sk": 0.5,
+   "g": 59.0
+  },
+  "Brandon Joseph": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "Brandon Stephens": {
+   "bltz": 20.0,
+   "prss": 4.0,
+   "sk": 1.5,
+   "g": 63.0
+  },
+  "Brenden Schooler": {
+   "bltz": 6.0,
+   "prss": 3.0,
+   "sk": 2.0,
+   "g": 42.0
+  },
+  "Brian Branch": {
+   "bltz": 97.0,
+   "prss": 26.0,
+   "sk": 5.5,
+   "g": 52.0
+  },
+  "Bryan Cook": {
+   "bltz": 17.0,
+   "prss": 3.0,
+   "sk": 0.5,
+   "g": 60.0
+  },
+  "Bryce Hall": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 10.0
+  },
+  "Budda Baker": {
+   "bltz": 114.0,
+   "prss": 16.0,
+   "sk": 6.0,
+   "g": 59.0
+  },
+  "Byron Murphy": {
+   "bltz": 30.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 63.0
+  },
+  "CJ Gardner-Johnson": {
+   "bltz": 76.0,
+   "prss": 16.0,
+   "sk": 6.0,
+   "g": 51.0
+  },
+  "CJ Goodwin": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 22.0
+  },
+  "CJ Henderson": {
+   "bltz": 5.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 29.0
+  },
+  "Caelen Carson": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Caleb Downs": {
+   "bltz": 14.0,
+   "prss": 5.0,
+   "sk": 2.0,
+   "g": 14.0
+  },
+  "Caleb Farley": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 9.0
+  },
+  "Caleb Ransaw": {
+   "bltz": 5.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 7.0
+  },
+  "Calen Bullock": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 49.0
+  },
+  "Cam Hart": {
+   "bltz": 4.0,
+   "prss": 4.0,
+   "sk": 0.5,
+   "g": 44.0
+  },
+  "Cam Lampkin": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 9.0
+  },
+  "Cam Lewis": {
+   "bltz": 45.0,
+   "prss": 7.0,
+   "sk": 1.0,
+   "g": 64.0
+  },
+  "Cam Smith": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 21.0
+  },
+  "Cam Taylor-Britt": {
+   "bltz": 7.0,
+   "prss": 5.0,
+   "sk": 2.5,
+   "g": 47.0
+  },
+  "CamRon Silmon-Craig": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 4.0
+  },
+  "Cameron Mitchell": {
+   "bltz": 13.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 50.0
+  },
+  "Cameron Sutton": {
+   "bltz": 19.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 26.0
+  },
+  "Camryn Bynum": {
+   "bltz": 46.0,
+   "prss": 6.0,
+   "sk": 1.5,
+   "g": 66.0
+  },
+  "Carlton Davis": {
+   "bltz": 10.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 49.0
+  },
+  "Carrington Valentine": {
+   "bltz": 7.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 63.0
+  },
+  "Chamarri Conner": {
+   "bltz": 95.0,
+   "prss": 14.0,
+   "sk": 4.0,
+   "g": 60.0
+  },
+  "Chandler Rivers": {
+   "bltz": 3.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 9.0
+  },
+  "Chandon Sullivan": {
+   "bltz": 34.0,
+   "prss": 3.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Channing Canada": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 7.0
+  },
+  "Charles Demmings": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 10.0
+  },
+  "Charles Woods": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 40.0
+  },
+  "Charvarius Ward": {
+   "bltz": 4.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 49.0
+  },
+  "Chase Lucas": {
+   "bltz": 5.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Chau Smith-Wade": {
+   "bltz": 17.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 43.0
+  },
+  "Chidobe Awuzie": {
+   "bltz": 7.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 51.0
+  },
+  "Chris Johnson": {
+   "bltz": 12.0,
+   "prss": 4.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Chris Lammons": {
+   "bltz": 7.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 28.0
+  },
+  "Chris Smith": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Christian Benford": {
+   "bltz": 14.0,
+   "prss": 4.0,
+   "sk": 3.0,
+   "g": 56.0
+  },
+  "Christian Braswell": {
+   "bltz": 1.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 23.0
+  },
+  "Christian Gonzalez": {
+   "bltz": 5.0,
+   "prss": 3.0,
+   "sk": 1.0,
+   "g": 46.0
+  },
+  "Christian Holmes": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 13.0
+  },
+  "Christian Izien": {
+   "bltz": 84.0,
+   "prss": 9.0,
+   "sk": 1.0,
+   "g": 58.0
+  },
+  "Christian Roland-Wallace": {
+   "bltz": 41.0,
+   "prss": 5.0,
+   "sk": 0.0,
+   "g": 42.0
+  },
+  "Chuck Clark": {
+   "bltz": 22.0,
+   "prss": 4.0,
+   "sk": 3.0,
+   "g": 39.0
+  },
+  "Clark Phillips": {
+   "bltz": 20.0,
+   "prss": 4.0,
+   "sk": 1.0,
+   "g": 38.0
+  },
+  "Cobee Bryant": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 7.0
+  },
+  "Cobie Durant": {
+   "bltz": 15.0,
+   "prss": 5.0,
+   "sk": 1.0,
+   "g": 58.0
+  },
+  "Coby Bryant": {
+   "bltz": 19.0,
+   "prss": 4.0,
+   "sk": 0.0,
+   "g": 41.0
+  },
+  "Cole Bishop": {
+   "bltz": 40.0,
+   "prss": 8.0,
+   "sk": 3.0,
+   "g": 48.0
+  },
+  "Cole Wisniewski": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 7.0
+  },
+  "Colton Hood": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Cooper DeJean": {
+   "bltz": 31.0,
+   "prss": 7.0,
+   "sk": 1.5,
+   "g": 47.0
+  },
+  "Cordale Flott": {
+   "bltz": 14.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 54.0
+  },
+  "Corey Ballentine": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 34.0
+  },
+  "Corey Thornton": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "Cornell Armstrong": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Cory Trice": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 6.0
+  },
+  "Craig James": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 2.0
+  },
+  "Craig Woodson": {
+   "bltz": 31.0,
+   "prss": 3.0,
+   "sk": 0.0,
+   "g": 30.0
+  },
+  "DAngelo Ponds": {
+   "bltz": 13.0,
+   "prss": 4.0,
+   "sk": 0.5,
+   "g": 12.0
+  },
+  "DAngelo Ross": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 30.0
+  },
+  "DAnthony Bell": {
+   "bltz": 16.0,
+   "prss": 3.0,
+   "sk": 0.5,
+   "g": 48.0
+  },
+  "DJ Ivey": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 51.0
+  },
+  "DJ James": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 1.0
+  },
+  "DJ Reed": {
+   "bltz": 10.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 51.0
+  },
+  "DJ Turner": {
+   "bltz": 1.0,
+   "prss": 2.0,
+   "sk": 2.0,
+   "g": 77.0
+  },
+  "DShawn Jamison": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "DaRon Bland": {
+   "bltz": 10.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 46.0
+  },
+  "Dadrion Taylor-Demerson": {
+   "bltz": 10.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 40.0
+  },
+  "Daijahn Anthony": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 18.0
+  },
+  "Dallis Flowers": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 8.0
+  },
+  "Damar Hamlin": {
+   "bltz": 13.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 39.0
+  },
+  "Damarri Mathis": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 27.0
+  },
+  "Damontae Kazee": {
+   "bltz": 5.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 33.0
+  },
+  "Dane Belton": {
+   "bltz": 39.0,
+   "prss": 11.0,
+   "sk": 5.0,
+   "g": 65.0
+  },
+  "Dane Cruikshank": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 2.0
+  },
+  "Dane Jackson": {
+   "bltz": 10.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 27.0
+  },
+  "Daniel Scott": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 4.0
+  },
+  "Daniel Sorensen": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 2.0
+  },
+  "Daniel Thomas": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 24.0
+  },
+  "Danny Johnson": {
+   "bltz": 5.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 13.0
+  },
+  "Dante Trader": {
+   "bltz": 14.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 29.0
+  },
+  "Darien Porter": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 30.0
+  },
+  "Darious Williams": {
+   "bltz": 1.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 41.0
+  },
+  "Darius Rush": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Darius Slay": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 36.0
+  },
+  "Darnay Holmes": {
+   "bltz": 19.0,
+   "prss": 3.0,
+   "sk": 1.0,
+   "g": 45.0
+  },
+  "Darnell Savage": {
+   "bltz": 8.0,
+   "prss": 3.0,
+   "sk": 0.0,
+   "g": 47.0
+  },
+  "Darrell Baker": {
+   "bltz": 1.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 53.0
+  },
+  "Darrell Luter": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 24.0
+  },
+  "Darren Hall": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 13.0
+  },
+  "Darrick Forrest": {
+   "bltz": 6.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Daryl Worley": {
+   "bltz": 7.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 21.0
+  },
+  "Davison Igbinosun": {
+   "bltz": 2.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Daxton Hill": {
+   "bltz": 43.0,
+   "prss": 9.0,
+   "sk": 2.5,
+   "g": 54.0
+  },
+  "Daylen Everette": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "DeAundre Alford": {
+   "bltz": 42.0,
+   "prss": 8.0,
+   "sk": 3.0,
+   "g": 48.0
+  },
+  "DeMarcco Hellams": {
+   "bltz": 2.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 39.0
+  },
+  "DeShon Elliott": {
+   "bltz": 37.0,
+   "prss": 6.0,
+   "sk": 1.0,
+   "g": 38.0
+  },
+  "Dean Clark": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Dean Marlowe": {
+   "bltz": 0.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 16.0
+  },
+  "Deane Leonard": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 35.0
+  },
+  "Deantre Prince": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 10.0
+  },
+  "Decamerion Richardson": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 38.0
+  },
+  "Dee Alford": {
+   "bltz": 4.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 11.0
+  },
+  "Dee Delaney": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Dee Williams": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Delarrin Turner-Yell": {
+   "bltz": 1.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 16.0
+  },
+  "Dell Pettus": {
+   "bltz": 8.0,
+   "prss": 2.0,
+   "sk": 2.0,
+   "g": 36.0
+  },
+  "Demani Richardson": {
+   "bltz": 8.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 27.0
+  },
+  "Denzel Burke": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 31.0
+  },
+  "Denzel Ward": {
+   "bltz": 12.0,
+   "prss": 3.0,
+   "sk": 0.0,
+   "g": 58.0
+  },
+  "Deommodore Lenoir": {
+   "bltz": 13.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 47.0
+  },
+  "Deon Bush": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 8.0
+  },
+  "Deonte Banks": {
+   "bltz": 12.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 57.0
+  },
+  "Derek Stingley": {
+   "bltz": 9.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 60.0
+  },
+  "Derion Kendrick": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 49.0
+  },
+  "Derrek Pitts": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 4.0
+  },
+  "Derwin James": {
+   "bltz": 154.0,
+   "prss": 30.0,
+   "sk": 9.5,
+   "g": 52.0
+  },
+  "Desmond King": {
+   "bltz": 1.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 2.0
+  },
+  "Devon Key": {
+   "bltz": 5.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 49.0
+  },
+  "Devon Witherspoon": {
+   "bltz": 88.0,
+   "prss": 25.0,
+   "sk": 8.5,
+   "g": 58.0
+  },
+  "Dicaprio Bootle": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "Dillon Thieneman": {
+   "bltz": 14.0,
+   "prss": 5.0,
+   "sk": 2.5,
+   "g": 15.0
+  },
+  "Divaad Wilson": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 5.0
+  },
+  "Dom Jones": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 8.0
+  },
+  "Donovan McMillon": {
+   "bltz": 0.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 31.0
+  },
+  "Donovan Wilson": {
+   "bltz": 65.0,
+   "prss": 13.0,
+   "sk": 4.5,
+   "g": 47.0
+  },
+  "Donte Jackson": {
+   "bltz": 2.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 59.0
+  },
+  "Dorian Strong": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 4.0
+  },
+  "Duke Shelley": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Duron Harmon": {
+   "bltz": 7.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 7.0
+  },
+  "Dwight McGlothern": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Eddie Jackson": {
+   "bltz": 5.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 34.0
+  },
+  "Ekow Boye-Doe": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 6.0
+  },
+  "Eli Apple": {
+   "bltz": 0.0,
+   "prss": 1.0,
+   "sk": 0.5,
+   "g": 14.0
+  },
+  "Eli Ricks": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 23.0
+  },
+  "Elijah Campbell": {
+   "bltz": 2.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 42.0
+  },
+  "Elijah Hicks": {
+   "bltz": 17.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 59.0
+  },
+  "Elijah Jones": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 10.0
+  },
+  "Elijah Molden": {
+   "bltz": 24.0,
+   "prss": 2.0,
+   "sk": 0.5,
+   "g": 54.0
+  },
+  "Elijah Riley": {
+   "bltz": 3.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 13.0
+  },
+  "Elliott Davison": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Emmanuel Forbes": {
+   "bltz": 6.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 62.0
+  },
+  "Emmanuel McNeil-Warren": {
+   "bltz": 4.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "Ennis Rakestraw": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Ephesians Prysock": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 7.0
+  },
+  "Eric Garror": {
+   "bltz": 1.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Eric Murray": {
+   "bltz": 33.0,
+   "prss": 5.0,
+   "sk": 2.0,
+   "g": 41.0
+  },
+  "Eric Rowe": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Eric Stokes": {
+   "bltz": 5.0,
+   "prss": 3.0,
+   "sk": 2.0,
+   "g": 50.0
+  },
+  "Erick Hallett": {
+   "bltz": 8.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 8.0
+  },
+  "Ethan Bonner": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 21.0
+  },
+  "Evan Williams": {
+   "bltz": 48.0,
+   "prss": 12.0,
+   "sk": 2.0,
+   "g": 44.0
+  },
+  "Fabian Moreau": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 44.0
+  },
+  "Gabe Jeudy-Lally": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 4.0
+  },
+  "Garrett Williams": {
+   "bltz": 17.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 47.0
+  },
+  "Genesis Smith": {
+   "bltz": 5.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "Geno Stone": {
+   "bltz": 41.0,
+   "prss": 13.0,
+   "sk": 2.0,
+   "g": 36.0
+  },
+  "George Odum": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 23.0
+  },
+  "Grant Delpit": {
+   "bltz": 125.0,
+   "prss": 27.0,
+   "sk": 6.5,
+   "g": 60.0
+  },
+  "Grayland Arnold": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 8.0
+  },
+  "Greedy Vance": {
+   "bltz": 1.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 6.0
+  },
+  "Greg Newsome": {
+   "bltz": 29.0,
+   "prss": 4.0,
+   "sk": 0.5,
+   "g": 70.0
+  },
+  "Greg Stroman": {
+   "bltz": 14.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 11.0
+  },
+  "Gregory Junior": {
+   "bltz": 3.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 9.0
+  },
+  "Harrison Smith": {
+   "bltz": 185.0,
+   "prss": 20.0,
+   "sk": 5.5,
+   "g": 63.0
+  },
+  "Hezekiah Masses": {
+   "bltz": 1.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 13.0
+  },
+  "Hunter Wohler": {
+   "bltz": 3.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Ifeatu Melifonwu": {
+   "bltz": 49.0,
+   "prss": 13.0,
+   "sk": 5.0,
+   "g": 50.0
+  },
+  "Innis Gaines": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 4.0
+  },
+  "Isaac Yiadom": {
+   "bltz": 3.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 51.0
+  },
+  "Isaiah Bolden": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "Isaiah Oliver": {
+   "bltz": 51.0,
+   "prss": 9.0,
+   "sk": 1.0,
+   "g": 56.0
+  },
+  "Isaiah Pola-Mao": {
+   "bltz": 23.0,
+   "prss": 4.0,
+   "sk": 2.0,
+   "g": 64.0
+  },
+  "Isaiah Rodgers": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 43.0
+  },
+  "Isaiah Simmons": {
+   "bltz": 70.0,
+   "prss": 8.0,
+   "sk": 1.0,
+   "g": 34.0
+  },
+  "Isas Waxter": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 5.0
+  },
+  "Israel Mukuamu": {
+   "bltz": 6.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 31.0
+  },
+  "JL Skinner": {
+   "bltz": 2.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 32.0
+  },
+  "JT Gray": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "JT Woods": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "JaMarcus Ingram": {
+   "bltz": 3.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 39.0
+  },
+  "JaQuan McMillian": {
+   "bltz": 81.0,
+   "prss": 15.0,
+   "sk": 10.0,
+   "g": 65.0
+  },
+  "JaSir Taylor": {
+   "bltz": 26.0,
+   "prss": 4.0,
+   "sk": 0.0,
+   "g": 65.0
+  },
+  "Jabrill Peppers": {
+   "bltz": 45.0,
+   "prss": 5.0,
+   "sk": 1.0,
+   "g": 35.0
+  },
+  "Jack Jones": {
+   "bltz": 4.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 41.0
+  },
+  "Jacob Parrish": {
+   "bltz": 21.0,
+   "prss": 4.0,
+   "sk": 2.0,
+   "g": 30.0
+  },
+  "Jacob Thomas": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Jaden Davis": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Jaden Hicks": {
+   "bltz": 27.0,
+   "prss": 4.0,
+   "sk": 0.5,
+   "g": 48.0
+  },
+  "Jadon Canady": {
+   "bltz": 6.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 11.0
+  },
+  "Jahdae Barron": {
+   "bltz": 12.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 32.0
+  },
+  "Jaire Alexander": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 16.0
+  },
+  "Jakorian Bennett": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 35.0
+  },
+  "Jalen Davis": {
+   "bltz": 9.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 28.0
+  },
+  "Jalen Huskey": {
+   "bltz": 1.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 4.0
+  },
+  "Jalen Mills": {
+   "bltz": 17.0,
+   "prss": 3.0,
+   "sk": 0.0,
+   "g": 42.0
+  },
+  "Jalen Pitre": {
+   "bltz": 137.0,
+   "prss": 13.0,
+   "sk": 0.5,
+   "g": 54.0
+  },
+  "Jalen Ramsey": {
+   "bltz": 95.0,
+   "prss": 16.0,
+   "sk": 6.0,
+   "g": 58.0
+  },
+  "Jalen Stroman": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 2.0
+  },
+  "Jalen Thompson": {
+   "bltz": 45.0,
+   "prss": 8.0,
+   "sk": 2.0,
+   "g": 51.0
+  },
+  "Jalon Kilgore": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Jalyn Armour-Davis": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 26.0
+  },
+  "Jamal Adams": {
+   "bltz": 30.0,
+   "prss": 6.0,
+   "sk": 0.0,
+   "g": 19.0
+  },
+  "Jamel Dean": {
+   "bltz": 12.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 52.0
+  },
+  "James Bradberry": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 16.0
+  },
+  "James Pierre": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 59.0
+  },
+  "Jammie Robinson": {
+   "bltz": 3.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 29.0
+  },
+  "Jaquan Brisker": {
+   "bltz": 90.0,
+   "prss": 9.0,
+   "sk": 3.0,
+   "g": 51.0
+  },
+  "Jarius Monroe": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 9.0
+  },
+  "Jarrian Jones": {
+   "bltz": 20.0,
+   "prss": 5.0,
+   "sk": 2.0,
+   "g": 45.0
+  },
+  "Jartavius Martin": {
+   "bltz": 32.0,
+   "prss": 5.0,
+   "sk": 1.0,
+   "g": 63.0
+  },
+  "Jarvis Brownlee": {
+   "bltz": 25.0,
+   "prss": 6.0,
+   "sk": 1.0,
+   "g": 43.0
+  },
+  "Jason Marshall": {
+   "bltz": 14.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 26.0
+  },
+  "Jason Pinnock": {
+   "bltz": 65.0,
+   "prss": 14.0,
+   "sk": 5.0,
+   "g": 55.0
+  },
+  "Jason Taylor": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 8.0
+  },
+  "Jason Verrett": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 1.0
+  },
+  "Javon Bullard": {
+   "bltz": 45.0,
+   "prss": 5.0,
+   "sk": 0.0,
+   "g": 47.0
+  },
+  "Jay Ward": {
+   "bltz": 10.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 50.0
+  },
+  "Jaycee Horn": {
+   "bltz": 15.0,
+   "prss": 3.0,
+   "sk": 2.0,
+   "g": 40.0
+  },
+  "Jaylen McCollough": {
+   "bltz": 39.0,
+   "prss": 6.0,
+   "sk": 2.0,
+   "g": 49.0
+  },
+  "Jaylen Reed": {
+   "bltz": 6.0,
+   "prss": 2.0,
+   "sk": 1.5,
+   "g": 21.0
+  },
+  "Jaylen Watson": {
+   "bltz": 33.0,
+   "prss": 4.0,
+   "sk": 4.0,
+   "g": 44.0
+  },
+  "Jaylin Simpson": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 11.0
+  },
+  "Jaylin Smith": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "Jaylin Williams": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Jaylinn Hawkins": {
+   "bltz": 34.0,
+   "prss": 6.0,
+   "sk": 1.5,
+   "g": 40.0
+  },
+  "Jaylon Johnson": {
+   "bltz": 7.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 53.0
+  },
+  "Jaylon Jones": {
+   "bltz": 7.0,
+   "prss": 4.0,
+   "sk": 0.0,
+   "g": 118.0
+  },
+  "Jayron Kearse": {
+   "bltz": 22.0,
+   "prss": 4.0,
+   "sk": 1.5,
+   "g": 16.0
+  },
+  "Jeff Okudah": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 25.0
+  },
+  "Jeremy Chinn": {
+   "bltz": 73.0,
+   "prss": 9.0,
+   "sk": 5.0,
+   "g": 58.0
+  },
+  "Jeremy Reaves": {
+   "bltz": 23.0,
+   "prss": 4.0,
+   "sk": 1.0,
+   "g": 49.0
+  },
+  "Jermod McCoy": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Jerrick Reed": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 13.0
+  },
+  "Jerry Jacobs": {
+   "bltz": 4.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Jessie Bates": {
+   "bltz": 53.0,
+   "prss": 10.0,
+   "sk": 3.0,
+   "g": 79.0
+  },
+  "Jevon Holland": {
+   "bltz": 48.0,
+   "prss": 6.0,
+   "sk": 1.0,
+   "g": 54.0
+  },
+  "JiAyir Brown": {
+   "bltz": 31.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 63.0
+  },
+  "Jimmie Ward": {
+   "bltz": 8.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 20.0
+  },
+  "Joejuan Williams": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 6.0
+  },
+  "Joey Blount": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 11.0
+  },
+  "Joey Porter": {
+   "bltz": 4.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 56.0
+  },
+  "John Johnson": {
+   "bltz": 5.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 19.0
+  },
+  "Johnathan Abram": {
+   "bltz": 8.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Johnathan Baldwin": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 1.0
+  },
+  "Johnathan Edwards": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 21.0
+  },
+  "Jonas Sanker": {
+   "bltz": 15.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 31.0
+  },
+  "Jonathan Jones": {
+   "bltz": 3.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 52.0
+  },
+  "Jonathan Owens": {
+   "bltz": 12.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 66.0
+  },
+  "Jordan Battle": {
+   "bltz": 54.0,
+   "prss": 8.0,
+   "sk": 3.0,
+   "g": 66.0
+  },
+  "Jordan Clark": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 6.0
+  },
+  "Jordan Fuller": {
+   "bltz": 10.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 32.0
+  },
+  "Jordan Hancock": {
+   "bltz": 3.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 22.0
+  },
+  "Jordan Howden": {
+   "bltz": 26.0,
+   "prss": 4.0,
+   "sk": 2.0,
+   "g": 63.0
+  },
+  "Jordan Poyer": {
+   "bltz": 42.0,
+   "prss": 8.0,
+   "sk": 1.5,
+   "g": 42.0
+  },
+  "Jordan Whitehead": {
+   "bltz": 27.0,
+   "prss": 2.0,
+   "sk": 0.5,
+   "g": 29.0
+  },
+  "Josh Blackwell": {
+   "bltz": 7.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 39.0
+  },
+  "Josh Butler": {
+   "bltz": 0.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 6.0
+  },
+  "Josh Hayes": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 30.0
+  },
+  "Josh Jobe": {
+   "bltz": 11.0,
+   "prss": 2.0,
+   "sk": 0.5,
+   "g": 57.0
+  },
+  "Josh Metellus": {
+   "bltz": 186.0,
+   "prss": 47.0,
+   "sk": 3.5,
+   "g": 63.0
+  },
+  "Josh Newton": {
+   "bltz": 8.0,
+   "prss": 3.0,
+   "sk": 1.0,
+   "g": 43.0
+  },
+  "Josh Wallace": {
+   "bltz": 13.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 45.0
+  },
+  "Joshua Williams": {
+   "bltz": 4.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 42.0
+  },
+  "Josiah Scott": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 4.0
+  },
+  "Jourdan Lewis": {
+   "bltz": 51.0,
+   "prss": 6.0,
+   "sk": 1.0,
+   "g": 58.0
+  },
+  "Juan Thornhill": {
+   "bltz": 7.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 31.0
+  },
+  "Juanyeh Thomas": {
+   "bltz": 5.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 36.0
+  },
+  "Julian Blackmon": {
+   "bltz": 35.0,
+   "prss": 3.0,
+   "sk": 0.5,
+   "g": 46.0
+  },
+  "Julian Love": {
+   "bltz": 40.0,
+   "prss": 7.0,
+   "sk": 2.0,
+   "g": 56.0
+  },
+  "Julius Brents": {
+   "bltz": 1.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 30.0
+  },
+  "Justin Bethel": {
+   "bltz": 4.0,
+   "prss": 1.0,
+   "sk": 0.5,
+   "g": 17.0
+  },
+  "Justin Evans": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 4.0
+  },
+  "Justin Reid": {
+   "bltz": 88.0,
+   "prss": 12.0,
+   "sk": 3.5,
+   "g": 56.0
+  },
+  "Justin Simmons": {
+   "bltz": 18.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 31.0
+  },
+  "Justin Walley": {
+   "bltz": 6.0,
+   "prss": 2.0,
+   "sk": 2.0,
+   "g": 12.0
+  },
+  "KVon Wallace": {
+   "bltz": 2.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 20.0
+  },
+  "Kadar Hollman": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 24.0
+  },
+  "Kader Kohou": {
+   "bltz": 26.0,
+   "prss": 5.0,
+   "sk": 1.0,
+   "g": 32.0
+  },
+  "Kaevon Merriweather": {
+   "bltz": 14.0,
+   "prss": 4.0,
+   "sk": 1.0,
+   "g": 38.0
+  },
+  "Kahlef Hailassie": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 9.0
+  },
+  "Kaiir Elam": {
+   "bltz": 9.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 44.0
+  },
+  "Kalen King": {
+   "bltz": 15.0,
+   "prss": 3.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Kamal Hadden": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 24.0
+  },
+  "Kamari Lassiter": {
+   "bltz": 18.0,
+   "prss": 5.0,
+   "sk": 1.0,
+   "g": 45.0
+  },
+  "Kamari Ramsey": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Kamren Curl": {
+   "bltz": 75.0,
+   "prss": 14.0,
+   "sk": 4.0,
+   "g": 64.0
+  },
+  "Kamren Kinchens": {
+   "bltz": 20.0,
+   "prss": 4.0,
+   "sk": 0.5,
+   "g": 47.0
+  },
+  "Kapena Gushiken": {
+   "bltz": 7.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 14.0
+  },
+  "Kareem Jackson": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 2.0
+  },
+  "Karon Prunty": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 7.0
+  },
+  "Keanu Neal": {
+   "bltz": 10.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 9.0
+  },
+  "Keenan Isaac": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 5.0
+  },
+  "KeiTrel Clark": {
+   "bltz": 3.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 57.0
+  },
+  "Keidron Smith": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Keionte Scott": {
+   "bltz": 27.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 14.0
+  },
+  "Keisean Nixon": {
+   "bltz": 19.0,
+   "prss": 10.0,
+   "sk": 4.0,
+   "g": 66.0
+  },
+  "Keith Abney": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 8.0
+  },
+  "Keith Taylor": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "Kelee Ringo": {
+   "bltz": 4.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 64.0
+  },
+  "Kelvin Joseph": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 5.0
+  },
+  "Kemon Hall": {
+   "bltz": 2.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 4.0
+  },
+  "Kendall Fuller": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 26.0
+  },
+  "Kendall Sheffield": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 13.0
+  },
+  "Kendall Williamson": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 2.0
+  },
+  "Kendell Brooks": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 11.0
+  },
+  "Kenneth Harris": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 7.0
+  },
+  "Kenny Moore": {
+   "bltz": 67.0,
+   "prss": 10.0,
+   "sk": 3.5,
+   "g": 57.0
+  },
+  "Keondre Jackson": {
+   "bltz": 5.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "Kerby Joseph": {
+   "bltz": 15.0,
+   "prss": 3.0,
+   "sk": 1.0,
+   "g": 43.0
+  },
+  "Kevin Byard": {
+   "bltz": 37.0,
+   "prss": 8.0,
+   "sk": 2.0,
+   "g": 48.0
+  },
+  "Kevin King": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Kevin Knowles": {
+   "bltz": 6.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 27.0
+  },
+  "Kevin Winston": {
+   "bltz": 30.0,
+   "prss": 6.0,
+   "sk": 1.0,
+   "g": 22.0
+  },
+  "Kevon Seymour": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 8.0
+  },
+  "Keyon Martin": {
+   "bltz": 14.0,
+   "prss": 3.0,
+   "sk": 2.0,
+   "g": 26.0
+  },
+  "Khalil Dorsey": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 52.0
+  },
+  "Kindle Vildor": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 34.0
+  },
+  "Kitan Crawford": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 25.0
+  },
+  "Kitan Oladapo": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 32.0
+  },
+  "Kool-Aid McKinstry": {
+   "bltz": 6.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 46.0
+  },
+  "Korie Black": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 9.0
+  },
+  "Kris Abrams-Draine": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 36.0
+  },
+  "Kris Boyd": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Kristian Fulton": {
+   "bltz": 5.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 48.0
+  },
+  "Kyle Dugger": {
+   "bltz": 90.0,
+   "prss": 13.0,
+   "sk": 4.5,
+   "g": 70.0
+  },
+  "Kyle Hamilton": {
+   "bltz": 157.0,
+   "prss": 23.0,
+   "sk": 6.0,
+   "g": 62.0
+  },
+  "Kyle Louis": {
+   "bltz": 3.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 10.0
+  },
+  "Kyler Gordon": {
+   "bltz": 102.0,
+   "prss": 16.0,
+   "sk": 6.5,
+   "g": 36.0
+  },
+  "Kyu Blu Kelly": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 28.0
+  },
+  "LJarius Sneed": {
+   "bltz": 29.0,
+   "prss": 5.0,
+   "sk": 0.0,
+   "g": 35.0
+  },
+  "Lathan Ransom": {
+   "bltz": 6.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 30.0
+  },
+  "Levi Wallace": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 29.0
+  },
+  "Logan Ryan": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 5.0
+  },
+  "Lonnie Johnson": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 21.0
+  },
+  "Loren Strickland": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 9.0
+  },
+  "MJ Stewart": {
+   "bltz": 16.0,
+   "prss": 5.0,
+   "sk": 1.5,
+   "g": 43.0
+  },
+  "Mac McWilliams": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Major Burns": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 1.0
+  },
+  "Malachi Moore": {
+   "bltz": 12.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 31.0
+  },
+  "Malaki Starks": {
+   "bltz": 17.0,
+   "prss": 5.0,
+   "sk": 1.0,
+   "g": 31.0
+  },
+  "Malik Hooker": {
+   "bltz": 15.0,
+   "prss": 4.0,
+   "sk": 0.0,
+   "g": 57.0
+  },
+  "Malik Muhammad": {
+   "bltz": 4.0,
+   "prss": 4.0,
+   "sk": 1.0,
+   "g": 13.0
+  },
+  "Malik Mustapha": {
+   "bltz": 16.0,
+   "prss": 4.0,
+   "sk": 0.0,
+   "g": 40.0
+  },
+  "Mansoor Delane": {
+   "bltz": 8.0,
+   "prss": 3.0,
+   "sk": 0.5,
+   "g": 11.0
+  },
+  "Marcellas Dial": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Marco Wilson": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 42.0
+  },
+  "Marcus Epps": {
+   "bltz": 13.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 44.0
+  },
+  "Marcus Harris": {
+   "bltz": 27.0,
+   "prss": 7.0,
+   "sk": 0.5,
+   "g": 28.0
+  },
+  "Marcus Jones": {
+   "bltz": 39.0,
+   "prss": 4.0,
+   "sk": 3.0,
+   "g": 47.0
+  },
+  "Marcus Maye": {
+   "bltz": 18.0,
+   "prss": 4.0,
+   "sk": 1.0,
+   "g": 38.0
+  },
+  "Marcus Peters": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Marcus Williams": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 25.0
+  },
+  "Mario Goodrich": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 4.0
+  },
+  "Markquese Bell": {
+   "bltz": 29.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 48.0
+  },
+  "Marlen Sewell": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 2.0
+  },
+  "Marlon Humphrey": {
+   "bltz": 47.0,
+   "prss": 9.0,
+   "sk": 1.5,
+   "g": 54.0
+  },
+  "Marques Sigle": {
+   "bltz": 8.0,
+   "prss": 3.0,
+   "sk": 2.0,
+   "g": 26.0
+  },
+  "Marshon Lattimore": {
+   "bltz": 7.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 37.0
+  },
+  "Marte Mapu": {
+   "bltz": 10.0,
+   "prss": 3.0,
+   "sk": 0.5,
+   "g": 10.0
+  },
+  "Martin Emerson": {
+   "bltz": 1.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 42.0
+  },
+  "Matthias Farley": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 5.0
+  },
+  "Max Melton": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 39.0
+  },
+  "Maxen Hook": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Maxwell Hairston": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 26.0
+  },
+  "Mekhi Blackmon": {
+   "bltz": 3.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 44.0
+  },
+  "Micah Abernathy": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Micah Hyde": {
+   "bltz": 16.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "Micah Robinson": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 23.0
+  },
+  "Michael Carter": {
+   "bltz": 50.0,
+   "prss": 12.0,
+   "sk": 0.0,
+   "g": 81.0
+  },
+  "Michael Dansby": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Michael Davis": {
+   "bltz": 1.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 43.0
+  },
+  "Michael Jackson": {
+   "bltz": 7.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 59.0
+  },
+  "Michael Taaffe": {
+   "bltz": 14.0,
+   "prss": 5.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "Mike Brown": {
+   "bltz": 5.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 38.0
+  },
+  "Mike Edwards": {
+   "bltz": 19.0,
+   "prss": 5.0,
+   "sk": 1.0,
+   "g": 39.0
+  },
+  "Mike Ford": {
+   "bltz": 0.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 31.0
+  },
+  "Mike Hilton": {
+   "bltz": 74.0,
+   "prss": 7.0,
+   "sk": 2.0,
+   "g": 35.0
+  },
+  "Mike Hughes": {
+   "bltz": 8.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 56.0
+  },
+  "Mike Sainristil": {
+   "bltz": 14.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 49.0
+  },
+  "Miles Battle": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 6.0
+  },
+  "Miles Killebrew": {
+   "bltz": 5.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Minkah Fitzpatrick": {
+   "bltz": 53.0,
+   "prss": 8.0,
+   "sk": 1.5,
+   "g": 53.0
+  },
+  "Montaric Brown": {
+   "bltz": 6.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 56.0
+  },
+  "Myles Bryant": {
+   "bltz": 23.0,
+   "prss": 5.0,
+   "sk": 1.0,
+   "g": 39.0
+  },
+  "Myles Harden": {
+   "bltz": 16.0,
+   "prss": 8.0,
+   "sk": 2.0,
+   "g": 34.0
+  },
+  "Nahshon Wright": {
+   "bltz": 1.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 37.0
+  },
+  "Nate Hobbs": {
+   "bltz": 34.0,
+   "prss": 4.0,
+   "sk": 1.0,
+   "g": 39.0
+  },
+  "Nate Wiggins": {
+   "bltz": 5.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 44.0
+  },
+  "Natrone Brooks": {
+   "bltz": 2.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 26.0
+  },
+  "Nazeeh Johnson": {
+   "bltz": 5.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 16.0
+  },
+  "Nehemiah Pritchett": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 40.0
+  },
+  "Nic Jones": {
+   "bltz": 4.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 34.0
+  },
+  "Nick Cross": {
+   "bltz": 97.0,
+   "prss": 20.0,
+   "sk": 4.0,
+   "g": 63.0
+  },
+  "Nick Emmanwori": {
+   "bltz": 89.0,
+   "prss": 21.0,
+   "sk": 4.5,
+   "g": 28.0
+  },
+  "Nick McCloud": {
+   "bltz": 16.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 64.0
+  },
+  "Nick Scott": {
+   "bltz": 39.0,
+   "prss": 6.0,
+   "sk": 0.0,
+   "g": 57.0
+  },
+  "Nick Whiteside": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 13.0
+  },
+  "Nik Needham": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 10.0
+  },
+  "Nikko Reed": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 5.0
+  },
+  "Noah Igbinoghene": {
+   "bltz": 5.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 41.0
+  },
+  "Nohl Williams": {
+   "bltz": 16.0,
+   "prss": 3.0,
+   "sk": 2.0,
+   "g": 31.0
+  },
+  "Omar Brown": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 2.0
+  },
+  "PJ Jules": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "PJ Locke": {
+   "bltz": 28.0,
+   "prss": 4.0,
+   "sk": 4.0,
+   "g": 49.0
+  },
+  "Parry Nickerson": {
+   "bltz": 4.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 10.0
+  },
+  "Patrick Peterson": {
+   "bltz": 6.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Patrick Surtain": {
+   "bltz": 8.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 59.0
+  },
+  "Paulson Adebo": {
+   "bltz": 6.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 42.0
+  },
+  "Percy Butler": {
+   "bltz": 11.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 62.0
+  },
+  "Quandre Diggs": {
+   "bltz": 6.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 34.0
+  },
+  "Quentin Lake": {
+   "bltz": 67.0,
+   "prss": 13.0,
+   "sk": 4.0,
+   "g": 56.0
+  },
+  "Quincy Riley": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 30.0
+  },
+  "Quindell Johnson": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 9.0
+  },
+  "Quinyon Mitchell": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 47.0
+  },
+  "Qwantez Stiggers": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 29.0
+  },
+  "RJ Mickens": {
+   "bltz": 4.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 25.0
+  },
+  "Raheem Layne": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 10.0
+  },
+  "Rasul Douglas": {
+   "bltz": 15.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 45.0
+  },
+  "Rayshawn Jenkins": {
+   "bltz": 60.0,
+   "prss": 7.0,
+   "sk": 3.0,
+   "g": 63.0
+  },
+  "Rayuan Lane": {
+   "bltz": 13.0,
+   "prss": 3.0,
+   "sk": 0.0,
+   "g": 31.0
+  },
+  "Reddy Steward": {
+   "bltz": 22.0,
+   "prss": 4.0,
+   "sk": 1.5,
+   "g": 21.0
+  },
+  "Reed Blankenship": {
+   "bltz": 18.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 59.0
+  },
+  "Reese Taylor": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 1.0
+  },
+  "Rejzohn Wright": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 4.0
+  },
+  "Renardo Green": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 45.0
+  },
+  "Reuben Lowery": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Richie Grant": {
+   "bltz": 26.0,
+   "prss": 9.0,
+   "sk": 3.0,
+   "g": 34.0
+  },
+  "Rico Payton": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 25.0
+  },
+  "Riley Moss": {
+   "bltz": 3.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 59.0
+  },
+  "Robert Spears-Jennings": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "Rock Ya-Sin": {
+   "bltz": 11.0,
+   "prss": 3.0,
+   "sk": 0.0,
+   "g": 57.0
+  },
+  "Roderic Teamer": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 8.0
+  },
+  "Rodney McLeod": {
+   "bltz": 10.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 27.0
+  },
+  "Rodney Shelley": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 6.0
+  },
+  "Rodney Thomas": {
+   "bltz": 5.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 66.0
+  },
+  "Roger McCreary": {
+   "bltz": 75.0,
+   "prss": 12.0,
+   "sk": 6.0,
+   "g": 72.0
+  },
+  "Ronald Darby": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 29.0
+  },
+  "Ronnie Hickman": {
+   "bltz": 22.0,
+   "prss": 4.0,
+   "sk": 1.0,
+   "g": 54.0
+  },
+  "Rudy Ford": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 13.0
+  },
+  "Russ Yeast": {
+   "bltz": 15.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 25.0
+  },
+  "Ryan Neal": {
+   "bltz": 13.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Sam Franklin": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 34.0
+  },
+  "Sam Webb": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 8.0
+  },
+  "Samuel Womack": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 36.0
+  },
+  "Sanoussi Kane": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 2.0
+  },
+  "Sean Chandler": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 2.0
+  },
+  "Sean Murphy-Bunting": {
+   "bltz": 5.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 29.0
+  },
+  "Shaquill Griffin": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 19.0
+  },
+  "Shaun Wade": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "Shavon Revel": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 20.0
+  },
+  "Shemar Bartholomew": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 6.0
+  },
+  "Shemar Jean-Charles": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 9.0
+  },
+  "Sidney Jones": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Siran Neal": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 48.0
+  },
+  "Skyler Thomas": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Starling Thomas": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 29.0
+  },
+  "Stephon Gilmore": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 32.0
+  },
+  "Steven Nelson": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Storm Duck": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 16.0
+  },
+  "Sydney Brown": {
+   "bltz": 13.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 56.0
+  },
+  "TJ Tampa": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 32.0
+  },
+  "Tacario Davis": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Tae Hayes": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 1.0
+  },
+  "Talanoa Hufanga": {
+   "bltz": 43.0,
+   "prss": 7.0,
+   "sk": 3.0,
+   "g": 45.0
+  },
+  "Tanner McCalister": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 3.0
+  },
+  "Tarheeb Still": {
+   "bltz": 24.0,
+   "prss": 4.0,
+   "sk": 0.5,
+   "g": 41.0
+  },
+  "Tariq Castro-Fields": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 8.0
+  },
+  "Tariq Woolen": {
+   "bltz": 10.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 59.0
+  },
+  "Taron Johnson": {
+   "bltz": 76.0,
+   "prss": 9.0,
+   "sk": 2.5,
+   "g": 56.0
+  },
+  "Tashaun Gipson": {
+   "bltz": 9.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 25.0
+  },
+  "Tavierre Thomas": {
+   "bltz": 14.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 43.0
+  },
+  "Tay Gowan": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 1.0
+  },
+  "Tayler Hawkins": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 1.0
+  },
+  "Taylor Rapp": {
+   "bltz": 20.0,
+   "prss": 1.0,
+   "sk": 0.5,
+   "g": 41.0
+  },
+  "TeCory Couch": {
+   "bltz": 0.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 6.0
+  },
+  "Teez Tabor": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 1.0
+  },
+  "Terell Smith": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 26.0
+  },
+  "Terrell Burgess": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 40.0
+  },
+  "Terrell Edmunds": {
+   "bltz": 21.0,
+   "prss": 4.0,
+   "sk": 2.5,
+   "g": 29.0
+  },
+  "Terrion Arnold": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 24.0
+  },
+  "Theo Jackson": {
+   "bltz": 15.0,
+   "prss": 3.0,
+   "sk": 2.0,
+   "g": 59.0
+  },
+  "Thomas Harper": {
+   "bltz": 9.0,
+   "prss": 2.0,
+   "sk": 0.5,
+   "g": 29.0
+  },
+  "Tony Adams": {
+   "bltz": 34.0,
+   "prss": 9.0,
+   "sk": 3.0,
+   "g": 55.0
+  },
+  "Tony Brown": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Tony Jefferson": {
+   "bltz": 24.0,
+   "prss": 4.0,
+   "sk": 1.0,
+   "g": 35.0
+  },
+  "Tracy Walker": {
+   "bltz": 8.0,
+   "prss": 5.0,
+   "sk": 1.0,
+   "g": 17.0
+  },
+  "Tre Avery": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 25.0
+  },
+  "Tre Brown": {
+   "bltz": 4.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 33.0
+  },
+  "Tre Flowers": {
+   "bltz": 4.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 21.0
+  },
+  "Tre Hawkins": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 20.0
+  },
+  "Tre Herndon": {
+   "bltz": 18.0,
+   "prss": 5.0,
+   "sk": 0.0,
+   "g": 16.0
+  },
+  "TreDavious White": {
+   "bltz": 7.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 45.0
+  },
+  "TreVius Tomlinson": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 15.0
+  },
+  "Tremon Smith": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 49.0
+  },
+  "Trent McDuffie": {
+   "bltz": 101.0,
+   "prss": 21.0,
+   "sk": 4.5,
+   "g": 57.0
+  },
+  "Trenton Thompson": {
+   "bltz": 3.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 6.0
+  },
+  "Trevon Diggs": {
+   "bltz": 5.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 41.0
+  },
+  "Trevon Moehrig": {
+   "bltz": 137.0,
+   "prss": 24.0,
+   "sk": 6.5,
+   "g": 64.0
+  },
+  "Trey Amos": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 20.0
+  },
+  "Trey Washington": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 4.0
+  },
+  "Treydan Stukes": {
+   "bltz": 8.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 13.0
+  },
+  "Trikweze Bridges": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 16.0
+  },
+  "Tristin McCollum": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 38.0
+  },
+  "Troy Hill": {
+   "bltz": 19.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 22.0
+  },
+  "Troy Pride": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 2.0
+  },
+  "Ty Okada": {
+   "bltz": 12.0,
+   "prss": 4.0,
+   "sk": 1.5,
+   "g": 27.0
+  },
+  "Tycen Anderson": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Tykee Smith": {
+   "bltz": 90.0,
+   "prss": 18.0,
+   "sk": 3.0,
+   "g": 43.0
+  },
+  "Tyler Hall": {
+   "bltz": 6.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 11.0
+  },
+  "Tyler Nubin": {
+   "bltz": 29.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 38.0
+  },
+  "Tyler Owens": {
+   "bltz": 3.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Tyrann Mathieu": {
+   "bltz": 17.0,
+   "prss": 3.0,
+   "sk": 0.0,
+   "g": 34.0
+  },
+  "Tyrek Funderburk": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 13.0
+  },
+  "Tyrique Stevenson": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 55.0
+  },
+  "Tyson Campbell": {
+   "bltz": 7.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 70.0
+  },
+  "Ugo Amadi": {
+   "bltz": 27.0,
+   "prss": 3.0,
+   "sk": 2.0,
+   "g": 35.0
+  },
+  "Upton Stout": {
+   "bltz": 55.0,
+   "prss": 9.0,
+   "sk": 2.0,
+   "g": 29.0
+  },
+  "Vincent Gray": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 1.0
+  },
+  "Vonn Bell": {
+   "bltz": 15.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 30.0
+  },
+  "Will Harris": {
+   "bltz": 29.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 39.0
+  },
+  "Will Johnson": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 14.0
+  },
+  "Will Lee": {
+   "bltz": 2.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Wydett Williams": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 8.0
+  },
+  "Xavien Howard": {
+   "bltz": 3.0,
+   "prss": 1.0,
+   "sk": 0.0,
+   "g": 17.0
+  },
+  "Xavier McKinney": {
+   "bltz": 79.0,
+   "prss": 9.0,
+   "sk": 3.5,
+   "g": 65.0
+  },
+  "Xavier Nwankpa": {
+   "bltz": 2.0,
+   "prss": 1.0,
+   "sk": 0.5,
+   "g": 14.0
+  },
+  "Xavier Watts": {
+   "bltz": 11.0,
+   "prss": 4.0,
+   "sk": 0.5,
+   "g": 31.0
+  },
+  "Xavier Woods": {
+   "bltz": 13.0,
+   "prss": 2.0,
+   "sk": 1.0,
+   "g": 46.0
+  },
+  "Zakee Wheatley": {
+   "bltz": 1.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 13.0
+  },
+  "Zayne Anderson": {
+   "bltz": 5.0,
+   "prss": 1.0,
+   "sk": 1.0,
+   "g": 44.0
+  },
+  "Zemaiah Vaughn": {
+   "bltz": 0.0,
+   "prss": 0.0,
+   "sk": 0.0,
+   "g": 12.0
+  },
+  "Zyon McCollum": {
+   "bltz": 11.0,
+   "prss": 2.0,
+   "sk": 0.0,
+   "g": 61.0
+  }
+ }
+}

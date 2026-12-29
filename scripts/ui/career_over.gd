@@ -159,7 +159,7 @@ func _summary_tab() -> Control:
 	for kl in (s["keys"] as Array):
 		var k: String = String(kl[0])
 		var v: float = float(t.get(k, 0.0)) if k != "tackles" else float(t.get("solo", 0.0)) + float(t.get("ast", 0.0))
-		if v != 0.0:
+		if v != 0.0 or (PlayerPageScreen.DEFENDER_KEYS.has(k) and ["DL", "LB", "CB", "S"].has(String(s["position"]))):
 			bits.append("%s %s" % [String(kl[1]), StatsBoard.format_value(v, 1 if k in ["sacks", "tfl"] else 0)])
 	box.add_child(_label(", ".join(bits) if not bits.is_empty() else "No counting stats.", 15))
 	box.add_child(_label("HONOURS", 14, MUTED, false))

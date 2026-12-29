@@ -45,7 +45,8 @@
     92,
     88,
     82,
-    70
+    70,
+    77
    ],
    "confidence": "existing",
    "injury_note": "Q",
@@ -71,7 +72,8 @@
     84,
     76,
     77,
-    69
+    69,
+    74
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -83,7 +85,7 @@
    "name": "Cooper DeJean",
    "number": 33,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "FS",
     "NB"
@@ -98,7 +100,8 @@
     76,
     76,
     76,
-    72
+    72,
+    83
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -124,7 +127,8 @@
     92,
     74,
     74,
-    65
+    65,
+    80
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -136,7 +140,7 @@
    "name": "Michael Carter II",
    "number": 30,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB",
     "SS"
@@ -151,7 +155,8 @@
     82,
     72,
     76,
-    66
+    66,
+    82
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -177,7 +182,8 @@
     79,
     63,
     70,
-    58
+    58,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -203,7 +209,8 @@
     78,
     76,
     78,
-    71
+    71,
+    74
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -229,7 +236,8 @@
     77,
     74,
     72,
-    69
+    69,
+    66
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -255,7 +263,8 @@
     63,
     65,
     69,
-    63
+    63,
+    65
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -282,7 +291,8 @@
     70,
     71,
     73,
-    58
+    58,
+    63
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1411,7 +1421,8 @@
     79,
     67,
     63,
-    51
+    51,
+    58
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1437,7 +1448,8 @@
     71,
     57,
     63,
-    51
+    51,
+    58
    ],
    "confidence": "generated",
    "injury_note": "",
@@ -1463,7 +1475,8 @@
     64,
     66,
     62,
-    62
+    62,
+    63
    ],
    "confidence": "estimated",
    "injury_note": "IR",
@@ -1489,7 +1502,8 @@
     64,
     66,
     65,
-    56
+    56,
+    55
    ],
    "confidence": "generated",
    "injury_note": "",

@@ -54,13 +54,7 @@ static func summary(st: CareerState, rec: PlayerRecord) -> Dictionary:
 	var base: Dictionary = CareerSeasonEnd.summary(st, rec)
 	var seasons: Array = base["seasons"]
 	# the stat columns he has, in the order the player page shows them
-	var keys: Array = []
-	for kl in PlayerPageScreen.KEY_LABELS:
-		for e in seasons:
-			var row: Dictionary = e["row"]
-			var v: float = float(row.get(kl[0], 0.0)) if kl[0] != "tackles" else float(row.get("solo", 0.0)) + float(row.get("ast", 0.0))
-			if v != 0.0 and not keys.has(kl):
-				keys.append(kl)
+	var keys: Array = PlayerPageScreen.stat_keys(seasons, rec.position)
 	var teams: Array = []
 	var peak: int = 0
 	var peak_year: int = 0

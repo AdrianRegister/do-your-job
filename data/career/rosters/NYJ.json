@@ -45,7 +45,8 @@
     85,
     77,
     80,
-    69
+    69,
+    74
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -57,7 +58,7 @@
    "name": "Malachi Moore",
    "number": 22,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB",
     "SS"
@@ -72,7 +73,8 @@
     89,
     77,
     77,
-    69
+    69,
+    73
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -98,7 +100,8 @@
     82,
     70,
     74,
-    72
+    72,
+    78
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -110,7 +113,7 @@
    "name": "D'Angelo Ponds",
    "number": 25,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -124,7 +127,8 @@
     77,
     66,
     71,
-    59
+    59,
+    78
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -150,7 +154,8 @@
     79,
     62,
     67,
-    61
+    61,
+    64
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -176,7 +181,8 @@
     78,
     73,
     69,
-    52
+    52,
+    65
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -202,7 +208,8 @@
     82,
     92,
     92,
-    76
+    76,
+    81
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -228,7 +235,8 @@
     74,
     74,
     81,
-    71
+    71,
+    83
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -254,7 +262,8 @@
     72,
     73,
     71,
-    67
+    67,
+    65
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1420,7 +1429,8 @@
     77,
     68,
     63,
-    54
+    54,
+    68
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1446,7 +1456,8 @@
     63,
     56,
     57,
-    57
+    57,
+    59
    ],
    "confidence": "generated",
    "injury_note": "",

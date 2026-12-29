@@ -31,7 +31,7 @@
    "name": "Alontae Taylor",
    "number": 37,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -45,7 +45,8 @@
     84,
     75,
     74,
-    64
+    64,
+    89
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -71,7 +72,8 @@
     81,
     72,
     74,
-    69
+    69,
+    68
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -97,7 +99,8 @@
     90,
     66,
     66,
-    56
+    56,
+    72
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -123,7 +126,8 @@
     77,
     67,
     66,
-    58
+    58,
+    73
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -135,7 +139,7 @@
    "name": "Marcus Harris",
    "number": 25,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -149,7 +153,8 @@
     79,
     72,
     63,
-    53
+    53,
+    78
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -175,7 +180,8 @@
     82,
     60,
     73,
-    54
+    54,
+    63
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -201,7 +207,8 @@
     78,
     68,
     74,
-    68
+    68,
+    82
    ],
    "confidence": "existing",
    "injury_note": "Q",
@@ -227,7 +234,8 @@
     73,
     78,
     73,
-    65
+    65,
+    78
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -253,7 +261,8 @@
     72,
     70,
     73,
-    62
+    62,
+    61
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -279,7 +288,8 @@
     84,
     60,
     64,
-    60
+    60,
+    74
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -305,7 +315,8 @@
     63,
     69,
     63,
-    63
+    63,
+    61
    ],
    "confidence": "estimated",
    "injury_note": "IR",
@@ -1422,7 +1433,8 @@
     66,
     56,
     64,
-    56
+    56,
+    59
    ],
    "confidence": "generated",
    "injury_note": "",

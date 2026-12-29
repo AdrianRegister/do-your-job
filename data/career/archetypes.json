@@ -4,7 +4,7 @@
  "max_per_stat": 5,
  "body": {
   "_note": "A created player starts at the typical body of his position (the combine tables) plus these offsets [height in, weight lb]: by finer position and by archetype. He may change both.",
-  "detail": {"T": [0.3, 2], "G": [-0.8, 5], "C": [-1.5, -8]},
+  "detail": {"T": [0.3, 2], "G": [-0.8, 5], "C": [-1.5, -8], "NB": [-1, 0]},
   "archetype": {
    "OL": {"pass_protector": [0.5, -6], "run_mauler": [-0.5, 8], "zone_blocker": [0, -6], "balanced": [0, 0]},
    "TE": {"receiving": [0, -10], "inline_blocker": [0, 8], "balanced": [0, 0]},
@@ -12,7 +12,7 @@
    "RB": {"power_back": [0, 10], "elusive_back": [-1, -8], "receiving_back": [0.5, -3], "all_purpose": [0, 0]},
    "DL": {"speed_rusher": [0.5, -8], "power_rusher": [0, 6], "run_stuffer": [-0.5, 10], "interior_disruptor": [-0.5, -2]},
    "LB": {"run_stuffer": [0, 6], "coverage": [0.5, -8], "blitzer": [0, -2], "balanced": [0, 0]},
-   "CB": {"man_shutdown": [0, -2], "zone_ball_hawk": [0.5, 0], "press_physical": [1, 8]},
+   "CB": {"man_shutdown": [0, -2], "zone_ball_hawk": [0.5, 0], "press_physical": [1, 8], "slot_blitzer": [-1, 4], "slot_cover": [-1.5, -4]},
    "S": {"free_safety": [0, -4], "box_safety": [-0.5, 10], "hybrid": [0, 2]},
    "K": {"power_leg": [0, 4], "accurate": [0, -4], "balanced": [0, 0]},
    "P": {"boomer": [0.5, 4], "directional": [0, -3], "hang_time": [0.5, 2], "balanced": [0, 0]},
@@ -438,29 +438,43 @@
   "CB": {
    "label": "Cornerback",
    "details": {
-    "CB": "Cornerback"
+    "CB": "Cornerback",
+    "NB": "Nickel corner"
    },
    "slots": {
     "CB_L": "CB",
     "CB_R": "CB",
-    "CB3": "CB",
-    "CB4": "CB"
+    "CB3": "NB",
+    "CB4": "NB"
    },
    "base": 60,
+   "profile": {
+    "man_coverage": 0,
+    "zone_coverage": 0,
+    "speed": 8,
+    "ball_skills": -3,
+    "awareness": -3,
+    "tackling": -4,
+    "run_defense": -11,
+    "pass_rush": -4
+   },
+   "_profile": "Added to base before the archetype shape (2026-12-23): a real starting corner's shape (the career world's 64 starting CBs, each stat minus overall), so a created or generated corner is as fast and tackles as well as a real one of his overall. Without it every stat started at the same base and created corners were slow, poor tacklers. pass_rush (2026-12-28): the career world's corners rush at about their overall minus 4 (tools/build_db_pass_rush.py); a nickel's archetype adds to it.",
    "archetypes": [
     {
      "id": "man_shutdown",
      "label": "Man shutdown",
      "blurb": "Mirrors receivers in man coverage.",
      "shape": {
-      "man_coverage": 12,
+      "man_coverage": 8,
       "zone_coverage": -2,
-      "tackling": -8,
-      "speed": 8,
+      "tackling": -2,
+      "speed": 3,
       "ball_skills": -2,
       "awareness": 0,
-      "run_defense": -6
-     }
+      "run_defense": -3,
+      "pass_rush": -4
+     },
+     "default_detail": "CB"
     },
     {
      "id": "zone_ball_hawk",
@@ -468,26 +482,62 @@
      "blurb": "Reads the quarterback and takes the ball away.",
      "shape": {
       "man_coverage": -2,
-      "zone_coverage": 10,
-      "tackling": -4,
+      "zone_coverage": 8,
+      "tackling": -1,
       "speed": 0,
-      "ball_skills": 12,
-      "awareness": 6,
-      "run_defense": -4
-     }
+      "ball_skills": 8,
+      "awareness": 4,
+      "run_defense": -2,
+      "pass_rush": -3
+     },
+     "default_detail": "CB"
     },
     {
      "id": "press_physical",
      "label": "Press physical",
      "blurb": "Jams receivers and tackles well.",
      "shape": {
-      "man_coverage": 6,
+      "man_coverage": 5,
+      "zone_coverage": -1,
+      "tackling": 6,
+      "speed": -1,
+      "ball_skills": -3,
+      "awareness": 0,
+      "run_defense": 5,
+      "pass_rush": 1
+     },
+     "default_detail": "CB"
+    },
+    {
+     "id": "slot_blitzer",
+     "label": "Slot blitzer (nickel)",
+     "blurb": "A nickel who blitzes, sets the edge and tackles like a safety.",
+     "default_detail": "NB",
+     "shape": {
+      "man_coverage": -3,
       "zone_coverage": 0,
       "tackling": 8,
-      "speed": -6,
-      "ball_skills": -4,
-      "awareness": 0,
-      "run_defense": 8
+      "speed": -3,
+      "ball_skills": -3,
+      "awareness": 2,
+      "run_defense": 9,
+      "pass_rush": 12
+     }
+    },
+    {
+     "id": "slot_cover",
+     "label": "Slot cover (nickel)",
+     "blurb": "A quick nickel who mirrors slot receivers and tackles in space.",
+     "default_detail": "NB",
+     "shape": {
+      "man_coverage": 4,
+      "zone_coverage": 4,
+      "tackling": 5,
+      "speed": -1,
+      "ball_skills": 0,
+      "awareness": 4,
+      "run_defense": 4,
+      "pass_rush": 5
      }
     }
    ]
@@ -514,7 +564,8 @@
       "speed": 6,
       "ball_skills": 8,
       "awareness": 6,
-      "run_defense": -8
+      "run_defense": -8,
+      "pass_rush": -6
      }
     },
     {
@@ -528,7 +579,8 @@
       "speed": -4,
       "ball_skills": -4,
       "awareness": 2,
-      "run_defense": 12
+      "run_defense": 12,
+      "pass_rush": 7
      }
     },
     {
@@ -542,7 +594,8 @@
       "speed": 0,
       "ball_skills": 0,
       "awareness": 2,
-      "run_defense": 0
+      "run_defense": 0,
+      "pass_rush": 1
      }
     }
    ]

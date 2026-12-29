@@ -185,6 +185,9 @@ func _check(o: String, d: String, ctx: PlayContext, res: PlayResult, a: Dictiona
 		if not dks.begins_with("d:") or dks == tk_key or engaged_defs.has(dks.substr(2)):
 			continue
 		for os in ["LT", "LG", "C", "RG", "RT"]:
+			var ei: int = (a.get("escort_defs", []) as Array).find(dks.substr(2))
+			if ei >= 0 and String((a.get("escort_offs", []) as Array)[ei]) == os:
+				continue      # (he is the man this lineman picked up for the scrambling quarterback: engaged)
 			var worst: float = 99.0
 			var tt: float = 0.0
 			while tt <= 1.0:
@@ -230,7 +233,10 @@ func _check(o: String, d: String, ctx: PlayContext, res: PlayResult, a: Dictiona
 	# ---- ball vs result
 	var bfinal: Vector2 = ball[ball.size() - 1][1]
 	if (res.outcome == "run" or res.outcome == "complete") and not res.lines.has("FUMBLE!"):
-		if absf(bfinal.x - float(res.yards)) > 1.6:
+		if res.touchdown and PlayAnimator.td_finish:      # a touchdown ends in the end zone: past the goal line (the gain), not out the back
+			if bfinal.x < float(res.yards) - 0.5 or bfinal.x > float(res.yards) + 10.0:
+				_flag("touchdown ball not in the end zone", "%s ball x=%.1f" % [tag, bfinal.x])
+		elif absf(bfinal.x - float(res.yards)) > 1.6:
 			_flag("ball does not end at the reported spot", "%s ball x=%.1f" % [tag, bfinal.x])
 		var carrier: String = ("o:" + (res.carrier_slot if res.carrier_slot != "" else "RB")) if is_run else "o:" + res.target_slot
 		if tracks.has(carrier) and _pos(a, carrier, 1.0).distance_to(bfinal) > 2.0:

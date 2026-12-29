@@ -177,7 +177,7 @@ static func sign_with(st: CareerState, rec: PlayerRecord, tid: String, offer: Di
 
 ## Does the team keep a player whose deal runs out? Cap space and how much he matters decide.
 static func _keeps(st: CareerState, rec: PlayerRecord, r: TeamRoster, market: Dictionary, rng: RandomNumberGenerator) -> bool:
-	var p: float = Contracts.percentile(market, rec.position, Contracts.market_rating(rec))
+	var p: float = Contracts.percentile(market, Contracts.market_pos(rec), Contracts.market_rating(rec))
 	var starter: bool = _is_base_starter(r, rec.id)
 	if DepthRules.SPECIALISTS.has(DepthRules.detail_of(rec)):
 		# a kicker, punter or snapper is kept far more often than his market price says (the league changes about one in five a year),
@@ -292,7 +292,7 @@ static func _market_round(st: CareerState, market: Dictionary, rng: RandomNumber
 			continue
 		if not InjuryCare.available(rec) and float(rec.injury.get("weeks_left", 0.0)) > MAX_SIGN_WEEKS_OUT:
 			continue          # a team does not sign a hurt player (the roster trim would cut him at once: he was signed by a new team every week)
-		var p: float = Contracts.percentile(market, rec.position, Contracts.market_rating(rec))
+		var p: float = Contracts.percentile(market, Contracts.market_pos(rec), Contracts.market_rating(rec))
 		if p >= 0.35:
 			pool.append([Contracts.market_rating(rec), id])
 	pool.sort_custom(func(a, b): return a[0] > b[0])

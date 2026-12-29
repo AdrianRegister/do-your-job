@@ -94,7 +94,7 @@ func _run() -> void:
 		_print_postseason(st, rec, po, aw)
 		st.advance()    # awards -> the next season review
 		var xp_real: float = rec.xp_bank
-		rec.xp_bank = 1000.0      # every archetype enters the offseason with the same banked experience
+		rec.xp_bank = float(CareerProgression.data()["xp"]["full"])      # every archetype enters the offseason with the same banked experience
 		var off: Dictionary = CareerOffseason.run(st)
 		career[career.size() - 1]["attrs_before"] = attrs_start
 		career[career.size() - 1]["attrs_after"] = rec.stats.duplicate()

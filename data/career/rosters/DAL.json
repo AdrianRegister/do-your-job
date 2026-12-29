@@ -45,7 +45,8 @@
     88,
     80,
     76,
-    66
+    66,
+    77
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -71,7 +72,8 @@
     76,
     72,
     73,
-    53
+    53,
+    73
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -97,7 +99,8 @@
     77,
     67,
     70,
-    56
+    56,
+    61
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -123,7 +126,8 @@
     78,
     66,
     69,
-    62
+    62,
+    61
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -149,7 +153,8 @@
     75,
     69,
     60,
-    56
+    56,
+    60
    ],
    "confidence": "estimated",
    "injury_note": "IR",
@@ -175,7 +180,8 @@
     78,
     62,
     62,
-    56
+    56,
+    63
    ],
    "confidence": "estimated",
    "injury_note": "IR",
@@ -201,7 +207,8 @@
     87,
     85,
     83,
-    85
+    85,
+    95
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -227,7 +234,8 @@
     76,
     81,
     74,
-    80
+    80,
+    77
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -253,7 +261,8 @@
     78,
     73,
     81,
-    70
+    70,
+    75
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -279,7 +288,8 @@
     75,
     70,
     69,
-    64
+    64,
+    63
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -305,7 +315,8 @@
     72,
     70,
     69,
-    65
+    65,
+    64
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -331,7 +342,8 @@
     72,
     70,
     68,
-    61
+    61,
+    60
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -357,7 +369,8 @@
     69,
     66,
     69,
-    60
+    60,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "IR",
@@ -1418,7 +1431,8 @@
     73,
     63,
     59,
-    54
+    54,
+    61
    ],
    "confidence": "generated",
    "injury_note": "",
@@ -1444,7 +1458,8 @@
     55,
     59,
     54,
-    50
+    50,
+    55
    ],
    "confidence": "generated",
    "injury_note": "",

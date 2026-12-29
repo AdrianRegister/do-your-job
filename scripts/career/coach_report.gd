@@ -44,7 +44,8 @@ static func staff_rows(st: CareerState, tid: String) -> Array:
 				"letter": CoachingStaff.letter(c), "leadership": float(c.get("leadership", 60)), "since": int(c.get("since", year)),
 				"tenure": maxi(1, year - int(c.get("since", year)) + 1), "years": CoachContracts.years_left(c), "salary": CoachContracts.salary(c),
 				"standing": float(std["score"]) if int(std.get("seasons", 0)) > 0 else null, "security": PerformanceReview.security(std),
-				"calls": calls, "note": note, "same_as_hc": slot != "hc" and String(c["id"]) == hc_id})
+				"calls": calls, "note": note, "same_as_hc": slot != "hc" and String(c["id"]) == hc_id,
+				"lineup": CoachingStaff.lineup_text(c) if String(c.get("side", "")) == "defense" else ""})
 	return out
 
 
@@ -71,7 +72,8 @@ static func league_rows(st: CareerState) -> Array:
 				"hc_tenure": maxi(1, year - int(hc.get("since", year)) + 1) if not hc.is_empty() else 0,
 				"hc_security": PerformanceReview.security(PerformanceReview.coach_standing(hc)) if not hc.is_empty() else "",
 				"calls_off": caller_text(st, String(tid), "offense"), "calls_def": caller_text(st, String(tid), "defense"),
-				"payroll": CoachContracts.payroll(st, String(tid)), "owed": int(CoachContracts.owed(st, String(tid))["total"])}
+				"payroll": CoachContracts.payroll(st, String(tid)), "owed": int(CoachContracts.owed(st, String(tid))["total"]),
+				"def_lineup": CoachingStaff.lineup_text(CoachingStaff.play_caller(st, String(tid), "defense")["coach"])}
 		for slot in ["oc", "dc", "st"]:
 			var c: Dictionary = CoachingStaff.in_slot(st, String(tid), slot)
 			row[slot] = ("%s (%.0f)" % [String(c["name"]), CoachingStaff.rating(c)]) if not c.is_empty() else "(vacant)"
@@ -100,7 +102,8 @@ static func pool_rows(st: CareerState) -> Array:
 		var role: String = "st" if side == "special" else ("oc" if side == "offense" else "dc")
 		out.append({"id": String(pid), "name": String(c["name"]), "age": int(c["age"]), "side": side, "rating": CoachingStaff.rating(c), "letter": CoachingStaff.letter(c),
 				"last": last, "standing": float(rs["score"]) if int(rs["seasons"]) > 0 else null, "ask": CoachContracts.ask(st, c, role, year),
-				"idle": maxi(0, year - 1 - int(c.get("pool_since", year - 1))), "former_hc": CoachCarousel.was_head_coach(c)})
+				"idle": maxi(0, year - 1 - int(c.get("pool_since", year - 1))), "former_hc": CoachCarousel.was_head_coach(c),
+				"lineup": CoachingStaff.lineup_text(c) if side == "defense" else ""})
 	out.sort_custom(func(a, b): return float(a["rating"]) > float(b["rating"]))
 	return out
 

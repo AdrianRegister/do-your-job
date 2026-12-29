@@ -84,13 +84,16 @@ static func group_of(position: String) -> String:
 	return String(PlayerRecord.ENGINE_GROUP.get(position, position))
 
 
-## The archetype's stat block: base + shape, each stat 25..99.
+## The archetype's stat block: base + the position's profile (the shape of a real player there, when it has one) + the
+## archetype's shape, each stat 25..99.
 static func template_stats(position: String, arch_id: String) -> Dictionary:
 	var pos: Dictionary = (archetypes()["positions"] as Dictionary).get(position, {})
 	var a: Dictionary = archetype(position, arch_id)
+	var profile: Dictionary = pos.get("profile", {})
+	var shape: Dictionary = a.get("shape", {})
 	var out: Dictionary = {}
 	for k in PlayerRecord.schema_for(group_of(position)):
-		out[String(k)] = clampf(float(pos.get("base", 60)) + float((a.get("shape", {}) as Dictionary).get(k, 0)), 25.0, 99.0)
+		out[String(k)] = clampf(float(pos.get("base", 60)) + float(profile.get(k, 0)) + float(shape.get(k, 0)), 25.0, 99.0)
 	return out
 
 

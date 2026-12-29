@@ -24,23 +24,39 @@ static func tier_index(t: String) -> int:
 	return TIERS.find(t)
 
 
-## The finer-position mates he competes with: the other active players at his spot, best first.
+## The finer-position mates he competes with: the other active players at his spot, best first. A nickel competes for the slot with
+## every corner who is not starting outside, all rated as nickels.
 static func rivals(rec: PlayerRecord, book: Dictionary, roster: TeamRoster) -> Array:
 	var det: String = DepthRules.detail_of(rec)
+	var outside: Array = [roster.depth.get("CB_L", ""), roster.depth.get("CB_R", "")] if det == "NB" else []
 	var out: Array = []
 	for id in roster.active_ids:
 		if id == rec.id:
 			continue
 		var other: PlayerRecord = book[id]
-		if DepthRules.detail_of(other) != det:
+		var od: String = DepthRules.detail_of(other)
+		if det == "NB":
+			if (od != "NB" and od != "CB") or outside.has(id):
+				continue
+		elif od != det:
 			continue      # his competition is the men at his own spot: a defensive end is not measured against the tackles
 		out.append(other)
-	out.sort_custom(func(x, y): return CareerProgression.overall(x) > CareerProgression.overall(y))
+	out.sort_custom(func(x, y): return rating_vs(rec, x) > rating_vs(rec, y))
 	return out
+
+
+## A rival's rating as the coaches compare him with `rec`: his overall at rec's spot (a corner competing for the nickel spot is rated
+## as a nickel), else his own overall.
+static func rating_vs(rec: PlayerRecord, other: PlayerRecord) -> float:
+	if DepthRules.detail_of(rec) == "NB" and other.id != rec.id:
+		return DepthRules.overall_at(other.stats, "NB")
+	return CareerProgression.overall(other)
 
 
 ## How many starting slots (k) and package slots (m: TE2, TE3, CB3, CB4, FB) a finer position has.
 static func slot_counts(det: String) -> Vector2i:
+	if det == "NB":
+		return Vector2i(1, 1)      # a nickel starts in the slot (CB3) and backs up the dime (CB4); he may also start outside, on his stats
 	var k: int = 0
 	var m: int = 0
 	for s in DepthRules.SLOTS:
@@ -77,7 +93,7 @@ static func ahead(rec: PlayerRecord, book: Dictionary, roster: TeamRoster) -> Pl
 ## His overall minus the overall of the man he has to beat for `tier` (+8 when nobody stands in the way).
 static func gap_for(rec: PlayerRecord, book: Dictionary, roster: TeamRoster, tier: String) -> float:
 	var r: PlayerRecord = rival_for(rec, book, roster, tier)
-	return 8.0 if r == null else CareerProgression.overall(rec) - CareerProgression.overall(r)
+	return 8.0 if r == null else CareerProgression.overall(rec) - rating_vs(rec, r)
 
 
 static func recent_perf(rec: PlayerRecord) -> float:
@@ -103,7 +119,7 @@ static func evaluate(rec: PlayerRecord, book: Dictionary, roster: TeamRoster, ti
 	else:
 		other = rival_for(rec, book, roster, tier)
 	var my_o: float = CareerProgression.overall(rec)
-	var gap: float = 8.0 if other == null else my_o - CareerProgression.overall(other)
+	var gap: float = 8.0 if other == null else my_o - rating_vs(rec, other)
 	var ahead_name: String = other.name if (other != null and gap < 0.0) else ""
 	var gap_score: float = clampf(50.0 + 3.5 * gap, 0.0, 100.0)
 	var perf: float = recent_perf(rec)
@@ -151,10 +167,11 @@ static func move_to(rec: PlayerRecord, book: Dictionary, roster: TeamRoster, new
 				text = ("%s sign you from the practice squad to the active roster." % team) if old == "practice_squad" else "%s move you down to a backup role." % team
 			"role":
 				text = ("%s give you a role in their packages." % team) if tier_index(old) < tier_index("role") else "%s cut your role back to depth." % team
-			"starter":
-				text = "%s name you the starter at %s." % [team, Slots.label(rec.slot) if rec.slot != "" else DepthRules.detail_of(rec)]
 	rec.squad_tier = new_tier
 	apply_depth(rec, book, roster)
+	if new_tier == "starter":
+		# after the depth chart moves him: rec.slot is then his new starting slot, not the package slot he held (CB4, TE2...)
+		text = "%s name you the starter at %s." % [team, Slots.label(rec.slot) if rec.slot != "" else DepthRules.detail_of(rec)]
 	return {"changed": true, "from": old, "to": new_tier, "text": text, "score": score}
 
 
@@ -207,7 +224,10 @@ static func _natural(rec: PlayerRecord, slot: String) -> bool:
 
 
 ## The starting slot he plays: the one he chose at creation if it is a starting slot for his position, else the first natural one.
+## A nickel's starting slot is the nickel spot (CB3).
 static func _home_slot(rec: PlayerRecord) -> String:
+	if DepthRules.detail_of(rec) == "NB":
+		return "CB3"
 	if rec.home_slot != "" and _natural(rec, rec.home_slot) and DepthRules.BASE_SLOTS.has(rec.home_slot):
 		return rec.home_slot
 	for s in DepthRules.FILL_ORDER:
@@ -224,7 +244,7 @@ static func _home_slot(rec: PlayerRecord) -> String:
 static func _role_slot(rec: PlayerRecord, book: Dictionary = {}, roster: TeamRoster = null) -> String:
 	var slots: Array = []
 	for s in DepthRules.FILL_ORDER:
-		if _natural(rec, String(s)) and not DepthRules.BASE_SLOTS.has(s):
+		if _natural(rec, String(s)) and not DepthRules.BASE_SLOTS.has(s) and not (DepthRules.detail_of(rec) == "NB" and String(s) == "CB3"):
 			slots.append(String(s))
 	if slots.is_empty():
 		return ""
@@ -233,7 +253,7 @@ static func _role_slot(rec: PlayerRecord, book: Dictionary = {}, roster: TeamRos
 	var better: int = 0
 	var my_o: float = CareerProgression.overall(rec)
 	for o in rivals(rec, book, roster):
-		if CareerProgression.overall(o) > my_o:
+		if rating_vs(rec, o) > my_o:
 			better += 1
 	var idx: int = better - slot_counts(DepthRules.detail_of(rec)).x
 	if idx < 0:

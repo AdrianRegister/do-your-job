@@ -47,6 +47,27 @@ static func rating(c: Dictionary) -> float:
 	return (float(c.get("play_calling", 60)) + float(c.get("adaptability", 60))) / 2.0
 
 
+## His defensive style: + plays more nickel and dime, - more base (PackageRules; a record from before the field gets it from his name).
+static func nickel_lean(c: Dictionary) -> float:
+	return float(c.get("nickel_lean", PackageRules.default_lean(String(c.get("name", "")))))
+
+
+## His favoured defensive lineup in words, from his nickel lean (shown for defensive coaches): "Heavy nickel" (nickel and dime), "Leans nickel", "Balanced", "Leans base", "Heavy base".
+static func lineup_text(c: Dictionary) -> String:
+	if c.is_empty():
+		return "-"
+	var l: float = nickel_lean(c)
+	if l >= 0.6:
+		return "Heavy nickel"
+	if l >= 0.2:
+		return "Leans nickel"
+	if l > -0.2:
+		return "Balanced"
+	if l > -0.6:
+		return "Leans base"
+	return "Base heavy"
+
+
 static func letter(c: Dictionary) -> String:
 	return String((c.get("potential", {}) as Dictionary).get("letter", "C"))
 
@@ -96,8 +117,8 @@ static func _new_id(st: CareerState) -> String:
 ## Clamps and rounds the two ratings to one decimal.
 static func _set_ratings(c: Dictionary, pc: float, ad: float) -> void:
 	var w: Dictionary = cfg()
-	c["play_calling"] = snappedf(clampf(pc, float(w["rating_min"]), float(w["rating_max"])), 0.1)
-	c["adaptability"] = snappedf(clampf(ad, float(w["rating_min"]), float(w["rating_max"])), 0.1)
+	c["play_calling"] = CareerJson.q(clampf(pc, float(w["rating_min"]), float(w["rating_max"])), 1)
+	c["adaptability"] = CareerJson.q(clampf(ad, float(w["rating_min"]), float(w["rating_max"])), 1)
 
 
 ## A real coach's hidden potential: room above his rating that shrinks to nothing by his peak age (the same idea as the real players').
@@ -112,8 +133,8 @@ static func _real_potential(c: Dictionary, rng: RandomNumberGenerator) -> void:
 
 
 static func _record(st: CareerState, name: String, age: int, side: String, pc: float, ad: float, lead: float, real: bool) -> Dictionary:
-	var c: Dictionary = {"id": _new_id(st), "name": name, "age": age, "side": side, "role": "", "team": "", "leadership": snappedf(clampf(lead, 30.0, 99.0), 0.1),
-			"real": real, "since": 0, "history": []}
+	var c: Dictionary = {"id": _new_id(st), "name": name, "age": age, "side": side, "role": "", "team": "", "leadership": CareerJson.q(clampf(lead, 30.0, 99.0), 1),
+			"real": real, "since": 0, "history": [], "nickel_lean": PackageRules.default_lean(name)}
 	_set_ratings(c, pc, ad)
 	return c
 
@@ -257,6 +278,8 @@ static func sync(st: CareerState, tid: String) -> void:
 		d["name"] = String(c["name"])
 		d["play_calling"] = float(c["play_calling"])
 		d["adaptability"] = float(c["adaptability"])
+		if s == "dc":
+			d["nickel_lean"] = nickel_lean(c)
 		d["title"] = title
 		d["coordinator"] = String(coord.get("name", ""))
 		co[s] = d
@@ -373,5 +396,5 @@ static func grow(c: Dictionary, rng: RandomNumberGenerator) -> float:
 		d = minf(d, maxf(0.0, ceiling - o))
 	_set_ratings(c, float(c["play_calling"]) + d, float(c["adaptability"]) + d)
 	if age < float(w["leadership_peak_age"]):
-		c["leadership"] = snappedf(clampf(float(c.get("leadership", 60)) + float(w["leadership_growth"]) + rng.randfn(0.0, 0.4), 30.0, 99.0), 0.1)
+		c["leadership"] = CareerJson.q(clampf(float(c.get("leadership", 60)) + float(w["leadership_growth"]) + rng.randfn(0.0, 0.4), 30.0, 99.0), 1)
 	return d

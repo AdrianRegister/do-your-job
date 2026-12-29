@@ -15,6 +15,8 @@ func _fail(msg: String) -> void:
 
 var slow_sum: Dictionary = {}
 var blocks_sum: Dictionary = {}
+var lat_sum: Dictionary = {}
+var shadow_sum: Dictionary = {}
 
 
 func print_slow(label: String, path: float, tmove: float) -> void:
@@ -77,6 +79,62 @@ func _check(a: Dictionary, label: String) -> void:
 			if path > 8.0 and tmove > 0.0 and path / tmove < 6.5:
 				_fail("%s: the returner runs only %.1f yd/s over %.0f yards" % [label, path / tmove, path])
 			print_slow(label, path, tmove)
+			# sideways running: how far he strays from the straight line from the catch to the tackle, and lateral yards per
+			# yard gained (a return is a run up the field, not a dash from sideline to sideline)
+			# the catch: the ball comes down out of the air (its height track after the peak)
+			var bh2: Array = a["ball_h"]
+			var pk: int = 0
+			for bi in bh2.size():
+				if float((bh2[bi][1] as Vector2).x) > float((bh2[pk][1] as Vector2).x):
+					pk = bi
+			var t_c: float = float(bh2[bh2.size() - 1][0])
+			for bi2 in range(pk, bh2.size()):
+				if float((bh2[bi2][1] as Vector2).x) < 0.05:
+					t_c = float(bh2[bi2][0])
+					break
+			var p_c: Vector2 = KickAnimator.sample(rtr, t_c)
+			var p_d: Vector2 = KickAnimator.sample(rtr, tt)
+			var stray: float = 0.0
+			for ri3 in rtr.size():
+				var q2: Vector2 = rtr[ri3][1]
+				if t_c >= 0.0 and float(rtr[ri3][0]) >= t_c and float(rtr[ri3][0]) <= tt + 1e-6:
+					var u2: float = clampf((q2.x - p_c.x) / (p_d.x - p_c.x), 0.0, 1.0) if absf(p_d.x - p_c.x) > 0.1 else 0.0
+					stray = maxf(stray, absf(q2.y - lerpf(p_c.y, p_d.y, u2)))
+			# shadowing: how long before the tackle a free cover man (one no return man is blocking) is already on him (within 2
+			# yards) without bringing him down: a returner chased around the field
+			var shadow: float = 0.0
+			var tstep: float = 0.05 / float(a["duration"])
+			var tq: float = t_c
+			while tq < tt:
+				var rq: Vector2 = KickAnimator.sample(rtr, tq)
+				for d4 in dots:
+					if String(d4["side"]) == String(rd["side"]):
+						continue
+					var cq: Vector2 = KickAnimator.sample(d4["track"], tq)
+					if cq.distance_to(rq) >= 2.0:
+						continue
+					var blocked: bool = false
+					for d5 in dots:
+						if String(d5["side"]) == String(rd["side"]) and d5 != rd and KickAnimator.sample(d5["track"], tq).distance_to(cq) < 2.0:
+							blocked = true
+							break
+					if not blocked:
+						shadow = (tt - tq) * float(a["duration"])
+						tq = tt
+						break
+				tq += tstep
+			var e5: Array = shadow_sum.get(label, [0.0, 0, 0])
+			e5[0] += shadow
+			e5[1] += 1
+			if shadow > 1.0:
+				e5[2] += 1
+			shadow_sum[label] = e5
+			var e3: Array = lat_sum.get(label, [0.0, 0, 0])
+			e3[0] += stray
+			e3[1] += 1
+			if stray > 10.0:
+				e3[2] += 1
+			lat_sum[label] = e3
 			# blocks: a second before he goes down, how many return men are on a cover man (within 2 yards)
 			var t_mid: float = maxf(tt - 1.0 / float(a["duration"]), 0.0)
 			var on: int = 0
@@ -182,5 +240,11 @@ func _initialize() -> void:
 		print("returner average speed ", lk, ": ", snappedf(float(slow_sum[lk][0]) / maxf(float(slow_sum[lk][1]), 0.01), 0.1), " yd/s")
 	for bk in blocks_sum:
 		print("return men on a block 1 s before the tackle ", bk, ": ", snappedf(float(blocks_sum[bk][0]) / maxf(float(blocks_sum[bk][1]), 1.0), 0.1), " of 10")
+	for lk2 in lat_sum:
+		var e4: Array = lat_sum[lk2]
+		print("returner strays sideways ", lk2, ": avg ", snappedf(float(e4[0]) / maxf(float(e4[1]), 1.0), 0.1), " yd, > 10 yd on ", e4[2], " of ", e4[1])
+	for sk2 in shadow_sum:
+		var e6: Array = shadow_sum[sk2]
+		print("cover man on the returner before the tackle ", sk2, ": avg ", snappedf(float(e6[0]) / maxf(float(e6[1]), 1.0), 0.01), " s, > 1 s on ", e6[2], " of ", e6[1])
 	print("failures: ", bad)
 	quit()

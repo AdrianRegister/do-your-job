@@ -202,7 +202,7 @@ static func declare_windows(st: CareerState, season: int) -> Array:
 		var ws: Dictionary = window_score(st, String(tid), ranks)
 		var m: String = mode_for(float(ws["score"]), before, window_run(g)) if had else mode_for(float(ws["score"]), "balanced")
 		g["window"] = m
-		wins.append({"season": season, "mode": m, "score": snappedf(float(ws["score"]), 0.01)})
+		wins.append({"season": season, "mode": m, "score": CareerJson.q(float(ws["score"]), 2)})
 		g["windows"] = wins
 		st.gms[tid] = g
 		if had and m != before:
@@ -288,7 +288,7 @@ static func review(st: CareerState, season: int) -> Array:
 	for tid in tids:
 		var g: Dictionary = st.gms[tid]
 		var recs: Array = g.get("records", [])
-		recs.append(snappedf(s.win_pct(String(tid)), 0.001))
+		recs.append(CareerJson.q(s.win_pct(String(tid)), 3))
 		g["records"] = recs
 		var bad_n: int = int(c["fire_after_bad"])
 		var med_n: int = int(c["fire_after_mediocre"])

@@ -9,7 +9,7 @@ signal closed
 
 const MUTED := "#9aa7b8"
 const GOLD := "#ffd54a"
-const GROUPS: Array = ["QB", "RB", "WR", "TE", "OL", "DL", "LB", "CB", "S"]
+const GROUPS: Array = ["QB", "RB", "WR", "TE", "OL", "DL", "LB", "CB", "NB", "S"]
 const AWARD_NAMES: Array = [["MVP", "Most Valuable Player"], ["OPOY", "Offensive Player of the Year"], ["DPOY", "Defensive Player of the Year"],
 		["OROY", "Offensive Rookie of the Year"], ["DROY", "Defensive Rookie of the Year"]]
 

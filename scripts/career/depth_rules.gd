@@ -26,12 +26,14 @@ const SLOTS: Dictionary = {
 	"LB_M": {"kind": "LB", "prefer": {"MLB": 0, "OLB": 3}},
 	"LB_L": {"kind": "LB", "prefer": {"OLB": 0, "MLB": 2}},
 	"LB_R": {"kind": "LB", "prefer": {"OLB": 0, "MLB": 2}},
-	"CB_L": {"kind": "CB", "prefer": {"CB": 0, "S": 7}},
-	"CB_R": {"kind": "CB", "prefer": {"CB": 0, "S": 7}},
+	"CB_L": {"kind": "CB", "prefer": {"CB": 0, "NB": 0, "S": 7}},     # a nickel may start outside with no penalty: his stats decide
+	"CB_R": {"kind": "CB", "prefer": {"CB": 0, "NB": 0, "S": 7}},
 	"S_F": {"kind": "S", "prefer": {"S": 0, "CB": 5}},
 	"S_S": {"kind": "S", "prefer": {"S": 0, "CB": 5}},
-	"CB3": {"kind": "CB", "prefer": {"CB": 0, "S": 7}},
-	"CB4": {"kind": "CB", "prefer": {"CB": 0, "S": 7}},
+	# the nickel and dime corners are graded at the NB kind (a slot corner who tackles and rushes), and a nickel specialist is
+	# favoured there by FAVOR points over an outside corner with the same NB overall
+	"CB3": {"kind": "NB", "prefer": {"NB": 0, "CB": 0, "S": 7}, "favor": {"NB": 3.0}},
+	"CB4": {"kind": "NB", "prefer": {"NB": 0, "CB": 0, "S": 7}, "favor": {"NB": 3.0}},
 }
 
 ## The order slots are filled in (a position with few candidates first, so the natural center is not taken for a guard).
@@ -56,7 +58,13 @@ const WEIGHTS: Dictionary = {
 	"DE": {"pass_rush": 0.35, "speed": 0.1, "run_defense": 0.2, "block_shed": 0.15, "tackling": 0.1, "strength": 0.1},   # the pass and run sides count equally (0.45 each)
 	"DT": {"pass_rush": 0.35, "speed": 0.05, "run_defense": 0.2, "block_shed": 0.15, "tackling": 0.05, "strength": 0.2},   # (0.40 each, the rest is strength)
 	"LB": {"run_defense": 0.2, "tackling": 0.2, "block_shed": 0.1, "zone_coverage": 0.15, "man_coverage": 0.1, "pass_rush": 0.05, "speed": 0.1, "awareness": 0.1},
-	"CB": {"man_coverage": 0.3, "zone_coverage": 0.25, "speed": 0.15, "ball_skills": 0.1, "awareness": 0.1, "tackling": 0.05, "run_defense": 0.05},
+	# CB: measured in the engine 2026-12-28 (tools/stat_effect.gd, PRESET=full, -10 on both starting corners, 100 games a team):
+	# the points and yards a play each stat is worth, averaged. Man coverage is light because a corner sees ~21 man reps a game
+	# to ~71 zone reps (man is 27% of dropbacks, tools/cb_rep_mix.gd); run defense counts the ~43 receiver blocks a game.
+	"CB": {"speed": 0.22, "zone_coverage": 0.19, "tackling": 0.18, "run_defense": 0.14, "awareness": 0.13, "man_coverage": 0.08, "ball_skills": 0.06},
+	# NB (the nickel / dime corner, CB3 and CB4): weighted like a strong safety, with the blitz. Starting weights 2026-12-28; see
+	# NICKEL_CORNER notes in the plan for the engine measurement (tools/stat_effect.gd on CB3).
+	"NB": {"zone_coverage": 0.18, "man_coverage": 0.12, "tackling": 0.17, "run_defense": 0.13, "pass_rush": 0.10, "speed": 0.14, "awareness": 0.10, "ball_skills": 0.06},
 	"S": {"zone_coverage": 0.25, "man_coverage": 0.15, "tackling": 0.15, "run_defense": 0.15, "ball_skills": 0.1, "speed": 0.1, "awareness": 0.1},
 	"K": {"kick_accuracy": 0.5, "kick_power": 0.4, "kickoff": 0.1},
 	"P": {"punt_power": 0.4, "punt_accuracy": 0.3, "hang_time": 0.3},
@@ -73,7 +81,7 @@ const RETURN_GROUPS: Array = ["RB", "WR", "DB"]
 const MIN_ACTIVE: Dictionary = {"QB": 2, "RB": 3, "FB": 1, "WR": 5, "TE": 3, "OL": 8, "DL": 8, "LB": 5, "CB": 5, "S": 3, "K": 1, "P": 1, "LS": 1}
 
 
-## The finer position of a record (T, G, C, DE, DT, MLB, OLB, CB, S, QB, RB, FB, WR, TE).
+## The finer position of a record (T, G, C, DE, DT, MLB, OLB, CB, NB, S, QB, RB, FB, WR, TE).
 static func detail_of(rec: PlayerRecord) -> String:
 	return rec.detail if rec.detail != "" else rec.position
 
@@ -88,6 +96,8 @@ static func cut_group(rec: PlayerRecord) -> String:
 			return "DL"
 		"MLB", "OLB":
 			return "LB"
+		"NB":
+			return "CB"
 	return d
 
 
@@ -144,7 +154,7 @@ static func fit(rec: PlayerRecord, slot: String) -> float:
 		return -1000.0
 	if rec.engine_group() != _slot_group(slot):
 		return -1000.0
-	return overall_at(rec.stats, String(spec["kind"])) - float(prefer[d])
+	return overall_at(rec.stats, String(spec["kind"])) - float(prefer[d]) + float((spec.get("favor", {}) as Dictionary).get(d, 0.0))
 
 
 static func _slot_group(slot: String) -> String:
@@ -154,6 +164,27 @@ static func _slot_group(slot: String) -> String:
 			return "OL"
 		"DE", "DT":
 			return "DL"
-		"CB", "S":
+		"CB", "NB", "S":
 			return "DB"
 	return kind
+
+
+## The slots whose men a team measures when it asks how badly it needs a player at `det`: the starting slots he plays naturally,
+## or for the nickel his package slot (CB3).
+static func need_slots(det: String) -> Array:
+	if det == "NB":
+		return ["CB3"]
+	var out: Array = []
+	for slot in BASE_SLOTS:
+		if int(SLOTS[slot]["prefer"].get(det, 1)) == 0:
+			out.append(slot)
+	return out
+
+
+## The finer position a slot's man counts for in the league's "good starter" bars: the nickel slot counts for NB whoever plays
+## it, and a nickel starting outside counts as a corner.
+static func bar_key(slot: String, rec: PlayerRecord) -> String:
+	if slot == "CB3":
+		return "NB"
+	var d: String = detail_of(rec)
+	return "CB" if d == "NB" else d

@@ -99,6 +99,13 @@ static func market_rating(rec: PlayerRecord) -> float:
 	return ov + w * (avg - float(c["grade_center"]))
 
 
+## The market a player is priced in: his position, except that a nickel corner (finer position NB) has his own market, below the
+## outside corners' (the best nickels sign for about 45% of the best corners' money: Taron Johnson, Bills 2024, $10.25M a year,
+## when the top corners were at $21-24M).
+static func market_pos(rec: PlayerRecord) -> String:
+	return "NB" if DepthRules.detail_of(rec) == "NB" else rec.position
+
+
 ## Every rostered player's market rating by position, sorted (the yardstick for a price).
 static func build_market(st: CareerState) -> Dictionary:
 	var out: Dictionary = {}
@@ -106,9 +113,10 @@ static func build_market(st: CareerState) -> Dictionary:
 		var r: TeamRoster = st.rosters[tid]
 		for id in r.active_ids + r.practice_ids + r.ir_ids:
 			var rec: PlayerRecord = st.players[id]
-			if not out.has(rec.position):
-				out[rec.position] = []
-			(out[rec.position] as Array).append(market_rating(rec))
+			var mp: String = market_pos(rec)
+			if not out.has(mp):
+				out[mp] = []
+			(out[mp] as Array).append(market_rating(rec))
 	for pos in out:
 		(out[pos] as Array).sort()
 	return out
@@ -140,9 +148,9 @@ static func age_factor(age: int) -> float:
 ## What the market pays a player a year ($ thousands), before the league's scale.
 static func raw_salary_k(market: Dictionary, rec: PlayerRecord, year: int) -> float:
 	var c: Dictionary = cfg()
-	var top: float = float((c["top_k"] as Dictionary).get(rec.position, 8000)) * cap_factor(year)
+	var top: float = float((c["top_k"] as Dictionary).get(market_pos(rec), 8000)) * cap_factor(year)
 	var lo: float = float(min_salary_k(year))
-	var p: float = percentile(market, rec.position, market_rating(rec))
+	var p: float = percentile(market, market_pos(rec), market_rating(rec))
 	var shape: float = float(c["w_lo"]) * pow(p, float(c["curve_lo"])) + (1.0 - float(c["w_lo"])) * pow(p, float(c["curve"]))      # a wide middle class and a steep top
 	return (lo + (top - lo) * shape) * age_factor(rec.age)
 
@@ -165,7 +173,7 @@ static func market_deal(st: CareerState, market: Dictionary, rec: PlayerRecord, 
 	if scale < 0.0:
 		scale = float(st.settings.get("salary_scale", 100)) / 100.0
 	var s: int = maxi(int(roundf(raw_salary_k(market, rec, year) * scale)), min_salary_k(year))
-	var p: float = percentile(market, rec.position, market_rating(rec))
+	var p: float = percentile(market, market_pos(rec), market_rating(rec))
 	var yrs: int = years_for(p, rec.age, rng)
 	return {"years": yrs, "salary_k": s, "level": "veteran", "team": team, "signed": year, "length": yrs}
 
@@ -258,7 +266,7 @@ static func ensure(st: CareerState) -> bool:
 				deal["years"] = len_r - (year - ds)
 				rec.contract = deal
 			else:
-				var p: float = percentile(market, rec.position, market_rating(rec))
+				var p: float = percentile(market, market_pos(rec), market_rating(rec))
 				(vets[tid] as Array).append([rec, raw_salary_k(market, rec, year), years_for(p, rec.age, rng), tid])
 	var rookie_total: float = 0.0
 	var raw_total: float = 0.0

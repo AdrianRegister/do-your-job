@@ -456,6 +456,8 @@ func prepare_play() -> PlayContext:
 		def_team = defense()
 	if not kick_queue.is_empty():
 		return _queued_ctx()
+	for t0 in [user_team, opp_team]:
+		(t0 as Team).dime_swap(false)      # (the depth chart as it is: the calls read it)
 	for t in [user_team, opp_team]:
 		var lead: int = int(score[t.id]) - int(score[other(t).id])
 		t.garbage_time = quarter == 4 and clock <= 300 and lead > 17
@@ -478,6 +480,8 @@ func prepare_play() -> PlayContext:
 	var def_active: Array = []
 	for s in Team.BASE_DEF:
 		def_active.append(String((kd.get("map", {}) as Dictionary).get(s, s)))
+	if choice == "go" and String(calls.get("package", "")) == "dime" and PackageRules.dime_lb(playbook, def_team):
+		def_team.dime_swap(true)      # the third linebacker plays the dime spot
 	for rt in [user_team, opp_team]:
 		# the blowout flag follows the score alone (a punt, kneel or field goal must not send the backups back in as "close");
 		# backups only ENTER on a scrimmage play
@@ -504,6 +508,17 @@ func prepare_play() -> PlayContext:
 			var conv_edge: float = float(playbook.rules.get("conversion_def_bonus", 0.0))
 			for cm in ctx.matchups:
 				cm.def_bonus += conv_edge
+		else:
+			# the money downs: the defense plays to the sticks (rules.third_down_def_bonus, a flat edge on every rep by distance class);
+			# inside the 20 the short field helps it too (rules.red_zone_def_bonus). Both add up on a 3rd down in the red zone.
+			var td_edge: float = 0.0
+			if down >= 3:
+				td_edge += float((playbook.rules.get("third_down_def_bonus", {}) as Dictionary).get(Coordinator.distance_class(to_go), 0.0))
+			if ball_on >= 80:
+				td_edge += float(playbook.rules.get("red_zone_def_bonus", 0.0))
+			if td_edge != 0.0:
+				for tm in ctx.matchups:
+					tm.def_bonus += td_edge
 		ctx.down = down   # (the reads below are built from what is on the field, including the down and distance)
 		ctx.to_go = to_go
 		ctx.ball_on = ball_on
@@ -869,7 +884,9 @@ func apply_result(ctx: PlayContext, res: PlayResult) -> Array:
 		momentum = clampf(momentum * MOMENTUM_DECAY + md, -MOMENTUM_CAP, MOMENTUM_CAP)
 		role.note_momentum(md, momentum)
 		var fd: float = float(mres.get("flavor", 0.0))
-		flavor = clampf(flavor * MOMENTUM_DECAY + fd, -MOMENTUM_CAP, MOMENTUM_CAP)
+		# a corner's target avoidance only ever helps him: the quarterback never singles out the human corner, so it has no negative side
+		var flavor_floor: float = 0.0 if role.flavor_label() == "Target avoidance" else -MOMENTUM_CAP
+		flavor = clampf(flavor * MOMENTUM_DECAY + fd, flavor_floor, MOMENTUM_CAP)
 		role.note_flavor(fd, flavor)
 		if absf(md) >= 0.45 and String(mres.get("note", "")) != "":
 			momentum_events.append(String(mres["note"]))

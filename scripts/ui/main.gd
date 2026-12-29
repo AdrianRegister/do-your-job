@@ -2299,6 +2299,14 @@ func _show_recap() -> void:
 	sm.score = game.score
 	sm.role = role
 	sm.grade = role.grade()
+	var snaps: int = int(role.tally.get("snaps", 0))
+	if sm.grade < 0.0 and not role.has_method("kicks"):
+		# no rep his position grade counts: graded on his special-teams work instead (returns, gunner reps), as the career log does
+		var dg: float = SpecialTeams.duty_grade(game.st_lines.get(GameLedger.pid(role.me), {}))
+		if dg > 0.0:
+			sm.grade = dg
+		elif snaps > 0:
+			sm.no_grade_note = "%d snap%s, none of them a rep your grade counts." % [snaps, "" if snaps == 1 else "s"]
 	sm.grade_word = _grade_word(sm.grade).capitalize() if sm.grade >= 0.0 else ""
 	sm.head = "%s  ·  #%d %s" % [Slots.label(role.slot), role.me.number, role.me.full_name]
 	for r in role.recap_rows():

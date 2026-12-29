@@ -102,9 +102,10 @@ func _initialize() -> void:
 	if tally_sum.has("cov_snaps") and tally_sum.has("support_reps"):
 		var csn: float = maxf(float(tally_sum["cov_snaps"]), 1.0)
 		var tg: float = maxf(float(tally_sum["targets"]), 1.0)
-		print("  CB line: cov snaps/game %.1f | targets/game %.1f | comp allowed %.0f%% | yds per cov snap %.2f | pbu/game %.2f | ints/game %.2f | pi/game %.2f | cov win %.1f%% | support win %.1f%% | read right %.0f%% | best break %.0f%%" % [
+		print("  CB line: cov snaps/game %.1f | targets/game %.1f | comp allowed %.0f%% | yds per cov snap %.2f | pbu/game %.2f | ints/game %.2f | pi/game %.2f | tackles/game %.2f | tfl/game %.2f | cov win %.1f%% | support win %.1f%% | read right %.0f%% | best break %.0f%%" % [
 				csn / games, tg / games, 100.0 * float(tally_sum["completions"]) / tg, float(tally_sum["cov_yards"]) / csn,
 				float(tally_sum["pbu"]) / games, float(tally_sum["ints"]) / games, float(tally_sum["pi"]) / games,
+				float(tally_sum["tackles"]) / games, float(tally_sum["tfl"]) / games,
 				100.0 * float(tally_sum["cov_wins"]) / csn,
 				100.0 * float(tally_sum["support_wins"]) / maxf(float(tally_sum["support_reps"]), 1.0),
 				100.0 * float(tally_sum.get("reads_right", 0.0)) / maxf(float(tally_sum.get("calls_made", 1.0)), 1.0),

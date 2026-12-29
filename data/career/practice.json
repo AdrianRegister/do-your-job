@@ -1,5 +1,5 @@
 {
- "_note": "Weekly practice options (3 blocks a regular-season week; one block per OTA and camp step). xp feeds the player's xp bank (a full season is about 1000); mastery is scheme mastery points; fatigue lowers readiness. focus: a technique block counts 2 toward the chosen cluster's stats, a scout block 1; a stat's focus share at the offseason is its count over focus_full (60), at most 1.",
+ "_note": "Weekly practice options (3 blocks a regular-season week; one block per OTA and camp step). xp feeds the player's xp bank (a starter's full season, practice and games, is about 2600: see progression.json xp.full); mastery is scheme mastery points; fatigue lowers readiness. focus: a technique block counts 2 toward the chosen cluster's stats, a scout block 1; a stat's focus share at the offseason is its count over focus_full (60), at most 1.",
  "options": [
   {
    "id": "technique",
@@ -290,10 +290,11 @@
    },
    {
     "id": "tackling_and_run_support",
-    "label": "Tackling and run support",
+    "label": "Tackling, run support and blitz",
     "stats": [
      "tackling",
-     "run_defense"
+     "run_defense",
+     "pass_rush"
     ]
    }
   ],
@@ -317,10 +318,11 @@
    },
    {
     "id": "run_support",
-    "label": "Run support",
+    "label": "Run support and blitz",
     "stats": [
      "tackling",
-     "run_defense"
+     "run_defense",
+     "pass_rush"
     ]
    }
   ],
@@ -397,10 +399,15 @@
  },
  "focus_gain": 0.6,
  "game_xp": {
-  "base_per_snap": 0.1,
+  "_note": "Experience from a game: base_per_snap for each snap up to knee_snaps, tail_per_snap past it, times a grade factor 1 + (grade - grade_center) / (2 * grade_scale) held in [grade_min, grade_max], at most max; a practice squad game counts practice_squad_weight. A full 60-snap game at an average grade is about 96, one hard practice week.",
+  "base_per_snap": 1.6,
+  "knee_snaps": 60,
+  "tail_per_snap": 0.8,
   "grade_center": 65.0,
   "grade_scale": 25.0,
-  "max": 14.0,
+  "grade_min": 0.75,
+  "grade_max": 1.25,
+  "max": 130.0,
   "practice_squad_weight": 0.6
  },
  "trust": {

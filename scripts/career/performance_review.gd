@@ -128,12 +128,12 @@ static func compute(st: CareerState) -> Dictionary:
 		var exp_w: float = games2 * clampf(0.5 + b * float(t["exp_dvoa"]), 0.05, 0.95)
 		var run: Dictionary = runs.get(tid2, {"made": false, "wins": 0, "champion": false})
 		var bd: Dictionary = build.get(tid2, {"young": 0.0, "hits": 0.0, "cap": 0.0})
-		var row: Dictionary = {"games": int(t["games"]), "wins": float(t["wins"]), "exp_wins": snappedf(exp_w, 0.1), "wins_over": snappedf(float(t["wins"]) - exp_w, 0.1),
-				"over_epa": snappedf(float(t["over"]), 0.001), "over_dvoa": snappedf(float(t["over_dvoa"]), 0.1),
-				"over_off_epa": snappedf(float(t["over_off_epa"]), 0.001), "over_def_epa": snappedf(float(t["over_def_epa"]), 0.001),
-				"over_off_dvoa": snappedf(float(t["over_off_dvoa"]), 0.1), "over_def_dvoa": snappedf(float(t["over_def_dvoa"]), 0.1),
-				"st_epa": snappedf(float(epa.get(tid2, {}).get("st_epa_game", 0.0)) - st_mean, 0.01), "win_pct": snappedf(s.win_pct(String(tid2)), 0.001), "act_dvoa": snappedf(float(t["act_dvoa"]), 0.1),
-				"playoffs": run, "young": snappedf(float(bd["young"]), 0.1), "hits": int(bd["hits"]), "cap": snappedf(float(bd["cap"]), 0.001),
+		var row: Dictionary = {"games": int(t["games"]), "wins": float(t["wins"]), "exp_wins": CareerJson.q(exp_w, 1), "wins_over": CareerJson.q(float(t["wins"]) - exp_w, 1),
+				"over_epa": CareerJson.q(float(t["over"]), 3), "over_dvoa": CareerJson.q(float(t["over_dvoa"]), 1),
+				"over_off_epa": CareerJson.q(float(t["over_off_epa"]), 3), "over_def_epa": CareerJson.q(float(t["over_def_epa"]), 3),
+				"over_off_dvoa": CareerJson.q(float(t["over_off_dvoa"]), 1), "over_def_dvoa": CareerJson.q(float(t["over_def_dvoa"]), 1),
+				"st_epa": CareerJson.q(float(epa.get(tid2, {}).get("st_epa_game", 0.0)) - st_mean, 2), "win_pct": CareerJson.q(s.win_pct(String(tid2)), 3), "act_dvoa": CareerJson.q(float(t["act_dvoa"]), 1),
+				"playoffs": run, "young": CareerJson.q(float(bd["young"]), 1), "hits": int(bd["hits"]), "cap": CareerJson.q(float(bd["cap"]), 3),
 				"mode": GeneralManager.mode_of(st, String(tid2))}
 		rows[tid2] = row
 		raw["wins_over"][tid2] = float(row["wins_over"])
@@ -167,8 +167,8 @@ static func compute(st: CareerState) -> Dictionary:
 		var gm: float = float(gm_w["absolute"]) * absr + float(gm_w["playoffs"]) * float(z["playoffs"][tid3]) + float(gm_w["team"]) * team + float(gm_w["building"]) * bld
 		if gm < 0.0:
 			gm *= float(gm_w["negative_mult"])      # a win-now GM is judged harder on a bad year, a rebuilding one with patience
-		row2["scores"] = {"team": snappedf(team, 0.01), "off": snappedf(off, 0.01), "def": snappedf(de, 0.01), "st": snappedf(stc, 0.01),
-				"absolute": snappedf(absr, 0.01), "building": snappedf(bld, 0.01), "gm": snappedf(gm, 0.01)}
+		row2["scores"] = {"team": CareerJson.q(team, 2), "off": CareerJson.q(off, 2), "def": CareerJson.q(de, 2), "st": CareerJson.q(stc, 2),
+				"absolute": CareerJson.q(absr, 2), "building": CareerJson.q(bld, 2), "gm": CareerJson.q(gm, 2)}
 	return rows
 
 

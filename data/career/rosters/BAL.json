@@ -45,7 +45,8 @@
     86,
     82,
     80,
-    72
+    72,
+    84
    ],
    "confidence": "existing",
    "injury_note": "Q",
@@ -71,7 +72,8 @@
     96,
     74,
     70,
-    62
+    62,
+    77
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -97,7 +99,8 @@
     76,
     70,
     67,
-    57
+    57,
+    61
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -123,7 +126,8 @@
     77,
     70,
     69,
-    57
+    57,
+    62
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -135,7 +139,7 @@
    "name": "Keyon Martin",
    "number": 37,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -149,7 +153,8 @@
     77,
     70,
     65,
-    59
+    59,
+    74
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -175,7 +180,8 @@
     72,
     70,
     69,
-    56
+    56,
+    62
    ],
    "confidence": "estimated",
    "injury_note": "IR",
@@ -201,7 +207,8 @@
     78,
     63,
     62,
-    60
+    60,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -227,7 +234,8 @@
     84,
     84,
     88,
-    84
+    84,
+    89
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -253,7 +261,8 @@
     82,
     79,
     80,
-    74
+    74,
+    84
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -279,7 +288,8 @@
     80,
     76,
     73,
-    74
+    74,
+    80
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -305,7 +315,8 @@
     73,
     68,
     74,
-    64
+    64,
+    66
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -331,7 +342,8 @@
     70,
     68,
     70,
-    65
+    65,
+    68
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -357,7 +369,8 @@
     72,
     72,
     62,
-    57
+    57,
+    63
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1414,6 +1427,7 @@
     68,
     67,
     56,
+    52,
     52
    ],
    "confidence": "generated",

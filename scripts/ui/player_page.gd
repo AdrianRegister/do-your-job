@@ -136,7 +136,7 @@ func _build(root: VBoxContainer) -> void:
 	if rows.size() >= 2:
 		var pv := _card(root, "PROGRESSION BY STAT")
 		var sp2 := StatProgress.new()
-		sp2.setup(rows, stat_keys(rows))
+		sp2.setup(rows, stat_keys(rows, rec.position))
 		pv.add_child(sp2)
 	# ---- honours and history
 	var bottom := _row(root)
@@ -308,11 +308,14 @@ func _facts_tile(row: HBoxContainer, rec: PlayerRecord, is_user: bool) -> void:
 	var d: Dictionary = rec.draft
 	_fact(g, "Drafted", "Undrafted" if bool(d.get("undrafted", false)) else (("%d, round %d, pick %d" % [int(d.get("season", 0)), int(d.get("round", 0)), int(d.get("pick", 0))]) if int(d.get("round", 0)) > 0 else "Before this career"))
 	_fact(g, "College", rec.college if rec.college != "" else "-")
+	if rec.position == "CB" and not rec.stats.is_empty():
+		# a corner is rated two ways: outside (CB_L / CB_R) and in the slot (the nickel, CB3; graded like a safety who blitzes)
+		_fact(g, "Outside / nickel", "%d / %d" % [roundi(DepthRules.overall_at(rec.stats, "CB")), roundi(DepthRules.overall_at(rec.stats, "NB"))])
 	var rows: Array = season_rows(rec)
 	var last: Dictionary = (rows[rows.size() - 1]["row"] as Dictionary) if not rows.is_empty() else {}
 	_fact(g, "Avg grade (%s)" % (String(rows[rows.size() - 1]["label"]).replace(" (so far)", "") if not rows.is_empty() else "season"), ("%.1f" % float(last["rating"])) if last.has("rating") else "-", GREEN if float(last.get("rating", 0.0)) >= 70.0 else "text")
 	if is_user:
-		_fact(g, "Experience banked", str(roundi(rec.xp_bank)))
+		_fact(g, "Experience banked", "%d (%d from games)" % [roundi(rec.xp_bank), roundi(float(rec.prep.get("game_xp", 0.0)))])
 	else:
 		_fact(g, "Games (career)", str(_career_games(rec)))
 
@@ -399,7 +402,7 @@ func _overview_col(row: HBoxContainer, rec: PlayerRecord, is_user: bool) -> void
 		sl.add_child(_label(String(rows[rows.size() - 1]["label"]).to_upper(), 11, MUTED, false))
 		sl.add_child(_label("%d games, %d snaps%s" % [int(last.get("games", 0)), int(last.get("snaps", 0)), (", grade %.1f" % float(last["rating"])) if last.has("rating") else ""], 14))
 		var bits: Array = []
-		for kl in stat_keys([rows[rows.size() - 1]]).slice(0, 4):
+		for kl in stat_keys([rows[rows.size() - 1]], rec.position).slice(0, 4):
 			var k: String = String(kl[0])
 			var val: float = float(last.get(k, 0.0)) if k != "tackles" else float(last.get("solo", 0.0)) + float(last.get("ast", 0.0))
 			bits.append("%s %s" % [StatsBoard.format_value(val, 1 if k in ["sacks", "tfl"] else 0), String(kl[1]).to_lower()])
@@ -646,10 +649,18 @@ func season_rows(rec: PlayerRecord) -> Array:
 	return rows
 
 
-## The stat columns he actually has, as [key, label] pairs.
-func stat_keys(rows: Array) -> Array:
+## The columns every defender shows even at zero (a corner's sacks, tackles for loss and pressures are part of his line).
+const DEFENDER_KEYS: Array = ["tackles", "tfl", "sacks", "pressures"]
+
+
+## The stat columns he actually has, as [key, label] pairs; a defender (`position` DL / LB / CB / S) always has DEFENDER_KEYS.
+static func stat_keys(rows: Array, position: String = "") -> Array:
 	var keys: Array = []
+	var always: Array = DEFENDER_KEYS if ["DL", "LB", "CB", "S"].has(position) else []
 	for kl in KEY_LABELS:
+		if always.has(kl[0]) and not rows.is_empty():
+			keys.append(kl)
+			continue
 		for r in rows:
 			var rw: Dictionary = r["row"]
 			var v: float = float(rw.get(kl[0], 0.0)) if kl[0] != "tackles" else float(rw.get("solo", 0.0)) + float(rw.get("ast", 0.0)) + float(rw.get("tackles", 0.0))
@@ -664,7 +675,7 @@ func _seasons_table(root: VBoxContainer, rec: PlayerRecord) -> void:
 	if rows.is_empty():
 		root.add_child(_label("No games played yet.", 15, MUTED))
 		return
-	var keys: Array = stat_keys(rows)
+	var keys: Array = stat_keys(rows, rec.position)
 	var tree := Tree.new()
 	tree.hide_root = true
 	tree.columns = 7 + keys.size()

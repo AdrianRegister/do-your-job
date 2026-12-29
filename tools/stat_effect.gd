@@ -2,7 +2,9 @@ extends SceneTree
 ## Controlled test of one stat: both starters of the given slots get +delta on the stat for the team being tested, the same seeded games
 ## are played with and without it, and the opponent offense's numbers against that team are compared.
 ## godot --headless --path . --script res://tools/stat_effect.gd -- <stat> <slot,slot,..> <delta> [games per team] [side defense|offense]
+## PRESET=full plays the 32-team career rosters (tools/world_teams.gd) instead of the six Quick Game teams.
 ## Prints one line: EFFECT {stat, slots, delta, n, then per metric: control, treated, diff, se}.
+const WorldTeams = preload("res://tools/world_teams.gd")
 const METRICS: Array = ["points", "pass_ypa", "comp_pct", "int_pct", "sack_pct", "run_ypc", "explosive_pct", "yards_play", "tackles_slots", "missed_slots", "ints_slots", "pbu_slots"]
 
 
@@ -13,8 +15,9 @@ func _initialize() -> void:
 	var delta: float = float(args[2])
 	var games: int = int(args[3]) if args.size() > 3 else 100
 	var side: String = args[4] if args.size() > 4 else "defense"
-	var teams: Dictionary = DataLoader.load_teams()
+	var teams: Dictionary = WorldTeams.load_teams()
 	var pb: Playbook = Playbook.from_file()
+	WorldTeams.apply_tune(pb)
 	var ids: Array = teams.keys()
 	ids.sort()
 	var base: Dictionary = {}

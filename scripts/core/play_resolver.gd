@@ -275,6 +275,8 @@ func _apply_formation(ctx: PlayContext) -> void:
 			continue          # a zone safety plays his own deep area: he keeps his side instead of lining up on a receiver
 		var real_o0: String = ctx.real_o(String(base_o))
 		var spot0: Vector2 = ctx.off_align.get(real_o0, _BASE_SPOT.get(String(base_o), Vector2(-0.8, 0.0)))
+		if _zone_across(ctx, base_d, spot0):
+			continue
 		var cur: Vector2 = ctx.def_align.get(real_d0, _BASE_DEF_SPOT.get(base_d, Vector2(5.0, 0.0)))
 		# (also in depth: a safety on a man in the backfield lines up on him, not thirteen yards back)
 		if absf(cur.y - spot0.y) <= 9.0 and not (man and cur.distance_to(Vector2(maxf(spot0.x, 0.0), spot0.y)) > 10.0):
@@ -303,6 +305,8 @@ func _apply_formation(ctx: PlayContext) -> void:
 			continue
 		if not man and ctx.def_call.has("zones") and String(cmap[base_o]).begins_with("S_"):
 			continue
+		if _zone_across(ctx, String(cmap[base_o]), spot):
+			continue
 		var wide: bool = absf(spot.y) >= 18.0
 		var sgn: float = 1.0 if spot.y >= 0.0 else -1.0
 		var depth: float = (5.0 if man else 6.8) if wide else (4.6 if man else 5.6)
@@ -320,6 +324,18 @@ func _apply_formation(ctx: PlayContext) -> void:
 		ctx.def_align[ctx.real_d("S_F")] = Vector2(13.0, 3.5 * signf(lean))
 
 
+## A zone call: is this (non-rushing) defender's own zone landmark more than 12 yards across the field from the receiver the
+## call's cover map puts him on? Then he does not line up on that man (the zones pass him to someone else): he keeps his own
+## spot on his zone's side, instead of starting over a receiver on the far side and running across the field to his landmark.
+func _zone_across(ctx: PlayContext, base_d: String, spot: Vector2) -> bool:
+	if String(ctx.def_call.get("coverage", "")) != "zone" or not ctx.def_call.has("zones") or not bool(playbook.zone_model.get("zones_on", true)):
+		return false
+	var shell: Dictionary = playbook.zone_shells.get(String(ctx.def_call["zones"]), {})
+	if not shell.has(base_d) or _rusher_bases(ctx.def_call).has(base_d):
+		return false
+	return absf(spot.y - float(shell[base_d][1])) > 12.0
+
+
 const _BASE_DEF_SPOT := {"DE_L": Vector2(1.5, -5.5), "DT_L": Vector2(1.2, -1.8), "DT_R": Vector2(1.2, 1.8), "DE_R": Vector2(1.5, 5.5),
 		"LB_L": Vector2(4.5, -6.0), "LB_M": Vector2(4.5, 0.0), "LB_R": Vector2(4.5, 6.0), "CB_L": Vector2(6.5, -21.5), "CB_R": Vector2(6.5, 21.5),
 		"S_F": Vector2(13.0, 0.0), "S_S": Vector2(8.0, 12.0)}
@@ -335,13 +351,14 @@ func _near_blitz(ctx: PlayContext, blocker: String, blitz_y: float) -> bool:
 const _BASE_SPOT := {"WR1": Vector2(-0.5, -21.0), "WR2": Vector2(-0.5, 21.0), "WR3": Vector2(-0.8, 12.0), "TE": Vector2(0.0, 6.75), "RB": Vector2(-7.0, 0.0)}
 
 
-## A defensive back has no block_shed, strength or pass_rush (they would read as a constant 50): when he is put in a contest
-## that weights them (a block to shed, a blitz), each is moved onto the stats he does have (rules.db_remap).
-func _db_weights(w: Dictionary) -> Dictionary:
+## A defensive back has no block_shed or strength (they would read as a constant 50): when he is put in a contest that weights
+## them (a block to shed, a blitz), each is moved onto the stats he does have (rules.db_remap). A back with a pass_rush rating of
+## his own (the career corners and safeties) rushes with it; one without (the Quick Game teams, an old save) uses the remap.
+func _db_weights(w: Dictionary, p: Player = null) -> Dictionary:
 	var remap: Dictionary = playbook.rules.get("db_remap", {})
 	var out: Dictionary = {}
 	for k in w:
-		if remap.has(k):
+		if remap.has(k) and not (p != null and p.stats.has(k)):
 			var parts: Dictionary = remap[k]
 			for t in parts:
 				out[t] = float(out.get(t, 0.0)) + float(w[k]) * float(parts[t])
@@ -364,7 +381,7 @@ func _make(ctx: PlayContext, kind: String, off_slot: String, def_slot: String, r
 	m.off_player = ctx.off_team.player_at(off_slot)
 	m.def_player = ctx.def_team.player_at(def_slot)
 	m.off_weights = kd["off"]
-	m.def_weights = _db_weights(kd["def"]) if (def_slot.begins_with("S_") or def_slot.begins_with("CB")) else kd["def"]
+	m.def_weights = _db_weights(kd["def"], m.def_player) if (def_slot.begins_with("S_") or def_slot.begins_with("CB")) else kd["def"]
 	m.edge = float(kd.get("edge", 0.0))
 	m.max_p = float(kd.get("max_p", Matchup.MAX_P))
 	m.dom_share = float(kd.get("dominant_share", 0.35))
@@ -929,13 +946,34 @@ func _build_pass(ctx: PlayContext) -> void:
 	if play.has("blocking"):
 		# Scripted blocking (e.g. screens)
 		var scripted: Dictionary = play["blocking"]
+		# The men the call sends after the quarterback (the rushers the tackles still set against, and the blitzers) are
+		# not out in space: a lineman releasing on a screen never blocks one of them, he takes the next man at the second
+		# level instead (else one defender would have a screen-block rep AND a rush rep, and could block-fight downfield
+		# and get the sack on the same snap).
+		var rushers: Dictionary = {}
+		for blitzer in defc.get("extra_pairs", {}):
+			rushers[String(blitzer)] = true
+		for rs in scripted:
+			if String(scripted[rs]["kind"]) != "screen_block":
+				var rd0: String = _pair_def(defc, String(rs), String(scripted[rs].get("target", "front")), true)
+				if rd0 != "":
+					rushers[rd0] = true
+		var screened: Dictionary = {}
 		for slot in scripted:
 			var b: Dictionary = scripted[slot]
 			var target: String = String(b.get("target", "front"))
 			var d_slot: String = _pair_def(defc, String(slot), target, true)
+			if String(b["kind"]) == "screen_block" and d_slot != "" and (rushers.has(d_slot) or screened.has(d_slot)):
+				d_slot = ""
+				for alt in [String(defc.get("second", {}).get(slot, "")), "LB_M", "LB_L", "LB_R", "S_S", "S_F"]:
+					if alt != "" and not rushers.has(alt) and not screened.has(alt) and not defc.get("screen_second", {}).values().has(alt):
+						d_slot = alt
+						break
 			if d_slot == "":
 				continue
 			var is_screen: bool = String(b["kind"]) == "screen_block"
+			if is_screen:
+				screened[d_slot] = true
 			var role_name: String = "screen" if is_screen else "rush"
 			var bonus: float = float(b.get("bonus", 0.0))
 			var dbonus: float = 0.0
@@ -1468,8 +1506,9 @@ func _resolve_run(ctx: PlayContext) -> PlayResult:
 		fx_sd *= float(rf.get("sd", 1.0))
 		fx_exp *= float(rf.get("exp", 1.0))
 		fx_fumble += float(rf.get("fumble", 0.0))
+	var rm: Dictionary = playbook.rules.get("run_model", {})      # league calibration of the ordinary run (see data/playbook.json)
 	var y: float = float(play["run"]["mean"]) + float(defc.get("run_mod", 0.0)) + fx_mean + float(ctx.fx.get("run", 0.0)) + float(playbook.rules.get("run_shift", 0.0))
-	y += (share - 0.5) * 7.0 + rng.randfn(0.0, float(play["run"]["sd"]) * fx_sd) + wr_yards + ol_yards
+	y += (share - 0.5) * 7.0 + rng.randfn(0.0, float(play["run"]["sd"]) * fx_sd * float(rm.get("sd_scale", 1.0))) + wr_yards + ol_yards
 
 	var broke_free: bool = false
 	var carry_won: bool = false
@@ -1489,6 +1528,11 @@ func _resolve_run(ctx: PlayContext) -> PlayResult:
 			y -= 0.8
 
 	y += _pursuit_yards(ctx, y)
+	# the second level: a run that gets past it without breaking away is usually tackled there (only part of the extra survives);
+	# the breakaway below is how a run turns into a long gain
+	var lvl: float = float(rm.get("second_level", 99.0))
+	if y > lvl:
+		y = lvl + (y - lvl) * float(rm.get("past_level_keep", 1.0))
 
 	# --- explosive overlay: the back wins the first tackle AND the second level, behind a line that wins
 	var ex: Dictionary = playbook.explosive.get("run", {})
@@ -2080,32 +2124,11 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 		fx_comp += float(pf.get("comp", 0.0))
 		fx_pi += float(pf.get("pi", 0.0))
 	var allowed: int = maxi(1, routes.size() - beaten)
-	# a corner who keeps losing gets picked on: the quarterback looks his way first
-	var picked_on: bool = false
-	if ctx.avoid < 0.0 and ctx.human_slot != "" and not routes.is_empty():
-		var hi: int = -1
-		for ri in routes.size():
-			if (routes[ri] as Matchup).def_slot == ctx.human_slot:
-				hi = ri
-				break
-		var p_pick: float = clampf(0.2 * -ctx.avoid, 0.0, 0.6)
-		if hi > 0 and rng.randf() < p_pick:
-			routes.push_front(routes.pop_at(hi))
-			picked_on = true
-		elif hi < 0 and rng.randf() < p_pick:
-			# the man he covers is not a read on this play, but he beat him: the quarterback finds him anyway
-			for cm in ctx.matchups:
-				if cm.role == "route_rep" and cm.def_slot == ctx.human_slot and cm.rolled and cm.won:
-					var dep: int = int(cm.meta.get("depth", 8))
-					cm.role = "route"
-					cm.meta = {"slot": cm.off_slot, "depth": dep, "class": "short" if dep <= 7 else ("medium" if dep <= 12 else "deep"),
-							"yac": 3, "read": false, "route": String(cm.meta.get("route", "dig")), "window": cm.meta.get("window", []), "pt": cm.meta.get("pt", Vector2.ZERO)}
-					routes.push_front(cm)
-					picked_on = true
-					break
+	# (the human corner is never singled out: the old "picked on" read order and completion bonus were removed 2026-12-23,
+	# because the AI corners never had them)
 	# a receiver who is wide open (a dominant win on his rep) without being a read: a quarterback with good processing
 	# finds him and goes to him second. Any defender can be burned this way, not only the human's.
-	if not picked_on and not bool(play.get("screen", false)) and not routes.is_empty():
+	if not bool(play.get("screen", false)) and not routes.is_empty():
 		var hot: Array = []
 		for hm in ctx.matchups:
 			if hm.role == "route_rep" and hm.rolled and hm.won and hm.grade == "DOMINANT WIN" and not bool(hm.meta.get("hook", false)) and not bool(hm.meta.get("keyed", false)):
@@ -2145,8 +2168,6 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 				res.lines.append("%s comes free where the line doubled %s." % [loser.def_player.full_name, ctx.def_team.player_at(String(ctx.dbl["rusher"])).full_name])
 			elif String(ctx.dbl["rusher"]) == String(loser.def_slot):
 				res.lines.append("%s beats the double team." % loser.def_player.full_name)
-	if picked_on and target != null and target.def_slot == ctx.human_slot:
-		res.lines.append("%s has seen enough: he goes right at you." % qb.full_name)
 
 	if target == null and _scramble_roll(ctx, qb, "covered"):
 		return _resolve_scramble(ctx, res, qb, "covered", null)      # nobody open: he tucks it and runs before he looks to dump it off
@@ -2247,8 +2268,6 @@ func _resolve_pass(ctx: PlayContext) -> PlayResult:
 			res.window_slots.append(String(wv["slot"]))
 	if human_def:
 		comp_p += fx_comp
-		if ctx.avoid < 0.0:
-			comp_p += -ctx.avoid * 0.012   # the quarterback has found the weak spot
 	var cfx: Dictionary = ctx.catch_fx if String(ctx.catch_fx.get("slot", "")) == target.off_slot else {}
 	if not cfx.is_empty():
 		comp_p += float(cfx.get("comp_open" if is_open else "comp_tight", 0.0))

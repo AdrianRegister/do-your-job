@@ -10,7 +10,7 @@ extends RefCounted
 ## The eight positions a user can play. The engine's stat groups are coarser (cornerbacks and safeties are both "DB").
 const PLAYABLE: Array = ["OL", "TE", "WR", "RB", "DL", "LB", "CB", "S", "K", "P", "LS"]
 const ENGINE_GROUP: Dictionary = {"OL": "OL", "QB": "QB", "RB": "RB", "FB": "FB", "WR": "WR", "TE": "TE", "DL": "DL", "DE": "DL",
-		"DT": "DL", "LB": "LB", "CB": "DB", "S": "DB"}
+		"DT": "DL", "LB": "LB", "CB": "DB", "NB": "DB", "S": "DB"}
 const STATUSES: Array = ["prospect", "active", "practice_squad", "ir", "free_agent", "retired"]
 const TIERS: Array = ["starter", "role", "backup", "practice_squad", "none"]
 
@@ -164,6 +164,7 @@ static func from_dict(d: Dictionary) -> PlayerRecord:
 	r.stats = {}
 	for k in d.get("stats", {}):
 		r.stats[String(k)] = float(d["stats"][k])
+	NickelRules.fill_missing(r)      # a save from before the defensive backs' pass_rush (2026-12-28)
 	r.potential = CareerJson.ints(d.get("potential", {}))
 	r.xp_bank = float(d.get("xp_bank", 0.0))
 	r.weeks_out = float(d.get("weeks_out", 0.0))

@@ -6,10 +6,10 @@ extends RefCounted
 ## is not). The board score is  prospect value + PREMIUM[position] + NEED_WEIGHT[position] * need(team, position)  + luck.
 
 ## Added to a prospect's value for the position he plays (finer position).
-const PREMIUM: Dictionary = {"QB": -3.0, "T": 2.0, "DE": 0.0, "CB": 1.0, "DT": -2.0, "WR": -2.0, "G": -5.0, "C": -5.0, "S": -8.0, "MLB": -9.0, "OLB": -8.0,
+const PREMIUM: Dictionary = {"QB": -3.0, "T": 2.0, "DE": 0.0, "CB": 1.0, "NB": -6.0, "DT": -2.0, "WR": -2.0, "G": -5.0, "C": -5.0, "S": -8.0, "MLB": -9.0, "OLB": -8.0,
 		"TE": -11.0, "RB": -11.0, "FB": -16.0, "K": 0.0, "P": 0.0, "LS": 0.0}
 ## How many points of board score a team at full need adds at the position.
-const NEED_WEIGHT: Dictionary = {"QB": 7.0, "T": 6.0, "DE": 6.0, "CB": 6.0, "DT": 4.0, "WR": 4.0, "G": 3.0, "C": 3.0, "S": 2.0, "MLB": 2.0, "OLB": 2.0,
+const NEED_WEIGHT: Dictionary = {"QB": 7.0, "T": 6.0, "DE": 6.0, "CB": 6.0, "NB": 3.0, "DT": 4.0, "WR": 4.0, "G": 3.0, "C": 3.0, "S": 2.0, "MLB": 2.0, "OLB": 2.0,
 		"TE": 2.0, "RB": 2.0, "FB": 1.0, "K": 0.0, "P": 0.0, "LS": 0.0}
 const BAR_PERCENTILE: float = 0.7        # a "good starter" at a position: the league's 70th percentile starter
 const BAR_SPREAD: float = 14.0           # rating points below the bar for a need of 1.0
@@ -22,11 +22,11 @@ static func bars(book: Dictionary, rosters: Dictionary) -> Dictionary:
 	var by: Dictionary = {}
 	for tid in rosters:
 		var r: TeamRoster = rosters[tid]
-		for slot in DepthRules.BASE_SLOTS:
+		for slot in DepthRules.BASE_SLOTS + ["CB3"]:
 			if not r.depth.has(slot):
 				continue
 			var rec: PlayerRecord = book[r.depth[slot]]
-			var d: String = DepthRules.detail_of(rec)
+			var d: String = DepthRules.bar_key(String(slot), rec)
 			if not by.has(d):
 				by[d] = []
 			(by[d] as Array).append(DepthRules.fit(rec, String(slot)))
@@ -44,8 +44,8 @@ static func need(roster: TeamRoster, book: Dictionary, det: String, bar: float, 
 		return 0.0
 	var weakest: PlayerRecord = null
 	var low: float = 1e9
-	for slot in DepthRules.BASE_SLOTS:
-		if not roster.depth.has(slot) or int(DepthRules.SLOTS[slot]["prefer"].get(det, 1)) != 0:
+	for slot in DepthRules.need_slots(det):
+		if not roster.depth.has(slot):
 			continue
 		var rec: PlayerRecord = book[roster.depth[slot]]
 		var f: float = DepthRules.fit(rec, String(slot))

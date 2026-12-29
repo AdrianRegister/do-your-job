@@ -76,7 +76,8 @@ static func _stat_line(rec: PlayerRecord, line: Dictionary) -> String:
 		"LB":
 			return "%d tkl, %.1f TFL, %.1f sacks%s" % [tk, float(line.get("tfl", 0.0)), float(line.get("sacks", 0.0)), rt]
 		"CB", "S":
-			return "%d tkl, %d INT, %d PD%s" % [tk, int(line.get("def_ints", 0)), int(line.get("pd", 0)), rt]
+			return "%d tkl, %d INT, %d PD, %.1f TFL, %.1f sacks, %d press%s" % [tk, int(line.get("def_ints", 0)), int(line.get("pd", 0)), float(line.get("tfl", 0.0)),
+					float(line.get("sacks", 0.0)), int(line.get("pressures", 0)), rt]
 	return "%d games%s" % [g, rt]
 
 

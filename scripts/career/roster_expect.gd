@@ -149,7 +149,7 @@ static func refresh(st: CareerState) -> void:
 		var sol: Array = _solve(lhs, rhs)
 		var rounded: Array = []
 		for v in sol:
-			rounded.append(snappedf(float(v), 0.000001))
+			rounded.append(CareerJson.q(float(v), 6))
 		out[tgt] = rounded
 	st.season["roster_slopes"] = out
 	# the league's norms this week: average EPA per play by kind, and where the DVOA baseline sits
@@ -162,8 +162,8 @@ static func refresh(st: CareerState) -> void:
 		ep += float(r["epa_pass"])
 		nr += float(r["n_rush"])
 		er += float(r["epa_rush"])
-	st.season["norm"] = {"games": snappedf(games, 0.1), "epa_pass": snappedf(ep / maxf(np, 1.0), 0.0001), "epa_rush": snappedf(er / maxf(nr, 1.0), 0.0001),
-			"epa_all": snappedf((ep + er) / maxf(np + nr, 1.0), 0.0001)}
+	st.season["norm"] = {"games": CareerJson.q(games, 1), "epa_pass": CareerJson.q(ep / maxf(np, 1.0), 4), "epa_rush": CareerJson.q(er / maxf(nr, 1.0), 4),
+			"epa_all": CareerJson.q((ep + er) / maxf(np + nr, 1.0), 4)}
 
 
 ## ratings: id -> ratings; epa: CareerSeason.epa_table; dvoa: CareerSeason.dvoa_table; records: id -> {w, l, t, pf, pa}; slopes: target -> slope

@@ -45,7 +45,8 @@
     97,
     80,
     77,
-    71
+    71,
+    88
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -71,7 +72,8 @@
     92,
     80,
     71,
-    65
+    65,
+    80
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -83,7 +85,7 @@
    "name": "Jadon Canady",
    "number": 28,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -97,7 +99,8 @@
     85,
     80,
     73,
-    69
+    69,
+    81
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -123,7 +126,8 @@
     75,
     61,
     71,
-    62
+    62,
+    66
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -149,7 +153,8 @@
     86,
     62,
     64,
-    62
+    62,
+    66
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -161,7 +166,7 @@
    "name": "L'Jarius Sneed",
    "number": 39,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -175,7 +180,8 @@
     80,
     64,
     68,
-    52
+    52,
+    75
    ],
    "confidence": "estimated",
    "injury_note": "IR",
@@ -201,7 +207,8 @@
     76,
     76,
     79,
-    73
+    73,
+    79
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -227,7 +234,8 @@
     76,
     68,
     70,
-    70
+    70,
+    77
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -253,7 +261,8 @@
     67,
     71,
     75,
-    63
+    63,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -279,7 +288,8 @@
     72,
     69,
     67,
-    64
+    64,
+    70
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1413,7 +1423,8 @@
     74,
     59,
     68,
-    56
+    56,
+    66
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1439,7 +1450,8 @@
     67,
     49,
     65,
-    48
+    48,
+    63
    ],
    "confidence": "generated",
    "injury_note": "",
@@ -1465,7 +1477,8 @@
     59,
     63,
     59,
-    55
+    55,
+    60
    ],
    "confidence": "generated",
    "injury_note": "",

@@ -275,15 +275,22 @@ static func pick_formation(pb: Playbook, play: Dictionary, personnel: String, si
 
 
 ## The DC reads the formation and answers with a package.
-static func pick_package(pb: Playbook, personnel: String, to_go: int, rng: RandomNumberGenerator, formation: String = "") -> String:
+## His own lean and his roster scale the nickel and dime weights (PackageRules.package_mults).
+static func pick_package(pb: Playbook, personnel: String, to_go: int, rng: RandomNumberGenerator, formation: String = "", def_team: Team = null) -> String:
 	var tbl: Dictionary = (pb.personnel.get(personnel, {}).get("defense", {"base": 1.0}) as Dictionary).duplicate()
 	var fd: Dictionary = pb.formations.get(formation, {}).get("defense", {})
 	if not fd.is_empty():
 		tbl = fd.duplicate()
+	var pm: Dictionary = PackageRules.cfg(pb)
 	if to_go >= 8:
-		tbl["dime"] = float(tbl.get("dime", 0.0)) + (0.2 if personnel == "11" else 0.0)
+		tbl["dime"] = float(tbl.get("dime", 0.0)) + (float(pm.get("long_dime", 0.2)) if personnel == "11" else 0.0)
 	if to_go <= 2:
-		tbl["base"] = float(tbl.get("base", 0.0)) * 2.0
+		tbl["base"] = float(tbl.get("base", 0.0)) * float(pm.get("short_base", 2.0))
+	if def_team != null:
+		var mults: Dictionary = PackageRules.package_mults(pb, def_team)
+		for pk in ["nickel", "dime"]:
+			if tbl.has(pk):
+				tbl[pk] = float(tbl[pk]) * float(mults[pk])
 	var ids: Array = tbl.keys()
 	var ws: Array = []
 	for k in ids:
@@ -488,7 +495,7 @@ static func call_pair(pb: Playbook, off_team: Team, def_team: Team, to_go: int, 
 	if audible:
 		personnel = pick_personnel(pb, pb.offense[o_id], to_go, rng, sit)
 		formation = pick_formation(pb, pb.offense[o_id], personnel, sit, rng)
-	var package: String = pick_package(pb, personnel, to_go, rng, formation)
+	var package: String = pick_package(pb, personnel, to_go, rng, formation, def_team)
 	var call: Dictionary = pb.defense[d_id]
 	var mm: Dictionary = scheme_mismatch(pb, off_team, def_team, pb.offense[o_id], call, personnel, package, rng)
 	var info: Dictionary = {}
@@ -507,12 +514,13 @@ static func call_pair(pb: Playbook, off_team: Team, def_team: Team, to_go: int, 
 		if not tbl.is_empty():
 			shifted_from = formation
 			formation = _weighted_pick(tbl.keys(), tbl.values(), rng)
-			var wanted: String = pick_package(pb, personnel, to_go, rng, formation)
+			var wanted: String = pick_package(pb, personnel, to_go, rng, formation, def_team)
 			if rng.randf() < clampf(read_chance(def_team.dc_adapt) * float(sh.get("dc_recheck_scale", 1.0)) * 2.0, 0.0, 0.9) or wanted == package:
 				package = wanted
 				front = pick_front(pb, call, package, formation, sit, rng)
 			else:
 				shift_caught = true   # he stays in the package he picked for the first look
+	call = PackageRules.nickel_blitz(pb, call, package, def_team, rng)      # in the nickel and dime the Mike usually takes the Sam's blitz
 	return {
 		"play": pb.offense[o_id], "call": call,
 		"scheme_adv": pb.scheme_adv(o_id, d_id), "dc_read": dc_read, "audible": audible,

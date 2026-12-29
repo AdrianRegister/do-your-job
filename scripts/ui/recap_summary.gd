@@ -15,6 +15,7 @@ var role: PlayerRole
 var head: String = ""                 # "Middle Linebacker  #13 Name"
 var grade: float = -1.0
 var grade_word: String = ""
+var no_grade_note: String = "You did not take a snap."   # shown under "-" when there is no grade
 var role_rows: Array = []             # [label, value]
 var st_rows: Array = []               # the returner / gunner rows ([] when none)
 var team_rows: Array = []             # [label, user value, opp value]
@@ -192,7 +193,7 @@ static func header(user: Team, opp: Team, sc: Dictionary) -> Control:
 # ------------------------------------------------------------------------------------------------------------ your game
 
 func _side() -> String:
-	if role is DefensiveLinemanRole or role is LinebackerRole or role is CornerbackRole or role is SafetyRole:
+	if role is DefensiveLinemanRole or role is LinebackerRole or role is CornerbackRole or role is NickelRole or role is SafetyRole:
 		return "defense"
 	if role is OffensiveLinemanRole or role is RunningBackRole or role is WideReceiverRole or role is TightEndRole:
 		return "offense"
@@ -253,7 +254,7 @@ func _player_card(parent: HBoxContainer) -> void:
 	big.add_child(bv)
 	bv.add_child(_label("OVERALL GRADE", 11, MUTED, false))
 	bv.add_child(_label(str(roundi(grade)) if grade >= 0.0 else "-", 36, grade_role(grade), false))
-	bv.add_child(_label(grade_word if grade >= 0.0 else "You did not take a snap.", 13, MUTED))
+	bv.add_child(_label(grade_word if grade >= 0.0 else no_grade_note, 13, MUTED))
 	gr.add_child(big)
 	var groups: Dictionary = {}
 	var side: String = _side()

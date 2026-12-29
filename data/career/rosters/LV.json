@@ -45,7 +45,8 @@
     87,
     76,
     77,
-    72
+    72,
+    73
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -57,7 +58,7 @@
    "name": "Taron Johnson",
    "number": 39,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -71,7 +72,8 @@
     94,
     75,
     72,
-    61
+    61,
+    78
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -97,7 +99,8 @@
     90,
     77,
     77,
-    67
+    67,
+    81
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -123,7 +126,8 @@
     75,
     68,
     68,
-    59
+    59,
+    61
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -149,7 +153,8 @@
     78,
     68,
     70,
-    60
+    60,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -175,7 +180,8 @@
     75,
     59,
     67,
-    58
+    58,
+    57
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -201,7 +207,8 @@
     78,
     66,
     62,
-    56
+    56,
+    60
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -227,7 +234,8 @@
     74,
     76,
     79,
-    71
+    71,
+    74
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -253,7 +261,8 @@
     80,
     72,
     87,
-    71
+    71,
+    75
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -279,7 +288,8 @@
     70,
     67,
     78,
-    64
+    64,
+    69
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -305,6 +315,7 @@
     66,
     73,
     71,
+    67,
     67
    ],
    "confidence": "estimated",
@@ -331,7 +342,8 @@
     68,
     67,
     66,
-    63
+    63,
+    60
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1421,7 +1433,8 @@
     71,
     58,
     59,
-    55
+    55,
+    64
    ],
    "confidence": "generated",
    "injury_note": "",
@@ -1447,7 +1460,8 @@
     73,
     59,
     61,
-    48
+    48,
+    58
    ],
    "confidence": "generated",
    "injury_note": "",
@@ -1473,7 +1487,8 @@
     56,
     57,
     67,
-    50
+    50,
+    57
    ],
    "confidence": "generated",
    "injury_note": "",

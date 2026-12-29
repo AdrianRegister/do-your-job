@@ -8,6 +8,7 @@ extends PlayerRole
 
 const SLOTS: Array = ["CB_L", "CB_R"]
 const SAMPLE: float = 10.0
+const TARGET_SAMPLE: float = 5.0     # targets at which the completion % allowed counts half (about one game's targets)
 
 
 func _init(t: Team, s: String) -> void:
@@ -233,11 +234,17 @@ func coverage_grade() -> float:
 	if t > 0:
 		var cavg: float = _base("completion_pct_allowed", "average", 0.7)
 		var celite: float = _base("completion_pct_allowed", "elite", 0.55)
-		g = 0.6 * g + 0.4 * (65.0 + (cavg - float(tally["completions"]) / float(t)) * (25.0 / (cavg - celite)))
+		# a catch rate on a handful of throws is mostly noise (2/2 is 100%): its distance from average counts in proportion
+		# to the targets, half at TARGET_SAMPLE throws (about a game's worth), so a quiet game is graded on yards and reps
+		var g_cmp: float = (cavg - float(tally["completions"]) / float(t)) * (25.0 / (cavg - celite))
+		g = 0.6 * g + 0.4 * (65.0 + g_cmp * float(t) / (float(t) + TARGET_SAMPLE))
 	g = coverage_blend(g, 0.506)      # and the route reps he won or lost on every coverage snap
 	g = 65.0 + (g - 65.0) * float(n) / (float(n) + SAMPLE)
-	# turnovers and flags are events, not a small sample of a rate: they count in full (a pick is a pick after 10 snaps or 60)
+	# turnovers and flags are events, not a small sample of a rate: they count in full (a pick is a pick after 10 snaps or 60),
+	# measured against what an average corner's events are worth over the same coverage snaps (data/baselines.json, model), so
+	# an average corner nets zero and a quiet game is not a penalty
 	g += float(tally["ints"]) * 5.0 + float(tally["pbu"]) * 2.0 - float(tally["pi"]) * 3.0 - float(tally["tds"]) * 2.0
+	g -= float(n) * _base("event_points_per_cov_snap", "average", 0.0)
 	return clampf(g, 20.0, 99.0)
 
 
@@ -275,9 +282,9 @@ func live_stat_lines() -> Array:
 	out.append("Passes defended %d, interceptions %d" % [int(tally["pbu"]), int(tally["ints"])])
 	if int(tally["pi"]) > 0:
 		out.append("Pass interference flags: %d" % int(tally["pi"]))
-	if int(tally["blitz_reps"]) > 0:
-		out.append("QB pressures: %d of %d rushes, %.1f sack%s" % [int(tally["blitz_wins"]), int(tally["blitz_reps"]), float(tally["sacks"]), "" if float(tally["sacks"]) == 1.0 else "s"])
-	out.append("Run support: %d/%d reps won; %s" % [int(tally["support_wins"]), int(tally["support_reps"]), tackle_line()])
+	# (a defensive back's pass rush is always on his line, at zero too)
+	out.append("QB pressures: %d of %d rushes, %.1f sack%s" % [int(tally["blitz_wins"]), int(tally["blitz_reps"]), float(tally["sacks"]), "" if float(tally["sacks"]) == 1.0 else "s"])
+	out.append("Run support: %d/%d reps won; %s, %.1f for loss" % [int(tally["support_wins"]), int(tally["support_reps"]), tackle_line(), float(tally["tfl"])])
 	return out
 
 
@@ -292,6 +299,7 @@ func recap_rows() -> Array:
 	rows.append(["Snaps played", str(snaps)])
 	rows.append(["Snaps on the bench (rest)", str(tally["bench_snaps"])])
 	rows.append(["Coverage snaps / targets", "%d / %d" % [int(tally["cov_snaps"]), t]])
+	rows.append(["Completions allowed", "%d of %d targets" % [int(tally["completions"]), t]])
 	rows.append(["Completion % allowed", "n/a" if t == 0 else "%.0f%%  (NFL: typical ~60-65%%, best ~50%%)" % (100.0 * float(tally["completions"]) / float(t))])
 	rows.append(["Yards allowed", "%d  (%d TD)" % [int(tally["cov_yards"]), int(tally["tds"])]])
 	rows.append(["Yards per coverage snap", "n/a" if int(tally["cov_snaps"]) == 0 else "%.2f  (NFL: typical ~0.9)" % (float(tally["cov_yards"]) / float(tally["cov_snaps"]))])
@@ -304,6 +312,7 @@ func recap_rows() -> Array:
 	rows.append(["QB pressures / sacks", "%d / %.1f" % [int(tally["blitz_wins"]), float(tally["sacks"])]])
 	rows.append(["Pressure rate (blitz reps won)", _pct(int(tally["blitz_wins"]), int(tally["blitz_reps"]))])
 	rows.append(["Tackles", "%d  (%d solo, %d assists)" % [int(tally["tackles"]), int(tally["solo"]), int(tally["assists"])]])
+	rows.append(["Tackles for loss", "%.1f" % float(tally["tfl"])])
 	rows.append(["Missed tackles", str(tally["missed"])])
 	rows.append(["Forced fumbles / recoveries", "%d / %d" % [int(tally["ff"]), int(tally["fr"])]])
 	rows.append(["Opponent passing while on field", "%d att, %d yds" % [int(tally["team_pass_att"]), int(tally["team_pass_yds"])]])
@@ -429,7 +438,7 @@ func momentum_delta(ctx: PlayContext, res: PlayResult) -> Dictionary:
 			"BEATEN BADLY":
 				delta = -0.45
 				avoid = -0.5
-				note = "You get burned and the quarterback keeps going back to your side."
+				note = "You get burned for the catch."
 	if note.begins_with("You get burned") and not (res.outcome == "complete" and m != null and res.target_slot == m.off_slot):
 		note = ""      # burned, but the quarterback did not go to him and complete it: nothing to say
 	if res.outcome == "sack" and m != null and m.role == "rush" and res.blame_slot == m.off_slot:

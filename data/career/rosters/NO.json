@@ -45,7 +45,8 @@
     88,
     78,
     78,
-    70
+    70,
+    76
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -57,7 +58,7 @@
    "name": "Jonas Sanker",
    "number": 28,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "FS",
     "NB"
@@ -72,7 +73,8 @@
     87,
     69,
     73,
-    72
+    72,
+    81
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -98,7 +100,8 @@
     85,
     77,
     76,
-    64
+    64,
+    72
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -124,7 +127,8 @@
     79,
     63,
     62,
-    61
+    61,
+    64
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -150,6 +154,7 @@
     82,
     67,
     75,
+    62,
     62
    ],
    "confidence": "estimated",
@@ -176,7 +181,8 @@
     76,
     62,
     61,
-    49
+    49,
+    68
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -202,7 +208,8 @@
     78,
     66,
     69,
-    54
+    54,
+    61
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -229,7 +236,8 @@
     76,
     78,
     81,
-    70
+    70,
+    73
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -255,7 +263,8 @@
     75,
     77,
     79,
-    74
+    74,
+    71
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -281,7 +290,8 @@
     72,
     69,
     71,
-    68
+    68,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1417,7 +1427,8 @@
     70,
     61,
     57,
-    50
+    50,
+    64
    ],
    "confidence": "generated",
    "injury_note": "",
@@ -1443,7 +1454,8 @@
     60,
     62,
     64,
-    62
+    62,
+    61
    ],
    "confidence": "generated",
    "injury_note": "",

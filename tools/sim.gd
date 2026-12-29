@@ -39,7 +39,7 @@ const NFL := {
 	"ypc": 4.32, "comp": 64.6, "ypa": 7.05, "sack_rate": 7.0, "int_rate": 2.2, "pass_rate": 60.6,
 	"ypp": 5.32, "third": 39.3, "ppd": 2.0, "fum_lost": 0.44, "first_downs": 19.4,
 	"run10": 10.3, "run20": 2.2, "run40": 0.48, "pass20": 8.9, "pass40": 1.37, "explosive": 9.7,
-	"holds": 1.15, "offside": 0.49, "dpi": 0.51, "opi": 0.12, "pd": 4.3,
+	"holds": 1.15, "offside": 0.49, "dpi": 0.51, "opi": 0.12, "pd": 4.3, "scramble": 5.2, "rz_td": 56.6,
 }
 
 # Snap share of starters we expect (fraction of their unit's snaps), by slot group
@@ -109,6 +109,10 @@ func _initialize() -> void:
 	var pts := 0
 	var third_tot := 0
 	var third_conv := 0
+	var rz_drives := 0     # drives that reached the opponent's 20, and how many of them ended in a touchdown
+	var rz_tds := 0
+	var drive_pts: Array = [0, 0, 0]   # drives ending with a touchdown, a field goal, no score
+	var third_by: Dictionary = {}   # distance class -> [3rd downs, conversions]
 	var drives := 0
 	var firsts := 0
 	var subs := 0
@@ -119,6 +123,7 @@ func _initialize() -> void:
 	var unit_snaps: Dictionary = {}
 	var user_snaps := 0
 	var bench_snaps := 0
+	var scrambles := 0     # pass plays the quarterback ran himself (booked as runs, like the official stat; dropbacks for the pass rate)
 	var pd_total := 0      # passes defensed (the tracker's count: breakups and interceptions, as the NFL counts them)
 	var ties := 0
 	var ot_games := 0
@@ -132,11 +137,21 @@ func _initialize() -> void:
 		gs.role = role
 		var guard := 0
 		var last_off: Team = null
+		var dr_start: int = 0      # the driving team's points when its drive began
+		var dr_rz: bool = false
 		while not gs.game_over and guard < 500:
 			guard += 1
 			var ctx: PlayContext = gs.prepare_play()
 			subs += gs.sub_log.size()
 			if gs.offense != last_off:
+				if last_off != null:
+					var got: int = int(gs.score[last_off.id]) - dr_start
+					drive_pts[0 if got >= 6 else (1 if got >= 3 else 2)] += 1
+					if dr_rz:
+						rz_drives += 1
+						rz_tds += 1 if got >= 6 else 0
+				dr_start = int(gs.score[gs.offense.id])
+				dr_rz = false
 				drives += 1
 				last_off = gs.offense
 			var m: Matchup = role.primary_matchup(ctx)
@@ -146,6 +161,8 @@ func _initialize() -> void:
 				rep_p += role.your_win_prob(m)
 				if role.you_won(m):
 					rep_w += 1
+			if ctx.kind == "scrimmage" and gs.ball_on >= 80 and not ctx.conversion:
+				dr_rz = true
 			if ctx.kind == "scrimmage":
 				scrim += 1
 				_mix(ctx, res)
@@ -165,6 +182,7 @@ func _initialize() -> void:
 			match res.outcome:
 				"run":
 					runs += 1
+					scrambles += 1 if res.scramble else 0
 					run_yds += res.yards
 					total_yds += res.yards
 					run10 += 1 if res.yards >= 10 else 0
@@ -192,13 +210,18 @@ func _initialize() -> void:
 					pen_kind[res.penalty_kind] = int(pen_kind.get(res.penalty_kind, 0)) + 1
 			var before_team: Team = gs.offense
 			var before_down: int = gs.down
-			var before_score: int = int(gs.score[gs.user_team.id]) + int(gs.score[gs.opp_team.id])
+			var before_score: int = int(gs.score[before_team.id])      # (the offense's own points: a pick-six is not a conversion)
+			var before_to_go: int = gs.to_go
 			gs.apply_result(ctx, res)
-			if ctx.kind == "scrimmage" and before_down == 3 and res.outcome != "penalty":
+			if ctx.kind == "scrimmage" and before_down == 3 and res.outcome != "penalty" and not ctx.conversion:
 				third_tot += 1
-				var score_now: int = int(gs.score[gs.user_team.id]) + int(gs.score[gs.opp_team.id])
-				if (gs.offense == before_team and gs.down == 1) or (score_now > before_score and gs.offense != before_team):
+				var tcls: String = Coordinator.distance_class(before_to_go)
+				var tb: Array = third_by.get(tcls, [0, 0])
+				tb[0] += 1
+				if (gs.offense == before_team and gs.down == 1) or int(gs.score[before_team.id]) > before_score:
 					third_conv += 1
+					tb[1] += 1
+				third_by[tcls] = tb
 		pts += int(gs.score[gs.user_team.id]) + int(gs.score[gs.opp_team.id])
 		for pk in gs.tracker.players:
 			pd_total += int(gs.tracker.players[pk].get("pd", 0))
@@ -219,7 +242,9 @@ func _initialize() -> void:
 	_row("yards/attempt", float(pass_yds) / maxf(att, 1), NFL["ypa"])
 	_row("sack rate % (dropbacks)", 100.0 * sacks / maxf(dropbacks, 1), NFL["sack_rate"])
 	_row("INT rate % (attempts)", 100.0 * ints / maxf(att, 1), NFL["int_rate"])
-	_row("pass rate % (of plays)", 100.0 * dropbacks / maxf(runs + dropbacks, 1), NFL["pass_rate"])
+	# the NFL's pass rate counts scrambles as dropbacks (nflverse `pass`): (attempts + sacks + scrambles) / (those + designed runs)
+	_row("pass rate % (of plays)", 100.0 * (dropbacks + scrambles) / maxf(runs + dropbacks, 1), NFL["pass_rate"])
+	_row("scramble % of dropbacks", 100.0 * scrambles / maxf(dropbacks + scrambles, 1), NFL["scramble"])
 	_row("yards/play", float(total_yds) / maxf(scrim, 1), NFL["ypp"])
 	_row("run 10+ % of carries", 100.0 * run10 / maxf(runs, 1), NFL["run10"])
 	_row("run 20+ % of carries", 100.0 * run20 / maxf(runs, 1), NFL["run20"])
@@ -229,7 +254,16 @@ func _initialize() -> void:
 	_row("explosive % of snaps", 100.0 * (run10 + pass20) / maxf(scrim, 1), NFL["explosive"])
 	print("avg scheme advantage (offense): %+.2f | DC read %.1f%% | OC audible %.1f%% of snaps" % [sum_adv / maxf(n_adv, 1), 100.0 * dc_reads / maxf(n_adv, 1), 100.0 * audibles / maxf(n_adv, 1)])
 	_row("3rd down conv %", 100.0 * third_conv / maxf(third_tot, 1), NFL["third"])
+	var tparts: Array = []
+	for tc in ["short", "medium", "long"]:
+		var tv: Array = third_by.get(tc, [0, 0])
+		tparts.append("%s %.1f%% of 3rd downs, %.1f%% conv" % [tc, 100.0 * tv[0] / maxf(third_tot, 1), 100.0 * tv[1] / maxf(tv[0], 1)])
+	print("   3rd downs/team/game %.1f (NFL 12.8) | %s | NFL 2023-25: short 28.7%% / 59.5%%, medium 31.8%% / 42.1%%, long 39.5%% / 22.4%%" % [third_tot / tm_games, " | ".join(tparts)])
+	print("   (first downs: NFL 19.4 includes 1.75 a team game by penalty; 17.7 rushing + passing)")
 	_row("points/drive", float(pts) / maxf(drives, 1), NFL["ppd"])
+	_row("red-zone TD % (drives at the 20)", 100.0 * rz_tds / maxf(rz_drives, 1), NFL["rz_td"])
+	var dsum: float = maxf(drive_pts[0] + drive_pts[1] + drive_pts[2], 1)
+	print("   drives ending: TD %.1f%% | FG %.1f%% | no score %.1f%% (the last drive of each game is not counted) | points/team/game %.1f (NFL 22.6)" % [100.0 * drive_pts[0] / dsum, 100.0 * drive_pts[1] / dsum, 100.0 * drive_pts[2] / dsum, float(pts) / tm_games])
 	_row("lost fumbles/team/game", float(fumbles) / tm_games, NFL["fum_lost"])
 	_row("holds/team/game", float(pen_kind.get("", 0)) / tm_games, NFL["holds"])
 	_row("def. offside/team/game", float(pen_kind.get("offside", 0)) / tm_games, NFL["offside"])

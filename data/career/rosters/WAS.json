@@ -45,7 +45,8 @@
     92,
     66,
     77,
-    70
+    70,
+    72
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -57,7 +58,7 @@
    "name": "Amik Robertson",
    "number": 26,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -71,7 +72,8 @@
     85,
     72,
     76,
-    64
+    64,
+    76
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -97,7 +99,8 @@
     88,
     76,
     72,
-    65
+    65,
+    73
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -109,7 +112,7 @@
    "name": "Mike Sainristil",
    "number": 31,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -123,7 +126,8 @@
     89,
     77,
     72,
-    66
+    66,
+    73
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -149,7 +153,8 @@
     73,
     68,
     66,
-    66
+    66,
+    64
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -175,7 +180,8 @@
     70,
     74,
     69,
-    68
+    68,
+    79
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -201,7 +207,8 @@
     71,
     73,
     75,
-    64
+    64,
+    70
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -227,7 +234,8 @@
     72,
     68,
     75,
-    60
+    60,
+    61
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -253,7 +261,8 @@
     69,
     75,
     72,
-    59
+    59,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1416,7 +1425,8 @@
     68,
     60,
     56,
-    48
+    48,
+    57
    ],
    "confidence": "generated",
    "injury_note": "",
@@ -1442,7 +1452,8 @@
     59,
     68,
     71,
-    66
+    66,
+    59
    ],
    "confidence": "estimated",
    "injury_note": "",

@@ -45,7 +45,8 @@
     90,
     88,
     88,
-    74
+    74,
+    79
    ],
    "confidence": "existing",
    "injury_note": "Q",
@@ -71,7 +72,8 @@
     85,
     73,
     80,
-    67
+    67,
+    73
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -83,7 +85,7 @@
    "name": "Justin Walley",
    "number": 22,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -97,7 +99,8 @@
     92,
     75,
     76,
-    64
+    64,
+    84
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -123,7 +126,8 @@
     82,
     63,
     74,
-    59
+    59,
+    63
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -135,7 +139,7 @@
    "name": "Kapena Gushiken",
    "number": 32,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -149,7 +153,8 @@
     79,
     69,
     63,
-    62
+    62,
+    76
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -175,7 +180,8 @@
     83,
     67,
     70,
-    56
+    56,
+    65
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -201,7 +207,8 @@
     88,
     74,
     72,
-    66
+    66,
+    86
    ],
    "confidence": "existing",
    "injury_note": "IR",
@@ -227,7 +234,8 @@
     79,
     81,
     80,
-    73
+    73,
+    76
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -253,7 +261,8 @@
     77,
     80,
     75,
-    71
+    71,
+    73
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -279,7 +288,8 @@
     69,
     69,
     78,
-    61
+    61,
+    66
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -305,7 +315,8 @@
     69,
     71,
     69,
-    61
+    61,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1419,7 +1430,8 @@
     71,
     66,
     68,
-    59
+    59,
+    62
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1445,7 +1457,8 @@
     68,
     57,
     56,
-    52
+    52,
+    59
    ],
    "confidence": "generated",
    "injury_note": "",

@@ -287,8 +287,10 @@ func _draw_player(pos: Vector2, color: Color, label: String, is_you: bool, is_fo
 		draw_line(pos + Vector2(-r * 0.6, -r * 0.6), pos + Vector2(r * 0.6, r * 0.6), Color(0, 0, 0, 0.7), 2.0)
 		draw_line(pos + Vector2(-r * 0.6, r * 0.6), pos + Vector2(r * 0.6, -r * 0.6), Color(0, 0, 0, 0.7), 2.0)
 	if is_you:
-		draw_arc(pos, r + 3.0, 0.0, TAU, 28, Color.WHITE, 2.5)
-		draw_string(font, pos + Vector2(-12.0, -r - 6.0), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color.WHITE)
+		# white reads on turf but vanishes on a snow field, so snow games ring you in red
+		var you_col: Color = Color(0.9, 0.1, 0.1) if snow else Color.WHITE
+		draw_arc(pos, r + 3.0, 0.0, TAU, 28, you_col, 2.5)
+		draw_string(font, pos + Vector2(-12.0, -r - 6.0), "YOU", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, you_col)
 	elif is_foe:
 		draw_arc(pos, r + 3.0, 0.0, TAU, 28, Color(1.0, 0.84, 0.3), 2.5)
 	elif is_focus:

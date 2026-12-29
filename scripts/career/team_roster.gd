@@ -66,13 +66,13 @@ static func _record_from_row(row: Dictionary, tid: String, schema: Dictionary) -
 	var group: String = String(row["group"])
 	var det: String = String(row.get("position", group))
 	rec.detail = det
-	rec.position = det if group == "DB" else group
+	rec.position = ("CB" if det == "NB" else det) if group == "DB" else group      # (a nickel is a CB whose finer position is NB)
 	rec.team_id = tid
 	rec.status = String(row.get("status", "active"))
 	rec.squad_tier = "none"
 	var keys: Array = schema[group]
 	var vals: Array = row["stats"]
-	for i in keys.size():
+	for i in mini(keys.size(), vals.size()):
 		rec.stats[String(keys[i])] = float(vals[i])
 	rec.history = []
 	return rec
@@ -184,6 +184,7 @@ func auto_depth(book: Dictionary) -> void:
 			if best != null:
 				depth[slot] = best.id
 				taken[best.id] = true
+	_settle_corners(book)
 	# a slot nobody fits (the only fullback is hurt): the best healthy player takes it, out of position; when the healthy run out
 	# (a wave of injuries between two roster top-ups) the hurt and the practice squad play
 	var last_resort: Array = pool.duplicate()
@@ -230,11 +231,45 @@ func auto_depth(book: Dictionary) -> void:
 	for slot in depth:
 		var rec2: PlayerRecord = book[depth[slot]]
 		rec2.slot = String(slot)
-		rec2.squad_tier = "starter" if DepthRules.BASE_SLOTS.has(slot) else "role"
+		rec2.squad_tier = "starter" if (DepthRules.BASE_SLOTS.has(slot) or slot == "CB3") else "role"      # (the nickel corner starts in today's game: most snaps are nickel)
 	for id in practice_ids:
 		(book[id] as PlayerRecord).slot = ""
 		(book[id] as PlayerRecord).squad_tier = "practice_squad"
 	auto_specials(book)
+
+
+## The corners are filled in order (outside first, then the nickel and dime), so a nickel specialist with the best outside rating
+## would be taken outside even when the team is better with him in the slot. Swap an outside corner with the nickel / dime corner
+## whenever the two fit better the other way round (the slot rates him as a nickel, DepthRules.SLOTS CB3): the stats decide, over
+## the three spots together, each weighted by the share of snaps it is on the field (SLOT_SHARE: the nickel and dime corners
+## only play in those packages). Pinned players (the user's coaches' decision) stay where they are.
+const SLOT_SHARE: Dictionary = {"CB_L": 1.0, "CB_R": 1.0, "CB3": 0.65, "CB4": 0.15}
+
+
+func _settle_corners(book: Dictionary) -> void:
+	var pinned_ids: Array = pinned.values()
+	for _round in 3:
+		var swapped: bool = false
+		for o in ["CB_L", "CB_R"]:
+			for sl in ["CB3", "CB4"]:
+				if not depth.has(o) or not depth.has(sl):
+					continue
+				var a_id: String = String(depth[o])
+				var b_id: String = String(depth[sl])
+				if pinned_ids.has(a_id) or pinned_ids.has(b_id) or benched.has(b_id):
+					continue
+				var a_rec: PlayerRecord = book[a_id]
+				var b_rec: PlayerRecord = book[b_id]
+				var wo: float = float(SLOT_SHARE[o])
+				var ws: float = float(SLOT_SHARE[sl])
+				var now: float = wo * DepthRules.fit(a_rec, o) + ws * DepthRules.fit(b_rec, sl)
+				var other: float = ws * DepthRules.fit(a_rec, sl) + wo * DepthRules.fit(b_rec, o)
+				if other > now + 0.01:
+					depth[o] = b_id
+					depth[sl] = a_id
+					swapped = true
+		if not swapped:
+			return
 
 
 ## The special teams: the best healthy kicker, punter and long snapper of the active roster, and the two returners (the best returner among
@@ -407,6 +442,7 @@ func build_engine_team(book: Dictionary) -> Team:
 	t.dc_title = String(dc.get("title", "DC"))
 	t.dc_calling = float(dc.get("play_calling", 70))
 	t.dc_adapt = float(dc.get("adaptability", 70))
+	t.dc_nickel_lean = float(dc.get("nickel_lean", PackageRules.default_lean(t.dc_name)))
 	var stc: Dictionary = coordinators.get("st", {})
 	t.st_name = String(stc.get("name", "Special Teams Coordinator"))
 	t.st_calling = float(stc.get("play_calling", 70))

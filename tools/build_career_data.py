@@ -46,9 +46,10 @@ pos("LB", "Linebacker", {"MLB": "Middle linebacker", "OLB": "Outside linebacker"
     arch("blitzer", "Blitzer", "Pressures the quarterback.", {"pass_rush": 12, "run_defense": 2, "block_shed": 6, "tackling": 2, "zone_coverage": -8, "man_coverage": -6, "speed": 4, "awareness": -2, "strength": 4}),
     arch("balanced", "Balanced", "A three-down linebacker.", {"pass_rush": 0, "run_defense": 2, "block_shed": 2, "tackling": 2, "zone_coverage": 2, "man_coverage": 2, "speed": 2, "awareness": 2, "strength": 0})])
 pos("CB", "Cornerback", {"CB": "Cornerback"}, {"CB_L": "CB", "CB_R": "CB", "CB3": "CB", "CB4": "CB"}, 60, [
-    arch("man_shutdown", "Man shutdown", "Mirrors receivers in man coverage.", {"man_coverage": 12, "zone_coverage": -2, "tackling": -8, "speed": 8, "ball_skills": -2, "awareness": 0, "run_defense": -6}),
-    arch("zone_ball_hawk", "Zone / ball hawk", "Reads the quarterback and takes the ball away.", {"man_coverage": -2, "zone_coverage": 10, "tackling": -4, "speed": 0, "ball_skills": 12, "awareness": 6, "run_defense": -4}),
-    arch("press_physical", "Press physical", "Jams receivers and tackles well.", {"man_coverage": 6, "zone_coverage": 0, "tackling": 8, "speed": -6, "ball_skills": -4, "awareness": 0, "run_defense": 8})])
+    arch("man_shutdown", "Man shutdown", "Mirrors receivers in man coverage.", {"man_coverage": 8, "zone_coverage": -2, "tackling": -2, "speed": 3, "ball_skills": -2, "awareness": 0, "run_defense": -3}),
+    arch("zone_ball_hawk", "Zone / ball hawk", "Reads the quarterback and takes the ball away.", {"man_coverage": -2, "zone_coverage": 8, "tackling": -1, "speed": 0, "ball_skills": 8, "awareness": 4, "run_defense": -2}),
+    arch("press_physical", "Press physical", "Jams receivers and tackles well.", {"man_coverage": 5, "zone_coverage": -1, "tackling": 6, "speed": -1, "ball_skills": -3, "awareness": 0, "run_defense": 5})])
+A["CB"]["profile"] = {"man_coverage": 0, "zone_coverage": 0, "speed": 8, "ball_skills": -3, "awareness": -3, "tackling": -4, "run_defense": -11}   # a real starting corner's shape (2026-12-23)
 pos("S", "Safety", {"S": "Safety"}, {"S_F": "S", "S_S": "S"}, 60, [
     arch("free_safety", "Free safety (range)", "Patrols the deep middle.", {"man_coverage": -4, "zone_coverage": 10, "tackling": -4, "speed": 6, "ball_skills": 8, "awareness": 6, "run_defense": -8}),
     arch("box_safety", "Box safety (run support)", "Plays like a linebacker.", {"man_coverage": -8, "zone_coverage": -2, "tackling": 10, "speed": -4, "ball_skills": -4, "awareness": 2, "run_defense": 12}),

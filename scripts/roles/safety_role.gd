@@ -278,8 +278,11 @@ func coverage_base() -> float:
 
 ## What his plays on the ball are worth, in grade points: they count in full on the overall grade (a safety has few coverage snaps, so a
 ## bonus inside the coverage part would be diluted to almost nothing).
+## Measured against what an average safety's events are worth over the same coverage snaps (data/baselines.json, model): an average
+## safety nets zero.
 func event_points() -> float:
-	return float(tally["ints"]) * 5.0 + float(tally["pbu"]) * 2.0 - float(tally["pi"]) * 3.0 - float(tally["tds"]) * 2.0
+	return float(tally["ints"]) * 5.0 + float(tally["pbu"]) * 2.0 - float(tally["pi"]) * 3.0 - float(tally["tds"]) * 2.0 \
+			- float(tally["cov_snaps"]) * _base("event_points_per_cov_snap", "average", 0.0)
 
 
 func help_grade() -> float:
@@ -306,7 +309,6 @@ func run_grade() -> float:
 		var elite: float = _base("missed_tackle_rate_" + slot, "elite", _base("missed_tackle_rate", "elite", 0.08))
 		# capped, and scaled by the number of attempts: with a handful of attempts "no misses" is the usual outcome, not elite play
 		g += clampf((avg - float(tally["missed"]) / float(att)) * (25.0 / (avg - elite)), -30.0, 30.0) * float(att) / (float(att) + 10.0)
-	g += minf(float(tally["tfl"]) * 1.5, 8.0)
 	g = 65.0 + (g - 65.0) * float(n) / (float(n) + SAMPLE)
 	return clampf(g, 20.0, 99.0)
 
@@ -334,8 +336,8 @@ func live_stat_lines() -> Array:
 	out.append("%s, %.1f for loss, missed %d" % [tackle_line(), float(tally["tfl"]), int(tally["missed"])])
 	out.append("Deep help: won %d of %d" % [int(tally["help_wins"]), int(tally["help_reps"])])
 	out.append("Coverage: %d/%d tgt, %d yds, %d PBU, %d INT" % [int(tally["completions"]), int(tally["targets"]), int(tally["cov_yards"]), int(tally["pbu"]), int(tally["ints"])])
-	if int(tally["blitz_reps"]) > 0:
-		out.append("QB pressures: %d of %d rushes, %.1f sack%s" % [int(tally["blitz_wins"]), int(tally["blitz_reps"]), float(tally["sacks"]), "" if float(tally["sacks"]) == 1.0 else "s"])
+	# (a defensive back's pass rush is always on his line, at zero too)
+	out.append("QB pressures: %d of %d rushes, %.1f sack%s" % [int(tally["blitz_wins"]), int(tally["blitz_reps"]), float(tally["sacks"]), "" if float(tally["sacks"]) == 1.0 else "s"])
 	out.append("Explosive passes allowed (team): %d" % int(tally["team_explosive"]))
 	return out
 

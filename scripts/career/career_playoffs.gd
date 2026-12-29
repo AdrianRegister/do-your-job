@@ -193,10 +193,10 @@ static func finish_user_game(st: CareerState, setup: Dictionary) -> Dictionary:
 	st.season["po_ledger"] = pl
 	var snaps: int = int(role.tally.get("snaps", 0))
 	var grade: float = role.grade() if snaps > 0 else 0.0
-	Practice.after_game(rec, snaps, grade if grade > 0.0 else float(Practice.data()["game_xp"]["grade_center"]), 1.0)
+	var gained: Dictionary = Practice.after_game(rec, snaps, grade if grade > 0.0 else float(Practice.data()["game_xp"]["grade_center"]), 1.0)
 	var won: bool = us > them
 	st.log_event("playoffs", "%s: %s %d - %d." % [String(info["label"]), "win" if won else "loss", us, them])
-	return {"week": 100 + idx, "opp": info["opp"], "kind": "playoff", "us": us, "them": them, "snaps": snaps, "grade": CareerJson.q(grade, 1), "tier": rec.squad_tier,
+	return {"week": 100 + idx, "opp": info["opp"], "kind": "playoff", "us": us, "them": them, "snaps": snaps, "grade": CareerJson.q(grade, 1), "xp": CareerJson.q(float(gained["xp"]), 1), "tier": rec.squad_tier,
 			"readiness": CareerJson.q(float(setup["readiness"]), 1), "bonus": CareerJson.q(float(setup["bonus"]), 1), "won": won, "label": info["label"]}
 
 

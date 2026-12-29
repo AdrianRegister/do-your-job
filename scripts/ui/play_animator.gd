@@ -210,8 +210,11 @@ static func build(ctx: PlayContext, res: PlayResult, role: PlayerRole = null) ->
 		_pass(a, ctx, shown, role)
 	if shown != res:
 		_pi_overlay(a, ctx, res)
+	_escort_glue(a, ctx)      # (before: the other chasers are steered around the escorts where they really are; after: back on their men)
 	_separate(a, ctx)
+	_escort_glue(a, ctx)
 	_enforce_order(a, ctx, shown)
+	_td_finish(a, ctx, shown)      # (after the blockers are made solid: it re-times the play, and _separate works in fractions of it)
 	if role != null:
 		var cap: String = role.choice_caption(ctx)
 		if cap != "":
@@ -372,6 +375,20 @@ static func _separate(a: Dictionary, ctx: PlayContext) -> void:
 			obstacles.append(s)
 	for wd in a.get("wr_defs", []):
 		engaged_defs[String(wd)] = true               # tied up with a receiver's block
+	# a scrambling quarterback's escorts are solid too; the man each one picked up is steered around every blocker but his own
+	var own_blocker: Dictionary = {}
+	var e_defs: Array = a.get("escort_defs", [])
+	var e_offs: Array = a.get("escort_offs", [])
+	var e_named: Array = a.get("escort_named", [])
+	var line: Array = ["LT", "LG", "C", "RG", "RT"]
+	var solid: Array = e_offs.duplicate()
+	if String(a.get("escort_lead", "")) != "":
+		solid.append(String(a["escort_lead"]))      # (the man leading him too)
+	for ei in e_defs.size():
+		own_blocker[String(e_defs[ei])] = String(e_offs[ei])
+	for so in solid:
+		if not obstacles.has(String(so)):
+			obstacles.append(String(so))
 	var tackler: String = String(a.get("tackler", ""))
 	for dkey in tracks.keys():
 		var dk: String = String(dkey)
@@ -394,6 +411,10 @@ static func _separate(a: Dictionary, ctx: PlayContext) -> void:
 				var pf: Vector2 = sample(tr, tf) + off
 				var weight: float = 1.0 - float(k) / 0.16
 				for os in obstacles:
+					if String(os) == String(own_blocker.get(dk.substr(2), "")):
+						continue      # (engaged with him: their contact is scripted)
+					if e_named.has(dk.substr(2)) and solid.has(os) and not line.has(String(os)):
+						continue      # (a man the log has making the play gets to the quarterback: the escorts do not wall him off)
 					var q: Vector2 = sample(tracks["o:" + String(os)], tf)
 					var dv: Vector2 = pf - q
 					var dist: float = dv.length()
@@ -494,7 +515,8 @@ static func _nm(p: Player) -> String:
 
 ## A "rush" rep that is really the call's built-in zone drop of a linebacker (the offense's bonus is built in).
 static func _is_zone_drop(ctx: PlayContext, m: Matchup) -> bool:
-	if not String(m.def_slot).begins_with("LB"):
+	# (by BASE slot: the nickel / dime back who took a linebacker's spot drops into coverage the same way)
+	if not ctx.base_d(String(m.def_slot)).begins_with("LB"):
 		return false
 	var pr: Dictionary = ctx.def_call.get("pass_pairs", {}).get(ctx.base_o(m.off_slot), {})
 	return float(pr.get("mod", 0.0)) < 0.0 and not ctx.def_call.get("extra_pairs", {}).has(ctx.base_d(m.def_slot))
@@ -1403,6 +1425,129 @@ static func _td_chase(a: Dictionary, key: String, carrier_key: String, start: Ve
 		t_prev = t
 
 
+## A touchdown does not end on the goal line: the carrier runs on into the end zone and pulls up a few yards deep, and the ball goes
+## with him. The play is cut off where he crosses and extended in seconds; everyone else on the field eases to a stop from the speed he
+## had at that moment (the chasers give up, the blockers stop), so nobody freezes the instant the ball breaks the plane.
+static var td_finish: bool = true      # (a test switch: off = the old ending, the carrier stops on the goal line)
+
+
+static func _td_finish(a: Dictionary, ctx: PlayContext, res: PlayResult) -> void:
+	if not td_finish or not res.touchdown or (a["ball"] as Array).is_empty():
+		return
+	if res.lines.has("FUMBLE!"):
+		return      # (he fell on his own fumble in the end zone: that is drawn as it is, the man on the loose ball)
+	var goal_x: float = float(100 - ctx.ball_on)
+	var tracks: Dictionary = a["tracks"]
+	var ball_end: Vector2 = (a["ball"] as Array)[(a["ball"] as Array).size() - 1][1]
+	var ckey: String = ""
+	var best: float = 1.5      # the carrier is the offensive player the ball ends with
+	for k in tracks:
+		var tr0: Array = tracks[k]
+		if not String(k).begins_with("o:") or tr0.is_empty():
+			continue
+		var d: float = (tr0[tr0.size() - 1][1] as Vector2).distance_to(ball_end)
+		if d < best:
+			best = d
+			ckey = String(k)
+	if ckey == "":
+		return
+	var ctr: Array = tracks[ckey]
+	if (ctr[ctr.size() - 1][1] as Vector2).x < goal_x - 0.6:
+		return      # (he never got there in the drawing: leave it)
+	var t_g: float = -1.0      # when he breaks the plane WITH the ball (a receiver's route can cross it before the throw gets there)
+	var steps: int = 400
+	for i in range(steps + 1):
+		var tt: float = float(i) / float(steps)
+		var cp: Vector2 = sample(ctr, tt)
+		if cp.x >= goal_x - 0.05 and sample(a["ball"], tt).distance_to(cp) < 1.0:
+			t_g = tt
+			break
+	if t_g < 0.0:
+		return
+	var dur: float = float(a["duration"])
+	var dt: float = 0.12 / dur      # (velocity measured over the last ~0.12 s before he crosses)
+	var vel_of := func(tr: Array) -> Vector2:
+		return (sample(tr, t_g) - sample(tr, maxf(t_g - dt, 0.0))) / maxf(minf(dt, t_g) * dur, 0.001)
+	var cv: Vector2 = vel_of.call(ctr)
+	var c_speed: float = clampf(cv.length(), 4.0, 9.5)
+	var c_dir: Vector2 = (Vector2(1.0, 0.0) * 1.5 + (cv.normalized() if cv.length() > 0.5 else Vector2.ZERO)).normalized()
+	var room: float = goal_x + 8.5 - sample(ctr, t_g).x      # (a catch already deep in the end zone: he has less room before the end line)
+	var deep: float = minf(clampf(c_speed * 0.55, 3.0, 5.0), room)      # yards on before he stops (the end zone is 10 deep)
+	if deep < 0.6:
+		return
+	var coast_s: float = 2.0 * deep / c_speed              # an even slow-down from his speed to a stop
+	var hold_s: float = 0.45                               # a beat standing in the end zone with the ball
+	var new_dur: float = t_g * dur + coast_s + hold_s
+	# where everyone is and how fast he is going when the carrier crosses
+	var at_g: Dictionary = {}
+	for k in tracks:
+		var tr1: Array = tracks[k]
+		if tr1.is_empty():
+			continue
+		var v1: Vector2 = vel_of.call(tr1)
+		at_g[k] = [sample(tr1, t_g), v1.limit_length(9.5)]
+		_truncate(a, String(k), t_g)
+		if float(tr1[tr1.size() - 1][0]) < t_g - 0.0005:
+			tr1.append([t_g, at_g[k][0]])
+	var ball: Array = a["ball"]
+	while ball.size() > 1 and float(ball[ball.size() - 1][0]) > t_g:
+		ball.pop_back()
+	_rescale(a, dur, new_dur)
+	var t0: float = t_g * dur / new_dur
+	for tk in ["t_throw", "t_catch", "t_tuck", "rush_arrive"]:      # (the play's own marks are fractions of its length too)
+		if a.has(tk):
+			a[tk] = float(a[tk]) * dur / new_dur
+	var n: int = 6
+	var order: Array = at_g.keys()      # the offense first: a defender easing up keeps off the linemen as they ease up too
+	order.sort_custom(func(x, y) -> bool: return String(x).begins_with("o:") and not String(y).begins_with("o:"))
+	var line: Array = ["o:LT", "o:LG", "o:C", "o:RG", "o:RT"]
+	for k in order:
+		var p0: Vector2 = at_g[k][0]
+		var v0: Vector2 = at_g[k][1]
+		var is_c: bool = String(k) == ckey
+		if is_c:
+			v0 = c_dir * c_speed
+		var stop_s: float = coast_s if is_c else clampf(v0.length() / 7.0, 0.3, coast_s + hold_s)
+		for i in range(1, n + 1):
+			var s: float = stop_s * float(i) / float(n)
+			var u: float = s / stop_s
+			var pos: Vector2 = p0 + v0 * stop_s * (u - 0.5 * u * u)      # constant deceleration to a stop
+			if not is_c:
+				pos.x = minf(pos.x, maxf(goal_x + 9.5, p0.x))      # (nobody runs on out the back of the end zone; a route already past it stays put)
+			_k(a, String(k), t0 + s / new_dur, pos)
+		_k(a, String(k), 1.0, sample(_tr(a, String(k)), 1.0))
+		if String(k).begins_with("d:"):
+			_keep_off_line(a, String(k), line, t0)
+	_follow(a, a["ball"], ckey, t0 + 0.01, 1.0)      # (_rescale made a new ball array)
+
+
+## A defender easing up after a touchdown does not run into the linemen as they ease up too: his track from `t0` on is sampled densely and
+## the moment a step would take him inside a yard of a lineman he pulls up where he is (at the pile) and stays there. Blockers are solid;
+## _separate has already done this for the play before the touchdown.
+static func _keep_off_line(a: Dictionary, key: String, line: Array, t0: float) -> void:
+	var tracks: Dictionary = a["tracks"]
+	var tr: Array = tracks[key]
+	var steps: int = 40
+	var out: Array = []
+	for kf in tr:
+		if float(kf[0]) < t0 - 0.0005:
+			out.append(kf)
+	var held: bool = false
+	var last: Vector2 = sample(tr, t0)
+	for i in range(steps + 1):
+		var t: float = t0 + (1.0 - t0) * float(i) / float(steps)
+		var pos: Vector2 = last if held else sample(tr, t)
+		if not held:
+			for lk in line:
+				if tracks.has(lk) and pos.distance_to(sample(tracks[lk], t)) < 1.0 and i > 0:
+					held = true
+					pos = last
+					break
+		last = pos
+		out.append([t, pos])
+	tracks[key] = out
+
+
 static var late_pursuit: bool = true      # (a test switch: off = the old behaviour, every free chaser is at the ball when it ends)
 
 
@@ -1508,6 +1653,8 @@ static func _enforce_order(a: Dictionary, ctx: PlayContext, res: PlayResult) -> 
 		for bm in ctx.matchups:
 			if bm.role == "block" and "d:" + String(bm.def_slot) == String(k):
 				held = true      # engaged with his blocker: he is not pursuing, and pushing him off the carrier would tear him off the block
+		if (a.get("escort_defs", []) as Array).has(String(k).substr(2)):
+			held = true      # blocked by a man escorting the scrambling quarterback
 		if held and not res.assist_slots.has(String(k).substr(2)):
 			continue
 		var assist: bool = res.assist_slots.has(String(k).substr(2))
@@ -2102,6 +2249,15 @@ static func _scramble(a: Dictionary, ctx: PlayContext, res: PlayResult, drop_x: 
 		if t_r + 0.6 / dur < 1.0:
 			_k(a, rk, 1.0, stop + (end_pt - stop).limit_length(2.5))
 
+	# his own men escort him: the receivers, the back and the linemen nearest the chase pick up the men coming at him
+	var named: Array = misses.duplicate()
+	named.append_array(assists)
+	for nx in [tk, blitzer, res.scramble_spy]:
+		if String(nx) != "":
+			named.append(String(nx))
+	var lead_k: String = _scramble_lead(a, ctx, qk, named, tr_, te, dur)
+	_scramble_escorts(a, ctx, qk, named, tr_, te, dur, lead_k)
+
 	# the ball is his from the snap
 	var ball: Array = [[0.0, Vector2(0.3, 0.0)], [0.08 * dur0 / dur, sample(tracks[qk], 0.08 * dur0 / dur)]]
 	_follow(a, ball, qk, 0.15 * dur0 / dur, 1.0)
@@ -2131,6 +2287,311 @@ static func _scramble(a: Dictionary, ctx: PlayContext, res: PlayResult, drop_x: 
 		txt = "%s tackled by %s%s: %s" % [qn, _nm(ctx.def_team.player_at(tk)) if tk != "" else "the defense", _assist_text(ctx, res), _gain(res.yards)]
 		(a["down"] as Dictionary)[qk] = minf(te + 0.01, 1.0)
 	_say(a, te, txt, C_GOOD if td else C_NEUTRAL)
+
+
+static var escorts: bool = true      # (a test switch: off = the old scramble, nobody blocks for him)
+const ESCORT_MAX := 5         # blocks his own men throw for a scrambling quarterback
+const ESCORT_MAX_OL := 1      # of them by linemen (they are slow: mostly they stay on the man they had)
+const ESCORT_PILE := 5.0      # a chaser is worth blocking if his chase ends this close to the quarterback (he would be in the pile)
+const ESCORT_NEAR := 7.0      # and the block happens around the quarterback: the man is within this of him when he is picked up
+const ESCORT_OL_LAG := 0.6    # seconds: a lineman's block is ranked as if this much later (the skill players get to it first)
+
+
+## The quarterback's own men on a scramble: from the moment the offense sees him take off (`t0`), each of the men best placed to get
+## there (the receivers coming back to him, the back, the tight end; one lineman at most, and only on the man he was blocking) picks up
+## one of the chasers who would otherwise end up in the pile around him. Pairs are made earliest-block first (a lineman's ranked later): a
+## blocker takes a man he can really get to (at his own speed) within ESCORT_NEAR of the quarterback, before that man gets to him, gets
+## between them and holds him there to the end of the play. The men the log names (`named`: the tackler, the men in on it, the men he
+## makes miss, the blitzer he beat, the spy) are never blocked: they make the play. The blocked men are listed in a["escort_defs"] (held:
+## _enforce_order leaves them be, _separate steers them only around the other blockers), their blockers in a["escort_offs"] (solid: the
+## other chasers run around them; _escort_glue keeps each on his man) with the block times in a["escort_t"].
+static func _scramble_escorts(a: Dictionary, ctx: PlayContext, qk: String, named: Array, t0: float, te: float, dur: float, lead_k: String = "") -> void:
+	if not escorts:
+		return
+	var tracks: Dictionary = a["tracks"]
+	var downs: Dictionary = a["down"]
+	var t_hi: float = te - 0.25 / dur      # (a block in the last instant before the tackle does not read as one)
+	if t_hi <= t0 + 0.02:
+		return
+	var q_end: Vector2 = sample(tracks[qk], 1.0)
+	var chasers: Array = []
+	for dk in tracks.keys():
+		var dks: String = String(dk)
+		if not dks.begins_with("d:") or named.has(dks.substr(2)) or downs.has(dks) or (a.get("misses", []) as Array).has(dks):
+			continue
+		if sample(tracks[dks], 1.0).distance_to(q_end) <= ESCORT_PILE:
+			chasers.append(dks)
+	if chasers.is_empty():
+		return
+	var line: Array = ["LT", "LG", "C", "RG", "RT"]
+	var rushers: Dictionary = {}      # a lineman only stays on the man he was blocking (he does not leave for the second level)
+	for m in ctx.matchups:
+		if m.role == "rush":
+			rushers["o:%s>d:%s" % [m.off_slot, m.def_slot]] = true
+	var n_steps: int = 30
+	var pairs: Array = []      # [rank, off key, def key, meet point, t_block]
+	for ok in tracks.keys():
+		var oks: String = String(ok)
+		if not oks.begins_with("o:") or oks == qk or oks == lead_k or downs.has(oks):
+			continue
+		var op: Player = ctx.off_team.player_at(oks.substr(2))
+		if op == null:
+			continue
+		var vo: float = speed_of(op) * 0.95
+		var o0: Vector2 = sample(tracks[oks], t0)
+		for dks2 in chasers:
+			if line.has(oks.substr(2)) and not rushers.has(oks + ">" + dks2):
+				continue
+			var dtr: Array = tracks[dks2]
+			for i in range(1, n_steps + 1):
+				var t: float = lerpf(t0, t_hi, float(i) / float(n_steps))
+				var dp: Vector2 = sample(dtr, t)
+				var qp: Vector2 = sample(tracks[qk], t)
+				if dp.distance_to(qp) < 2.0:
+					break      # he is on the quarterback before anyone can get to him
+				if dp.distance_to(qp) > ESCORT_NEAR:
+					continue      # (still far from the play: a block there is not an escort)
+				var meet: Vector2 = dp + (qp - dp).normalized() * 0.8      # between the man and the quarterback
+				if o0.distance_to(meet) <= vo * (t - t0) * dur:
+					pairs.append([t + (ESCORT_OL_LAG / dur if line.has(oks.substr(2)) else 0.0), oks, dks2, meet, t])
+					break
+	pairs.sort_custom(func(x: Array, y: Array) -> bool: return float(x[0]) < float(y[0]))
+	var used: Dictionary = {}
+	var n_ol: int = 0
+	var e_defs: Array = []
+	var e_offs: Array = []
+	var e_ts: Array = []
+	for pr in pairs:
+		if e_defs.size() >= ESCORT_MAX:
+			break
+		var oks2: String = pr[1]
+		var dks3: String = pr[2]
+		var is_ol: bool = line.has(oks2.substr(2))
+		if used.has(oks2) or used.has(dks3) or (is_ol and n_ol >= ESCORT_MAX_OL):
+			continue
+		used[oks2] = true
+		used[dks3] = true
+		if is_ol:
+			n_ol += 1
+		var t_b: float = pr[4]
+		_escort_block(a, oks2, dks3, t0, t_b, pr[3], q_end, dur)
+		e_defs.append(dks3.substr(2))
+		e_offs.append(oks2.substr(2))
+		e_ts.append(t_b)
+		if e_defs.size() == 1:
+			_say(a, t_b, "%s picks up %s for him" % [_nm(ctx.off_team.player_at(oks2.substr(2))), _nm(ctx.def_team.player_at(dks3.substr(2)))], C_NEUTRAL)
+	# the man leading him peels off onto a chaser still coming at him late in the run (he breaks off his lead a moment before the block)
+	if lead_k != "" and tracks.has(lead_k):
+		var vl: float = speed_of(ctx.off_team.player_at(lead_k.substr(2))) * 0.95
+		var t_lj: float = float(a.get("escort_lead_t", t0))
+		var lead_s: float = 0.35 / dur
+		var best: Array = []
+		var t_lo4: float = maxf(t_lj + lead_s, lerpf(t_lj, te, 0.6))      # (late in the run: until then he is out in front, leading)
+		for dks4 in chasers:
+			if used.has(dks4) or t_lo4 >= t_hi:
+				continue
+			for i in range(0, n_steps + 1):
+				var t4: float = lerpf(t_lo4, t_hi, float(i) / float(n_steps))
+				var dp4: Vector2 = sample(tracks[dks4], t4)
+				var qp4: Vector2 = sample(tracks[qk], t4)
+				if dp4.distance_to(qp4) < 2.0:
+					break
+				var qf4: Vector2 = sample(tracks[qk], minf(t4 + 0.03, 1.0)) - sample(tracks[qk], maxf(t4 - 0.03, 0.0))
+				if dp4.distance_to(qp4) > LEAD_PEEL_NEAR or (qf4.length() > 0.05 and (dp4 - qp4).dot(qf4) <= 0.0):
+					continue      # (only a man close and coming at him from in front: the one the lead is there for)
+				var meet4: Vector2 = dp4 + (qp4 - dp4).normalized() * 0.8
+				var l_from: Vector2 = sample(tracks[lead_k], t4 - lead_s)
+				if l_from.distance_to(meet4) <= vl * lead_s * dur and _clear_of(tracks, named, l_from, meet4, t4 - lead_s, t4, 1.1):
+					if best.is_empty() or t4 < float(best[0]):
+						best = [t4, dks4, meet4]
+					break
+		if not best.is_empty():
+			var t_pb: float = best[0]
+			_escort_block(a, lead_k, best[1], t_pb - lead_s, t_pb, best[2], q_end, dur)
+			e_defs.append(String(best[1]).substr(2))
+			e_offs.append(lead_k.substr(2))
+			e_ts.append(t_pb)
+			_say(a, t_pb, "%s, leading him, takes out %s" % [_nm(ctx.off_team.player_at(lead_k.substr(2))), _nm(ctx.def_team.player_at(String(best[1]).substr(2)))], C_NEUTRAL)
+	a["escort_defs"] = e_defs
+	a["escort_offs"] = e_offs
+	a["escort_t"] = e_ts
+	a["escort_named"] = named
+
+
+## Does a man running straight from `p0` (at t0) to `p1` (at t1), then standing there to the end, stay `gap` yards clear of every defender
+## in `named` (the men the log has making the play)?
+static func _clear_of(tracks: Dictionary, named: Array, p0: Vector2, p1: Vector2, t0: float, t1: float, gap: float) -> bool:
+	for nm in named:
+		var nk: String = "d:" + String(nm)
+		if not tracks.has(nk):
+			continue
+		for i in range(21):
+			var t: float = lerpf(t0, 1.0, float(i) / 20.0)
+			var p: Vector2 = p0.lerp(p1, clampf((t - t0) / maxf(t1 - t0, 0.001), 0.0, 1.0))
+			if p.distance_to(sample(tracks[nk], t)) < gap:
+				return false
+	return true
+
+
+## One escort block: the blocker leaves what he was doing at `t_from` and runs to `meet` (between the man and the quarterback) by `t_b`;
+## from then on the man works toward where the quarterback ends for a step or so and the blocker gives ground with him.
+static func _escort_block(a: Dictionary, ok: String, dk: String, t_from: float, t_b: float, meet: Vector2, q_end: Vector2, dur: float) -> void:
+	var tracks: Dictionary = a["tracks"]
+	var dp: Vector2 = sample(tracks[dk], t_b)
+	var o_from: Vector2 = sample(tracks[ok], t_from)
+	_truncate(a, ok, t_from)
+	_k(a, ok, t_from, o_from)
+	_k(a, ok, lerpf(t_from, t_b, 0.5), o_from.lerp(meet, 0.5))
+	_k(a, ok, t_b, meet)
+	var give: Vector2 = (q_end - dp).normalized() * minf(1.2, (1.0 - t_b) * dur * 0.9) if dp.distance_to(q_end) > 0.5 else Vector2.ZERO
+	_truncate(a, dk, t_b)
+	_k(a, dk, t_b, dp)
+	_k(a, dk, lerpf(t_b, 1.0, 0.5), dp + give * 0.6)
+	_k(a, dk, 1.0, dp + give)
+	_k(a, ok, lerpf(t_b, 1.0, 0.5), meet + give * 0.6)
+	_k(a, ok, 1.0, meet + give)
+
+
+const LEAD_AHEAD := 2.0       # yards: the man leading a scramble runs this far in front of the quarterback
+const LEAD_INSIDE := 0.9      # and this far to the inside of his line (between him and the pursuit from the middle of the field)
+const LEAD_PEEL_NEAR := 4.5   # yards: late in the run, the lead takes on a chaser this close in front of the quarterback
+const LEAD_CLEAR := 1.3       # yards he keeps off the men the log has making the play (they get by him, not through him)
+
+
+## The man who leads a scramble: the receiver, tight end or back who can get out in front of the quarterback first (in the first half of
+## his run, and fast enough to stay there). From then on he runs a couple of yards ahead of him and to the inside, looking for someone to
+## hit; in the last stretch he drifts to beside him, so he is there when the run ends. He keeps clear of the men the log names (the
+## tackler, the men in on it, the men he makes miss). Returns his track key ("" if nobody can get there); a["escort_lead"] is his slot,
+## a["escort_lead_t"] when he gets in front. (_scramble_escorts may then send him onto a late chaser.)
+static func _scramble_lead(a: Dictionary, ctx: PlayContext, qk: String, named: Array, t0: float, te: float, dur: float) -> String:
+	if not escorts:
+		return ""
+	var tracks: Dictionary = a["tracks"]
+	var downs: Dictionary = a["down"]
+	var qtr: Array = tracks[qk]
+	var t_mid: float = lerpf(t0, te, 0.5)
+	if t_mid <= t0 + 0.02:
+		return ""
+	var avoid: Array = []
+	for nm in named:
+		if tracks.has("d:" + String(nm)):
+			avoid.append("d:" + String(nm))
+	var fwd_at := func(t: float) -> Vector2:      # the way he is running (after the run ends: the way he was running)
+		var tt: float = minf(t, te - 0.01)
+		var f: Vector2 = sample(qtr, minf(tt + 0.03, 1.0)) - sample(qtr, maxf(tt - 0.03, 0.0))
+		return f.normalized() if f.length() > 0.05 else Vector2(1.0, 0.0)
+	var inside_of := func(qp: Vector2, f: Vector2) -> Vector2:
+		var perp: Vector2 = Vector2(-f.y, f.x)
+		return perp if absf((qp + perp).y) < absf((qp - perp).y) else -perp
+	var q_te: Vector2 = sample(qtr, te)
+	var f_te: Vector2 = fwd_at.call(te)
+	var beside: Vector2 = q_te + (inside_of.call(q_te, f_te) as Vector2) * 1.5 + f_te * 0.6
+	var t_bl: float = maxf(te - 0.6 / dur, t0)      # (when he starts drifting from in front of him to beside him)
+	var target := func(t: float) -> Vector2:
+		var qp: Vector2 = sample(qtr, minf(t, te))
+		var f: Vector2 = fwd_at.call(t)
+		var ahead: Vector2 = qp + f * LEAD_AHEAD + (inside_of.call(qp, f) as Vector2) * LEAD_INSIDE
+		if t <= t_bl:
+			return ahead
+		return ahead.lerp(beside, clampf((t - t_bl) / maxf(te - t_bl, 0.001), 0.0, 1.0))
+	var clear := func(p: Vector2, t: float) -> Vector2:
+		for ak in avoid:
+			var dp: Vector2 = sample(tracks[ak], t)
+			if p.distance_to(dp) < LEAD_CLEAR:
+				p = dp + ((p - dp).normalized() if p.distance_to(dp) > 0.05 else Vector2(0.0, 1.0)) * LEAD_CLEAR
+		return p
+	var line: Array = ["LT", "LG", "C", "RG", "RT"]
+	var best_k: String = ""
+	var best_t: float = 99.0
+	var best_pts: Array = []
+	for ok in tracks.keys():
+		var oks: String = String(ok)
+		if not oks.begins_with("o:") or oks == qk or downs.has(oks) or line.has(oks.substr(2)):
+			continue
+		var op: Player = ctx.off_team.player_at(oks.substr(2))
+		if op == null:
+			continue
+		var v: float = speed_of(op)
+		var o0: Vector2 = sample(tracks[oks], t0)
+		var t_j: float = -1.0
+		for i in range(1, 25):
+			var t: float = lerpf(t0, t_mid, float(i) / 24.0)
+			if o0.distance_to(target.call(t)) <= v * 0.95 * (t - t0) * dur:
+				t_j = t
+				break
+		if t_j < 0.0 or t_j >= best_t:
+			continue
+		# from there on he stays in front of him: only a man fast enough to keep that pace can lead him
+		var pts: Array = []
+		var ok_pace: bool = true
+		var o_j: Vector2 = target.call(t_j)
+		var prev: Vector2 = o0
+		var prev_t: float = t0
+		for i in range(1, 37):
+			# out to him (6 steps), then with him (30): never faster than he can run; where the spot jumps (a cut, keeping clear of
+			# a man) he is a step behind it for a moment, and a man who falls too far behind cannot lead him
+			var t2: float = lerpf(t0, t_j, float(i) / 6.0) if i <= 6 else lerpf(t_j, 1.0, float(i - 6) / 30.0)
+			var want2: Vector2 = clear.call(o0.lerp(o_j, float(i) / 6.0) if i <= 6 else target.call(t2), t2)
+			var p2: Vector2 = prev + (want2 - prev).limit_length(v * (t2 - prev_t) * dur)
+			if p2.distance_to(want2) > 2.5 and t2 > t_j:
+				ok_pace = false
+				break
+			for ak2 in avoid:
+				if p2.distance_to(sample(tracks[ak2], t2)) < 0.9:
+					ok_pace = false      # (he would be in the way of a man the log has making the play)
+			if not ok_pace:
+				break
+			pts.append([t2, p2])
+			prev = p2
+			prev_t = t2
+		if not ok_pace:
+			continue
+		best_k = oks
+		best_t = t_j
+		best_pts = pts
+	if best_k == "":
+		return ""
+	var from: Vector2 = sample(tracks[best_k], t0)
+	_truncate(a, best_k, t0)
+	_k(a, best_k, t0, from)
+	for kp in best_pts:
+		_k(a, best_k, float(kp[0]), kp[1])
+	a["escort_lead"] = best_k.substr(2)
+	a["escort_lead_t"] = best_t
+	_say(a, best_t, "%s gets out in front of him" % _nm(ctx.off_team.player_at(best_k.substr(2))), C_NEUTRAL)
+	return best_k
+
+
+## The blockers escorting a scrambling quarterback stay on their men: once _separate has steered the blocked men around the other
+## blockers, each escort's track from the moment he makes his block is redrawn on his man, a step to the quarterback's side of him.
+static func _escort_glue(a: Dictionary, ctx: PlayContext) -> void:
+	var tracks: Dictionary = a["tracks"]
+	var dur: float = float(a["duration"])
+	var e_defs: Array = a.get("escort_defs", [])
+	for ei in e_defs.size():
+		var dk: String = "d:" + String(e_defs[ei])
+		var ok: String = "o:" + String(a["escort_offs"][ei])
+		var t_b: float = float(a["escort_t"][ei])
+		if not tracks.has(dk) or not tracks.has(ok) or t_b >= 1.0:
+			continue
+		var d_b: Vector2 = sample(tracks[dk], t_b)
+		var q_b: Vector2 = sample(tracks["o:QB"], t_b)
+		var side: Vector2 = (q_b - d_b).normalized() if q_b.distance_to(d_b) > 0.3 else Vector2(-1.0, 0.0)      # (he keeps the side he took him on)
+		var vmax: float = speed_of(ctx.off_team.player_at(String(a["escort_offs"][ei]))) * 1.05
+		_truncate(a, ok, t_b)
+		var tr: Array = tracks[ok]
+		if tr.size() > 1 and float(tr[tr.size() - 1][0]) >= t_b - 0.0005:
+			tr.pop_back()      # (the block point itself is redrawn on him)
+		var n: int = 12
+		for i in range(n + 1):
+			var t: float = lerpf(t_b, 1.0, float(i) / float(n))
+			var want: Vector2 = sample(tracks[dk], t) + side * 0.8
+			var last: Array = tr[tr.size() - 1]
+			if float(last[0]) >= t - 0.0005:
+				continue
+			# never faster than he can run: if his man was steered away from where he met him, he gets back on him over a few steps
+			want = (last[1] as Vector2) + (want - (last[1] as Vector2)).limit_length(vmax * (t - float(last[0])) * dur)
+			tr.append([t, want])
 
 
 ## A defender doubling the best receiver (man call): from the snap he plays on that receiver, over the top (a safety) or

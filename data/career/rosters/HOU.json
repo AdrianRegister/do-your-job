@@ -45,7 +45,8 @@
     98,
     90,
     89,
-    80
+    80,
+    82
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -71,7 +72,8 @@
     90,
     75,
     76,
-    70
+    70,
+    83
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -83,7 +85,7 @@
    "name": "Jalen Pitre",
    "number": 23,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -97,7 +99,8 @@
     86,
     73,
     77,
-    70
+    70,
+    79
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -123,7 +126,8 @@
     80,
     71,
     61,
-    59
+    59,
+    66
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -149,7 +153,8 @@
     78,
     56,
     70,
-    64
+    64,
+    65
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -175,7 +180,8 @@
     78,
     80,
     82,
-    76
+    76,
+    74
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -201,7 +207,8 @@
     74,
     76,
     77,
-    72
+    72,
+    70
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -227,7 +234,8 @@
     69,
     76,
     68,
-    62
+    62,
+    74
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -253,7 +261,8 @@
     67,
     75,
     70,
-    63
+    63,
+    62
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1419,7 +1428,8 @@
     80,
     57,
     68,
-    53
+    53,
+    65
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1445,7 +1455,8 @@
     70,
     56,
     60,
-    48
+    48,
+    59
    ],
    "confidence": "generated",
    "injury_note": "",
@@ -1471,7 +1482,8 @@
     67,
     62,
     64,
-    58
+    58,
+    65
    ],
    "confidence": "generated",
    "injury_note": "",

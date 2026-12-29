@@ -214,7 +214,7 @@ static func punt(p: Player, ls: Player, ret: Player, ball_on: int, rng: RandomNu
 	var hold_p: float = clampf(0.045 * (1.0 - 0.5 * rdg), 0.02, 0.08)      # a sloppy unit holds more
 	if ry > 3 and rng.randf() < hold_p:
 		var hret: int = ry / 2 - 10                                      # the return is called back: holding, ten yards from the spot
-		return {"kind": "return", "pen": "holding", "gross": gross, "land": land, "ret": hret, "spot": clampi(theirs + hret, 1, 99), "net": gross - hret}
+		return {"kind": "return", "pen": "holding", "gross": gross, "land": land, "ret": hret, "run": ry, "spot": clampi(theirs + hret, 1, 99), "net": gross - hret}      # run: the yards he actually ran, for the animation
 	return {"kind": "return", "gross": gross, "land": land, "ret": ry, "spot": clampi(theirs + ry, 1, 99), "net": gross - ry}
 
 
@@ -277,13 +277,14 @@ static func kickoff(k: Player, ret: Player, rng: RandomNumberGenerator, opts: Di
 	ry = maxi(ry, 0) if catch_spot >= 0 else maxi(ry, 2)
 	var start: int = clampi(catch_spot + ry, 1, 99)
 	var kpen: String = ""
+	var run: int = ry          # the yards he actually ran (the animation shows the run, then the flag)
 	if ry > 6 and not opts.has("rfum") and rng.randf() < clampf(0.04 * (1.0 - 0.5 * rdg), 0.015, 0.07):
 		ry = ry / 2 - 10          # holding on the return: ten yards back from the spot
 		start = clampi(catch_spot + ry, 1, 99)
 		kpen = "holding"
 	if opts.has("rfum") and rng.randf() < float(opts["rfum"]):
 		return {"kind": "fumble", "flight": flight, "catch": catch_spot, "ret": ry / 2, "start": clampi(catch_spot + ry / 2, 1, 99)}      # the kicking team recovers
-	return {"kind": "return", "pen": kpen, "flight": flight, "catch": catch_spot, "ret": ry, "start": start}
+	return {"kind": "return", "pen": kpen, "flight": flight, "catch": catch_spot, "ret": ry, "run": run, "start": start}
 
 
 ## An onside kick: a short, bouncing ball, the hands team against the kicking team's coverage. Returns

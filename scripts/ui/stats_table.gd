@@ -63,10 +63,20 @@ func _ready() -> void:
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", UiTheme.sp(8))
 	if my_team:
+		# the way back sits in a fixed bar above the scroll, so it is always on screen however wide or long the page is
+		var outer := VBoxContainer.new()
+		outer.add_theme_constant_override("separation", UiTheme.sp(8))
+		margin.add_child(outer)
+		var bar := HBoxContainer.new()
+		outer.add_child(bar)
+		var back := UiTheme.button("< Back to the hub")
+		back.pressed.connect(func() -> void: closed.emit())
+		bar.add_child(back)
 		# the team page scrolls as one page (header, tiles, the whole roster), like the player page
 		var scroll := ScrollContainer.new()
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-		margin.add_child(scroll)
+		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		outer.add_child(scroll)
 		root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		root.add_theme_constant_override("separation", UiTheme.sp(10))
 		scroll.add_child(root)
@@ -172,6 +182,14 @@ func _label(text: String, size: int = 14, color: String = "text") -> Label:
 	l.text = text
 	l.add_theme_font_size_override("font_size", UiTheme.fs(size))
 	UiTheme.role(l, color)
+	return l
+
+
+## A label that wraps to the width it is given (so long text never widens the page).
+func _wrapped(text: String, size: int = 14, color: String = "text") -> Label:
+	var l := _label(text, size, color)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	return l
 
 
@@ -466,14 +484,7 @@ func _build_team(root: VBoxContainer) -> void:
 		_units_tile(tiles, tid)
 		_staff_card(root, tid)
 	else:
-		var top := HBoxContainer.new()
-		root.add_child(top)
-		var tl := _label("MY TEAM: not on a team", 24)
-		tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		top.add_child(tl)
-		var cb := UiTheme.button("Back to the hub")
-		cb.pressed.connect(func() -> void: closed.emit())
-		top.add_child(cb)
+		root.add_child(_label("MY TEAM: not on a team", 24))
 	# ---- the squad
 	var pv := _card(root, "")
 	var head := HBoxContainer.new()
@@ -598,7 +609,7 @@ func _team_header(root: VBoxContainer, tid: String, ros: TeamRoster, s: Standing
 		var place: int = s.order(dv["teams"]).find(tid) + 1
 		info_v.add_child(_label("%s in the %s at %s" % [ordinal(place), dv["div"], s.record_text(tid)], 16, "good"))
 	info_v.add_child(_label(_next_game_text(s), 14, MUTED))
-	# the headline numbers, then the way back
+	# the headline numbers
 	var r: Dictionary = s.teams.get(tid, {}) if s != null else {}
 	var diff: int = int(r.get("pf", 0)) - int(r.get("pa", 0))
 	var space: int = Contracts.cap_space_k(state, tid)
@@ -615,10 +626,6 @@ func _team_header(root: VBoxContainer, tid: String, ros: TeamRoster, s: Standing
 		val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		box.add_child(val)
 		h.add_child(box)
-	var back := UiTheme.button("Back to the hub")
-	back.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	back.pressed.connect(func() -> void: closed.emit())
-	h.add_child(back)
 
 
 func _next_game_text(s: Standings) -> String:
@@ -692,12 +699,12 @@ func _office_tile(row: HBoxContainer, tid: String, ros: TeamRoster) -> void:
 	var wm: String = GeneralManager.mode(g)
 	var ws: Dictionary = GeneralManager.window_seasons(g)
 	v.add_child(_label("Window: %s (%d season%s in it)" % [String(GeneralManager.MODE_LABEL.get(wm, wm)).capitalize(), maxi(GeneralManager.window_run(g), 1), "" if maxi(GeneralManager.window_run(g), 1) == 1 else "s"], 14, GOLD if wm == "win_now" else MUTED))
-	v.add_child(_label("%s by nature%s  ·  %d win-now, %d balanced, %d rebuilding" % [String(g.get("philosophy", "balanced")).replace("_", " ").capitalize(), (", in charge since %d" % int(g["since"])) if g.has("since") else "",
+	v.add_child(_wrapped("%s by nature%s  ·  %d win-now, %d balanced, %d rebuilding" % [String(g.get("philosophy", "balanced")).replace("_", " ").capitalize(), (", in charge since %d" % int(g["since"])) if g.has("since") else "",
 			int(ws["win_now"]), int(ws["balanced"]), int(ws["rebuild"])], 12, MUTED))
 	var gstand: Dictionary = PerformanceReview.gm_standing(g)
 	var hc: Dictionary = CoachingStaff.in_slot(state, tid, "hc")
 	var hstand: Dictionary = PerformanceReview.coach_standing(hc) if not hc.is_empty() else {}
-	v.add_child(_label("Owner's view: GM %s%s · HC %s %s%s" % ["is the owner" if GeneralManager.is_owner(g, tid) else PerformanceReview.security(gstand), (" (%+.2f)" % float(gstand["score"])) if int(gstand["seasons"]) > 0 else "",
+	v.add_child(_wrapped("Owner's view: GM %s%s · HC %s %s%s" % ["is the owner" if GeneralManager.is_owner(g, tid) else PerformanceReview.security(gstand), (" (%+.2f)" % float(gstand["score"])) if int(gstand["seasons"]) > 0 else "",
 			String(hc.get("name", "?")), PerformanceReview.security(hstand), (" (%+.2f)" % float(hstand["score"])) if int(hstand.get("seasons", 0)) > 0 else ""], 12, MUTED))
 	for kv in [["Scouting", "scouting"], ["Negotiation", "negotiation"], ["Cap management", "cap"], ["Aggression", "aggression"]]:
 		var n: int = int(g.get(String(kv[1]), 0))
@@ -705,7 +712,7 @@ func _office_tile(row: HBoxContainer, tid: String, ros: TeamRoster) -> void:
 	var cap: int = Contracts.cap_k(state.calendar.year())
 	var pay: int = Contracts.payroll_k(state, tid)
 	_bar_row(v, "Payroll", 100.0 * float(pay) / float(maxi(1, cap)), "%s of %s" % [Contracts.money(pay), Contracts.money(cap)])
-	v.add_child(_label("Play calls: offense %s, defense %s (the staff is below)" % [CoachReport.caller_text(state, tid, "offense"), CoachReport.caller_text(state, tid, "defense")], 12, MUTED))
+	v.add_child(_wrapped("Play calls: offense %s, defense %s (the staff is below)" % [CoachReport.caller_text(state, tid, "offense"), CoachReport.caller_text(state, tid, "defense")], 12, MUTED))
 
 
 ## The coaching staff: each man's rating (play calling / adaptability), potential letter, leadership, time in the job, contract, how the
@@ -717,25 +724,30 @@ func _staff_card(root: VBoxContainer, tid: String) -> void:
 	if int(mny["owed_total"]) > 0:
 		var who: Array = (mny["owed"] as Array).map(func(e): return "%s %s for %d more season%s" % [String(e["name"]), Contracts.money(int(e["salary"])), int(e["years"]), "" if int(e["years"]) == 1 else "s"])
 		owed_txt = "  ·  Still owed to coaches the team fired: %s (%s)" % [Contracts.money(int(mny["owed_total"])), ", ".join(who)]
-	v.add_child(_label("Staff pay %s of the owner's %s budget (outside the cap)%s" % [Contracts.money(int(mny["payroll"])), Contracts.money(int(mny["budget"])), owed_txt], 12, MUTED))
+	v.add_child(_wrapped("Staff pay %s of the owner's %s budget (outside the cap)%s" % [Contracts.money(int(mny["payroll"])), Contracts.money(int(mny["budget"])), owed_txt], 12, MUTED))
 	var g := GridContainer.new()
-	g.columns = 10
+	g.columns = 11
 	g.add_theme_constant_override("h_separation", UiTheme.sp(14))
 	g.add_theme_constant_override("v_separation", 4)
-	v.add_child(g)
-	for h in ["JOB", "COACH", "AGE", "RATING (CALL / ADAPT)", "POT", "LEAD", "IN JOB", "CONTRACT", "SEAT", "CALLS"]:
+	# the table scrolls sideways on its own if the window is too narrow for it, instead of widening the page
+	var gs := ScrollContainer.new()
+	gs.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	gs.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	v.add_child(gs)
+	gs.add_child(g)
+	for h in ["JOB", "COACH", "AGE", "RATING (CALL / ADAPT)", "POT", "LEAD", "IN JOB", "CONTRACT", "SEAT", "FAVOURED LINEUP", "CALLS"]:
 		g.add_child(_label(h, 11, MUTED))
 	for r in CoachReport.staff_rows(state, tid):
 		g.add_child(_label(String(r["title"]), 13, MUTED))
 		if bool(r.get("empty", false)):
 			g.add_child(_label("(vacant)", 13, MUTED))
-			for i in 8:
+			for i in 9:
 				g.add_child(_label("", 13))
 			continue
 		var nm: String = String(r["name"]) + ((" (%s)" % String(r["note"])) if String(r["note"]) != "" else "")
 		g.add_child(_label(nm, 13, GOLD if String(r["slot"]) == "hc" else "text"))
 		if bool(r["same_as_hc"]):
-			for i2 in 7:
+			for i2 in 8:
 				g.add_child(_label("", 13))
 		else:
 			g.add_child(_label(str(int(r["age"])), 13))
@@ -747,8 +759,9 @@ func _staff_card(root: VBoxContainer, tid: String) -> void:
 			var sec: String = String(r["security"])
 			var std_txt: String = sec + ((" (%+.2f)" % float(r["standing"])) if r["standing"] != null else "")
 			g.add_child(_label(std_txt, 13, "bad" if sec == "hot seat" else (GOLD if sec == "warm seat" else ("good" if sec == "secure" else MUTED))))
+			g.add_child(_label(String(r.get("lineup", "")) if String(r.get("lineup", "")) != "" else "-", 13, "text" if String(r.get("lineup", "")) != "" else MUTED))
 		g.add_child(_label(", ".join(r["calls"]) if not (r["calls"] as Array).is_empty() else "-", 13))
-	v.add_child(_label("A head coach calls his own side when his play calling beats his coordinator's, until he hands the calls off. Seat: the head coach as his owner sees him, a coordinator as his head coach does (the last seasons over or under what the roster should do).", 12, MUTED))
+	v.add_child(_wrapped("Favoured lineup (defensive coaches): how much nickel and dime he plays against base, before his roster has its say (a poor nickel corner keeps him in base more, a poor third linebacker in the nickel). A head coach calls his own side when his play calling beats his coordinator's, until he hands the calls off. Seat: the head coach as his owner sees him, a coordinator as his head coach does (the last seasons over or under what the roster should do).", 12, MUTED))
 
 
 ## Every team's starting units: {team id: [average overall of the starters, one per UNITS entry (-1 when nobody)]}.
@@ -778,7 +791,7 @@ func _units_tile(row: HBoxContainer, tid: String) -> void:
 	var v := _card(row, "STARTING UNITS", 1.3)
 	var all: Dictionary = _unit_scores()
 	var n_teams: int = all.size()
-	v.add_child(_label("The starters' average overall, ranked against all %d teams." % n_teams, 12, MUTED))
+	v.add_child(_wrapped("The starters' average overall, ranked against all %d teams." % n_teams, 12, MUTED))
 	var g := GridContainer.new()
 	g.columns = 2
 	g.add_theme_constant_override("h_separation", UiTheme.sp(10))
@@ -809,7 +822,7 @@ func _units_tile(row: HBoxContainer, tid: String) -> void:
 		rl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		h.add_child(rl)
 		g.add_child(p)
-	v.add_child(_label("Green: top quarter of the league.  Red: bottom quarter.", 11, MUTED))
+	v.add_child(_wrapped("Green: top quarter of the league.  Red: bottom quarter.", 11, MUTED))
 
 
 # ------------------------------------------------------------------------------------------------------------ the squad table

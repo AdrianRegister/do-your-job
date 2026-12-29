@@ -45,7 +45,8 @@
     98,
     82,
     92,
-    78
+    78,
+    92
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -71,7 +72,8 @@
     85,
     80,
     74,
-    67
+    67,
+    71
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -83,7 +85,7 @@
    "name": "Marcus Jones",
    "number": 39,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -97,7 +99,8 @@
     84,
     76,
     71,
-    65
+    65,
+    75
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -123,7 +126,8 @@
     83,
     62,
     67,
-    58
+    58,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -149,7 +153,8 @@
     78,
     64,
     68,
-    58
+    58,
+    62
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -175,7 +180,8 @@
     78,
     67,
     59,
-    58
+    58,
+    62
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -201,7 +207,8 @@
     74,
     78,
     83,
-    74
+    74,
+    79
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -227,7 +234,8 @@
     74,
     65,
     71,
-    69
+    69,
+    73
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -253,7 +261,8 @@
     66,
     72,
     73,
-    66
+    66,
+    62
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -279,7 +288,8 @@
     68,
     67,
     70,
-    70
+    70,
+    71
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -305,7 +315,8 @@
     66,
     59,
     70,
-    60
+    60,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "IR",
@@ -331,7 +342,8 @@
     63,
     71,
     65,
-    57
+    57,
+    66
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -1423,6 +1435,7 @@
     59,
     66,
     67,
+    58,
     58
    ],
    "confidence": "generated",

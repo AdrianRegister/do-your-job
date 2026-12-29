@@ -45,7 +45,8 @@
     88,
     69,
     77,
-    65
+    65,
+    72
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -71,7 +72,8 @@
     92,
     67,
     72,
-    69
+    69,
+    76
    ],
    "confidence": "estimated",
    "injury_note": "O",
@@ -83,7 +85,7 @@
    "name": "Dru Phillips",
    "number": 26,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -97,7 +99,8 @@
     81,
     69,
     71,
-    61
+    61,
+    79
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -123,7 +126,8 @@
     91,
     77,
     70,
-    62
+    62,
+    77
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -149,7 +153,8 @@
     82,
     60,
     71,
-    59
+    59,
+    63
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -161,7 +166,7 @@
    "name": "Tavierre Thomas",
    "number": 37,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -175,7 +180,8 @@
     82,
     66,
     67,
-    54
+    54,
+    64
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -201,7 +207,8 @@
     78,
     75,
     85,
-    70
+    70,
+    78
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -227,7 +234,8 @@
     82,
     62,
     66,
-    62
+    62,
+    80
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -253,6 +261,7 @@
     71,
     73,
     81,
+    66,
     66
    ],
    "confidence": "estimated",
@@ -279,6 +288,7 @@
     67,
     74,
     74,
+    65,
     65
    ],
    "confidence": "estimated",
@@ -1412,7 +1422,8 @@
     75,
     62,
     70,
-    55
+    55,
+    65
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1438,7 +1449,8 @@
     74,
     68,
     64,
-    52
+    52,
+    65
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1464,7 +1476,8 @@
     75,
     57,
     68,
-    59
+    59,
+    61
    ],
    "confidence": "estimated",
    "injury_note": "IR",
@@ -1490,7 +1503,8 @@
     78,
     55,
     63,
-    52
+    52,
+    58
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1516,7 +1530,8 @@
     71,
     62,
     58,
-    60
+    60,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1542,7 +1557,8 @@
     67,
     69,
     70,
-    65
+    65,
+    74
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1568,7 +1584,8 @@
     66,
     66,
     61,
-    61
+    61,
+    60
    ],
    "confidence": "generated",
    "injury_note": "",

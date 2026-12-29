@@ -14,6 +14,8 @@ const NEW_PLAYS: Array = ["qb_sneak", "qb_draw", "qb_power", "qb_counter"]
 var ok: bool = true
 
 
+const WorldTeams = preload("res://tools/world_teams.gd")
+
 func _band(mob: float) -> String:
 	if mob >= 85.0:
 		return "85+"
@@ -28,9 +30,10 @@ func _initialize() -> void:
 	var cl: PackedStringArray = OS.get_cmdline_user_args()
 	var games: int = int(cl[0]) if cl.size() > 0 else 40
 	var off: bool = cl.size() > 1 and cl[1] == "off"
-	var teams: Dictionary = DataLoader.load_teams()
+	var teams: Dictionary = WorldTeams.load_teams()   # (PRESET=full: the 32-team career rosters, tools/world_teams.gd)
 	var ids: Array = teams.keys()
 	var pb: Playbook = Playbook.from_file()
+	WorldTeams.apply_tune(pb)
 	if off:
 		for pid in NEW_PLAYS:
 			pb.offense.erase(pid)

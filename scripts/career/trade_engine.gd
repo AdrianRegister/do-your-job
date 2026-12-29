@@ -44,7 +44,7 @@ static func player_value(st: CareerState, rec: PlayerRecord, market: Dictionary,
 			m += r.randfn(0.0, sd)
 	# value follows his RATING, steeply: a 93 is worth several times an 81 (a rank among the position's players is flat at the top: an 81 and a 93 both rank in the top 7%)
 	var q: float = clampf((m - float(c["rating_floor"])) / (float(c["rating_top"]) - float(c["rating_floor"])), 0.0, 1.0)
-	var v: float = float(c["v0"]) * pow(q, float(c["curve"])) * float((c["pos_mult"] as Dictionary).get(rec.position, 0.7))
+	var v: float = float(c["v0"]) * pow(q, float(c["curve"])) * float((c["pos_mult"] as Dictionary).get(Contracts.market_pos(rec), 0.7))
 	v *= age_mult(rec.age)
 	if not gm.is_empty():
 		v *= GeneralManager.age_taste(gm, rec.age)

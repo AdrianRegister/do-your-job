@@ -31,7 +31,7 @@
    "name": "Keionte Scott",
    "number": 35,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -45,7 +45,8 @@
     87,
     73,
     77,
-    68
+    68,
+    79
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -71,7 +72,8 @@
     84,
     77,
     75,
-    70
+    70,
+    73
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -97,7 +99,8 @@
     88,
     78,
     77,
-    65
+    65,
+    77
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -123,7 +126,8 @@
     76,
     64,
     66,
-    63
+    63,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -149,7 +153,8 @@
     79,
     63,
     71,
-    56
+    56,
+    64
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -175,7 +180,8 @@
     77,
     66,
     59,
-    55
+    55,
+    60
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -201,7 +207,8 @@
     71,
     68,
     69,
-    55
+    55,
+    59
    ],
    "confidence": "estimated",
    "injury_note": "IR",
@@ -227,7 +234,8 @@
     92,
     87,
     90,
-    82
+    82,
+    95
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -253,7 +261,8 @@
     75,
     79,
     87,
-    69
+    69,
+    83
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -279,6 +288,7 @@
     67,
     72,
     68,
+    67,
     67
    ],
    "confidence": "estimated",
@@ -305,7 +315,8 @@
     69,
     68,
     69,
-    62
+    62,
+    78
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1417,7 +1428,8 @@
     64,
     57,
     60,
-    51
+    51,
+    64
    ],
    "confidence": "generated",
    "injury_note": "",
@@ -1443,7 +1455,8 @@
     62,
     58,
     66,
-    61
+    61,
+    62
    ],
    "confidence": "generated",
    "injury_note": "",
@@ -1469,7 +1482,8 @@
     57,
     61,
     61,
-    52
+    52,
+    56
    ],
    "confidence": "generated",
    "injury_note": "",

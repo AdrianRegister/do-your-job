@@ -45,7 +45,8 @@
     95,
     76,
     75,
-    67
+    67,
+    81
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -57,7 +58,7 @@
    "name": "Dax Hill",
    "number": 23,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -71,7 +72,8 @@
     84,
     70,
     72,
-    70
+    70,
+    84
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -97,7 +99,8 @@
     78,
     70,
     74,
-    59
+    59,
+    66
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -123,7 +126,8 @@
     77,
     69,
     68,
-    56
+    56,
+    62
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -135,7 +139,7 @@
    "name": "Josh Newton",
    "number": 34,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -149,7 +153,8 @@
     73,
     71,
     66,
-    61
+    61,
+    72
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -175,7 +180,8 @@
     84,
     58,
     62,
-    60
+    60,
+    70
    ],
    "confidence": "existing",
    "injury_note": "IR",
@@ -201,7 +207,8 @@
     85,
     58,
     62,
-    60
+    60,
+    69
    ],
    "confidence": "existing",
    "injury_note": "IR",
@@ -227,7 +234,8 @@
     80,
     72,
     76,
-    76
+    76,
+    79
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -253,7 +261,8 @@
     78,
     70,
     74,
-    74
+    74,
+    77
    ],
    "confidence": "existing",
    "injury_note": "",
@@ -279,7 +288,8 @@
     66,
     71,
     72,
-    64
+    64,
+    68
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -305,7 +315,8 @@
     67,
     67,
     73,
-    64
+    64,
+    63
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -331,7 +342,8 @@
     65,
     64,
     65,
-    67
+    67,
+    62
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1421,7 +1433,8 @@
     66,
     58,
     61,
-    52
+    52,
+    61
    ],
    "confidence": "generated",
    "injury_note": "",
@@ -1447,7 +1460,8 @@
     63,
     57,
     54,
-    50
+    50,
+    54
    ],
    "confidence": "generated",
    "injury_note": "",
@@ -1473,7 +1487,8 @@
     62,
     51,
     65,
-    49
+    49,
+    60
    ],
    "confidence": "generated",
    "injury_note": "",

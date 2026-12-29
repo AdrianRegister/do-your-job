@@ -45,6 +45,7 @@ var oc_adapt: float = 70.0
 var dc_name: String = ""
 var dc_calling: float = 70.0
 var dc_adapt: float = 70.0
+var dc_nickel_lean: float = 0.0     # the defensive play-caller's style: + plays more nickel and dime, - more base (PackageRules)
 # The special teams coordinator: play_calling = the kick, punt and return calls, adaptability = reading the other team's look.
 # His rating also sets how well drilled the coverage and return units are (see unit_edge).
 var st_name: String = ""
@@ -200,7 +201,26 @@ func series_tick(side: String) -> void:
 			w["series"] = int(w["series"]) - 1
 
 
+## The dime with the third linebacker at the dime spot: he and the dime corner trade slots (LB_R and CB4) for the snap. Neither slot
+## is on the field in the base or the nickel, so the trade is undone before the next call; reset() undoes it too.
+var dime_swapped: bool = false
+
+
+func dime_swap(on: bool) -> void:
+	if on == dime_swapped or not players.has("LB_R") or not players.has("CB4"):
+		return
+	dime_swapped = on
+	for d in [players, starters]:
+		var a: Player = d.get("LB_R")
+		d["LB_R"] = d.get("CB4")
+		d["CB4"] = a
+	for s in ["LB_R", "CB4"]:
+		if players[s] != null:
+			(players[s] as Player).slot = s
+
+
 func reset() -> void:
+	dime_swap(false)
 	for slot in starters:
 		players[slot] = starters[slot]
 		(starters[slot] as Player).slot = String(slot)
@@ -414,6 +434,7 @@ static func from_dict(d: Dictionary, schema: Dictionary) -> Team:
 	t.dc_title = String(dc.get("title", "DC"))
 	t.dc_calling = float(dc.get("play_calling", 70))
 	t.dc_adapt = float(dc.get("adaptability", 70))
+	t.dc_nickel_lean = float(dc.get("nickel_lean", PackageRules.default_lean(t.dc_name)))
 	var stc: Dictionary = d.get("st", {})
 	t.st_name = String(stc.get("name", "Special Teams Coordinator"))
 	t.st_calling = float(stc.get("play_calling", 70))
@@ -443,6 +464,6 @@ static func _make_player(row: Array, schema: Dictionary, team_id: String) -> Pla
 	p.team_id = team_id
 	var keys: Array = schema[p.pos]
 	var vals: Array = row[3]
-	for i in keys.size():
+	for i in mini(keys.size(), vals.size()):      # (a Quick Game block without the newer stats: the engine falls back for them)
 		p.stats[String(keys[i])] = float(vals[i])
 	return p

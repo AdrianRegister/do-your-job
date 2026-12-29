@@ -24,17 +24,20 @@ static func weakest_starter(roster: TeamRoster, book: Dictionary, detail: String
 		var sid: String = String(roster.specials.get(detail, ""))
 		return CareerProgression.overall(book[sid]) if sid != "" and book.has(sid) else 60.0
 	var lowest: float = 999.0
-	for pass_base in [true, false]:
-		for slot in roster.depth:
-			if pass_base and not DepthRules.BASE_SLOTS.has(slot):
-				continue
-			var prefer: Dictionary = DepthRules.SLOTS[slot]["prefer"]
-			if int(prefer.get(detail, 1)) != 0:
-				continue
-			var rec: PlayerRecord = book[roster.depth[slot]]
-			lowest = minf(lowest, DepthRules.fit(rec, String(slot)))
-		if lowest < 999.0:
-			return lowest
+	# the slots he would start in (a nickel: the slot corner, CB3), then any slot he plays naturally
+	for slot0 in DepthRules.need_slots(detail):
+		if roster.depth.has(slot0):
+			lowest = minf(lowest, DepthRules.fit(book[roster.depth[slot0]], String(slot0)))
+	if lowest < 999.0:
+		return lowest
+	for slot in roster.depth:
+		var prefer: Dictionary = DepthRules.SLOTS[slot]["prefer"]
+		if int(prefer.get(detail, 1)) != 0:
+			continue
+		var rec: PlayerRecord = book[roster.depth[slot]]
+		lowest = minf(lowest, DepthRules.fit(rec, String(slot)))
+	if lowest < 999.0:
+		return lowest
 	return 60.0
 
 

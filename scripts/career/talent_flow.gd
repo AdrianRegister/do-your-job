@@ -5,9 +5,9 @@ extends RefCounted
 ## replaces it with the real draft but keeps the same class generator, so the league's average level stays steady.
 
 ## Roster targets by finer position (69 = 53 active + 16 practice squad).
-const TARGETS: Dictionary = {"QB": 4, "RB": 5, "FB": 1, "WR": 7, "TE": 5, "T": 4, "G": 5, "C": 3, "DE": 5, "DT": 6, "MLB": 4, "OLB": 4, "CB": 7, "S": 6, "K": 1, "P": 1, "LS": 1}
+const TARGETS: Dictionary = {"QB": 4, "RB": 5, "FB": 1, "WR": 7, "TE": 5, "T": 4, "G": 5, "C": 3, "DE": 5, "DT": 6, "MLB": 4, "OLB": 4, "CB": 5, "NB": 2, "S": 6, "K": 1, "P": 1, "LS": 1}
 const POSITION_OF: Dictionary = {"QB": "QB", "RB": "RB", "FB": "FB", "WR": "WR", "TE": "TE", "T": "OL", "G": "OL", "C": "OL", "DE": "DL", "DT": "DL",
-		"MLB": "LB", "OLB": "LB", "CB": "CB", "S": "S", "K": "K", "P": "P", "LS": "LS"}
+		"MLB": "LB", "OLB": "LB", "CB": "CB", "NB": "CB", "S": "S", "K": "K", "P": "P", "LS": "LS"}
 ## How much less a team wants a specialist with an early pick (added to the AI's pick score of a prospect at that position).
 const DRAFT_ADJUST: Dictionary = {"K": -24.0, "P": -26.0, "LS": -38.0}
 ## How a GM's window drafts: the weight of what a prospect is now (against what the scouts think he can become), and how much a need counts.
@@ -92,6 +92,7 @@ static func offseason(book: Dictionary, rosters: Dictionary, year: int, rng: Ran
 		r.practice_ids = keep_ps
 		r.ir_ids = keep_ir
 	InjuryCare.age_pool(book, year, rng, user_id)   # the free-agent pool ages and develops (before this year's unsigned prospects join it)
+	NickelRules.relabel(book, [user_id, prospect_id])   # a corner who has grown into a slot player is a nickel now (and back)
 	# the rookie class: every team fills its holes, best prospect at its biggest need, in a random order that repeats each round
 	var ids_seen: Dictionary = {}
 	for id2 in book:

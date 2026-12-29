@@ -81,7 +81,19 @@ static func team_plays(st: CareerState) -> Dictionary:
 
 
 static func side_of(group: String) -> String:
-	return "defense" if ["DL", "LB", "CB", "S"].has(group) else "offense"
+	return "defense" if ["DL", "LB", "CB", "NB", "S"].has(group) else "offense"
+
+
+## His award group: his position, except a corner who played most of his snaps as the nickel or dime corner (CB3 / CB4), who is
+## an "NB" (the All-Pro and Pro Bowl nickel spot). A season line from before the counters goes by his depth-chart spot.
+static func award_group(rec: PlayerRecord, line: Dictionary) -> String:
+	if rec.position != "CB":
+		return rec.position
+	var nb: float = _v(line, "rsnaps_NB")
+	var cb: float = _v(line, "rsnaps_CB")
+	if nb + cb > 0.0:
+		return "NB" if nb > cb else "CB"
+	return "NB" if rec.slot == "CB3" or rec.slot == "CB4" else "CB"
 
 
 ## Every eligible player's score, by position group: {group: [{id, score, team, z{}}]} sorted best first.
@@ -96,6 +108,8 @@ static func scores(st: CareerState, year: int, rookies_only: bool = false) -> Di
 		if rec == null or rec.team_id == "":
 			continue
 		var group: String = rec.position if ["QB", "RB", "FB", "WR", "TE", "OL", "DL", "LB", "CB", "S"].has(rec.position) else ""
+		if group == "CB":
+			group = award_group(rec, st.ledger[uid])
 		if group == "" or not (d["metrics"] as Dictionary).has(group):
 			continue
 		var is_rookie: bool = int(rec.draft.get("season", 0)) == year
@@ -407,8 +421,8 @@ static func summarize_season(st: CareerState, year: int) -> void:
 	var keep: Dictionary = {
 		"QB": ["pass_att", "pass_cmp", "pass_yds", "pass_td", "ints", "rush_att", "rush_yds", "rush_td", "scrambles", "fum", "fum_lost"], "RB": ["rush_att", "rush_yds", "rush_td", "rec", "rec_yds", "rec_td", "fum", "fum_lost"],
 		"FB": ["rush_att", "rush_yds", "rec", "rec_yds", "fum", "fum_lost"], "WR": ["tgt", "rec", "rec_yds", "rec_td", "drops", "fum", "fum_lost"], "TE": ["tgt", "rec", "rec_yds", "rec_td", "drops", "fum", "fum_lost"],
-		"OL": ["pressures_allowed", "pp_snaps", "pp_press"], "DL": ["solo", "ast", "tfl", "sacks", "pressures", "pd", "ff", "fr"], "LB": ["solo", "ast", "tfl", "sacks", "pd", "def_ints", "ff", "fr"],
-		"CB": ["solo", "ast", "pd", "def_ints", "cov_tgt", "cov_rec", "cov_yds"], "S": ["solo", "ast", "tfl", "pd", "def_ints", "cov_tgt", "cov_rec", "cov_yds"],
+		"OL": ["pressures_allowed", "pp_snaps", "pp_press"], "DL": ["solo", "ast", "tfl", "sacks", "pressures", "pd", "ff", "fr"], "LB": ["solo", "ast", "tfl", "sacks", "pressures", "pd", "def_ints", "ff", "fr"],
+		"CB": ["solo", "ast", "tfl", "sacks", "pressures", "pd", "def_ints", "ff", "fr", "cov_tgt", "cov_rec", "cov_yds"], "S": ["solo", "ast", "tfl", "sacks", "pressures", "pd", "def_ints", "ff", "fr", "cov_tgt", "cov_rec", "cov_yds"],
 		"K": ["fga", "fgm", "fga_50", "fgm_50", "xpa", "xpm", "ko", "ko_tb", "ko_start", "onside"], "P": ["punts", "punt_yds", "punt_net", "punt_in20", "punt_tb", "punt_blocked"]}
 	for uid in st.ledger:
 		var rec: PlayerRecord = st.players.get(uid)

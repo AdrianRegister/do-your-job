@@ -95,6 +95,17 @@ func _check_season(st: CareerState, yr: int) -> void:
 	ok(po_games > 40, "the playoff games are in the playoff ledger (%d players)" % po_games)
 	# the awards
 	var aw: Dictionary = CareerSeasonEnd.run(st)
+	# the nickel group (CB3 / CB4): its eligible players, its All-Pro and Pro Bowl places, and where it stands in the DPOY vote
+	var sc_nb: Dictionary = CareerAwards.scores(st, year, false)
+	ok((sc_nb.get("NB", []) as Array).size() >= 3, "the nickel group has a field (%d eligible)" % (sc_nb.get("NB", []) as Array).size())
+	ok((aw["all_pro_1"].get("NB", []) as Array).size() == 1 and (aw["all_pro_1"].get("CB", []) as Array).size() == 2, "All-Pro: 2 CB + 1 NB")
+	if not (sc_nb.get("NB", []) as Array).is_empty():
+		ok(String(aw["all_pro_1"]["NB"][0]) == String(sc_nb["NB"][0]["id"]), "the All-Pro nickel is the best-scoring nickel")
+	var pb_nb: int = 0
+	for cf in aw["pro_bowl"]:
+		pb_nb += (aw["pro_bowl"][cf].get("NB", []) as Array).size()
+	var dpoy_groups: Array = (aw["candidates"].get("DPOY", []) as Array).map(func(e): return String(e.get("group", "")))
+	print("  nickel group: %d eligible, %d outside corners eligible; Pro Bowl nickels %d; DPOY candidates by group %s" % [(sc_nb.get("NB", []) as Array).size(), (sc_nb.get("CB", []) as Array).size(), pb_nb, str(dpoy_groups)])
 	var hrow: Dictionary = st.history[st.history.size() - 1]
 	ok((aw["winners"] as Dictionary).has("MVP"), "an MVP was named")
 	if (aw["winners"] as Dictionary).has("MVP"):
@@ -122,7 +133,11 @@ func _check_season(st: CareerState, yr: int) -> void:
 		ok(first.size() == n, "%s: %d on the all-pro first team (%d)" % [g, n, first.size()])
 		for id in first:
 			ok(not second.has(id), "%s: nobody is on both all-pro teams" % g)
-			ok((st.players[id] as PlayerRecord).position == g, "%s: an all-pro %s plays the position" % [g, id])
+			var prec: PlayerRecord = st.players[id]
+			ok(prec.position == ("CB" if g == "NB" else g), "%s: an all-pro %s plays the position" % [g, id])
+			if g == "NB" or g == "CB":
+				ok(CareerAwards.award_group(prec, st.ledger.get(id, {})) == g, "%s: the all-pro %s played most of his snaps %s" % [g, prec.name, "in the slot" if g == "NB" else "outside"])
+				print("  all-pro %s: %s, slot snaps %d, outside snaps %d" % [g, prec.name, int(float(st.ledger[id].get("rsnaps_NB", 0))), int(float(st.ledger[id].get("rsnaps_CB", 0)))])
 	for conf2 in aw["pro_bowl"]:
 		for g2 in aw["pro_bowl"][conf2]:
 			for id2 in aw["pro_bowl"][conf2][g2]:
@@ -219,6 +234,13 @@ func _rank_scrimmage_or_passing(st: CareerState, id: String) -> int:
 func _check_save(st: CareerState) -> void:
 	var back: CareerState = CareerState.from_dict(JSON.parse_string(JSON.stringify(st.to_dict(), "", true, true)))
 	ok(CareerJson.canon(back.to_dict()) == CareerJson.canon(st.to_dict()), "a career with playoffs, awards and history saves and loads identically")
+	if CareerJson.canon(back.to_dict()) != CareerJson.canon(st.to_dict()):
+		var c1: String = CareerJson.canon(st.to_dict())
+		var c2: String = CareerJson.canon(back.to_dict())
+		var i0: int = 0
+		while i0 < mini(c1.length(), c2.length()) and c1[i0] == c2[i0]:
+			i0 += 1
+		print("DIFF at %d: ...%s... vs ...%s..." % [i0, c1.substr(maxi(0, i0 - 150), 220), c2.substr(maxi(0, i0 - 150), 220)])
 	ok(back.history.size() == st.history.size() and (back.user_player() as PlayerRecord).accolades.size() == (st.user_player() as PlayerRecord).accolades.size(), "history and accolades survive a save")
 
 
@@ -240,3 +262,32 @@ func _check_hof(st: CareerState) -> void:
 
 func yr_of(st: CareerState) -> int:
 	return int(st.season["year"])
+
+
+## (debug) prints the first paths where two saves differ
+var _diffs: int = 0
+func _diff(path: String, a: Variant, b: Variant) -> void:
+	if _diffs > 8:
+		return
+	if typeof(a) == TYPE_DICTIONARY and typeof(b) == TYPE_DICTIONARY:
+		for k in a:
+			if not (b as Dictionary).has(k):
+				_diffs += 1
+				print("DIFF missing after load: ", path, "/", k)
+			else:
+				_diff(path + "/" + str(k), a[k], b[k])
+		for k2 in b:
+			if not (a as Dictionary).has(k2):
+				_diffs += 1
+				print("DIFF new after load: ", path, "/", k2)
+		return
+	if typeof(a) == TYPE_ARRAY and typeof(b) == TYPE_ARRAY:
+		for i in mini((a as Array).size(), (b as Array).size()):
+			_diff(path + "[" + str(i) + "]", a[i], b[i])
+		if (a as Array).size() != (b as Array).size():
+			_diffs += 1
+			print("DIFF size ", path)
+		return
+	if str(a) != str(b):
+		_diffs += 1
+		print("DIFF ", path, ": ", str(a).left(80), " -> ", str(b).left(80))

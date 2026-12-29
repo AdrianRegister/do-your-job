@@ -149,9 +149,10 @@ static func after_game(rec: PlayerRecord, snaps: int, grade: float, weight: floa
 	var g: Dictionary = data()["game_xp"]
 	var xp: float = 0.0
 	if snaps > 0:
-		xp = clampf(float(snaps) * float(g["base_per_snap"]) * clampf(1.0 + (grade - float(g["grade_center"])) / (2.0 * float(g["grade_scale"])), 0.5, 1.5), 0.0, float(g["max"])) * weight
+		xp = game_xp(snaps, grade) * weight
 	xp = CareerJson.q(xp, 2)
 	rec.xp_bank = CareerJson.q(rec.xp_bank + xp, 2)
+	p["game_xp"] = CareerJson.q(float(p.get("game_xp", 0.0)) + xp, 2)     # this season's share of the bank earned in games
 	var m: Dictionary = data()["mastery"]
 	rec.scheme_mastery = CareerJson.q(minf(100.0, rec.scheme_mastery + float(snaps) * float(m["per_snap"]) * maxf(0.0, 1.0 - rec.scheme_mastery / float(m["diminish"]))), 2)
 	if snaps > 0:
@@ -162,6 +163,17 @@ static func after_game(rec: PlayerRecord, snaps: int, grade: float, weight: floa
 			grades = grades.slice(grades.size() - 6)
 		p["grades"] = grades
 	return {"xp": xp}
+
+
+## Experience from one game's snaps at a grade (before the practice squad weight): a full game counts about like a hard
+## practice week, a little less per snap past the knee.
+static func game_xp(snaps: int, grade: float) -> float:
+	var g: Dictionary = data()["game_xp"]
+	var knee: float = float(g["knee_snaps"])
+	var n: float = float(snaps)
+	var base: float = minf(n, knee) * float(g["base_per_snap"]) + maxf(0.0, n - knee) * float(g["tail_per_snap"])
+	var f: float = clampf(1.0 + (grade - float(g["grade_center"])) / (2.0 * float(g["grade_scale"])), float(g["grade_min"]), float(g["grade_max"]))
+	return clampf(base * f, 0.0, float(g["max"]))
 
 
 ## Each stat's focus share (for CareerProgression): its weighted training count over `focus_full`, at most 1 ({stat: 0..1}).

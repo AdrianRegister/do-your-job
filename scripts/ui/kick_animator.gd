@@ -96,6 +96,7 @@ static func _by_id(dots: Array) -> Dictionary:
 
 
 ## The route a runner takes from `from` to `to_x` (a few cuts), as [sec, pos] keyframes starting at `s0`, at about `RUN`.
+## `min_secs`: the run may not end before then (the coverage has to be able to get there to make the tackle).
 static func _run_path(d: Dictionary, s0: float, to_x: float, seed_i: int, min_secs: float = 0.0) -> float:
 	var p0: Vector2 = _at(d)
 	var dist: float = absf(to_x - p0.x)
@@ -104,20 +105,28 @@ static func _run_path(d: Dictionary, s0: float, to_x: float, seed_i: int, min_se
 	var steps: int = 7
 	var amp: float = clampf(dist * 0.07, 0.3, 2.5)      # a direct line up the field with one gentle bend (no weaving)
 	var sgn: float = 1.0 if seed_i % 2 == 0 else -1.0
-	# The coverage is still far off (a short return on a kickoff, where the cover men start 25 yards away): he does not jog. He
-	# gathers himself after the catch, then runs flat out on a wider path (pressing the edge before he turns up the field).
-	var delay: float = minf(secs - base, 0.5)
+	# The coverage is still far off (a short return on a kickoff, where the cover men start 25+ yards away): he does not jog, and he
+	# does not run from one sideline to the other to use up the time either. He gathers himself after the catch, then runs hard on a
+	# somewhat wider path (pressing the edge before he turns up the field: a bend of a few yards at most). Whatever time is still
+	# left he spends before he goes, reading his blocks: a returner waiting for the wall to set up.
+	var delay: float = 0.0
 	if secs - base > 0.05:
+		delay = minf(secs - base, 0.5)
+		var cap: float = clampf(3.0 + dist * 0.12, 3.0, 6.0)
 		var want: float = 9.0 * (secs - delay)
-		var lo: float = amp
-		var hi: float = 18.0
-		for _it in 20:
-			var mid: float = (lo + hi) * 0.5
-			if _bend_len(p0, to_x, mid, sgn, steps) < want:
-				lo = mid
-			else:
-				hi = mid
-		amp = hi
+		if _bend_len(p0, to_x, cap, sgn, steps) <= want:
+			amp = cap
+			delay = maxf(delay, secs - _bend_len(p0, to_x, cap, sgn, steps) / 7.0)      # not slower than 7 yd/s
+		else:
+			var lo: float = amp
+			var hi: float = cap
+			for _it in 20:
+				var mid: float = (lo + hi) * 0.5
+				if _bend_len(p0, to_x, mid, sgn, steps) < want:
+					lo = mid
+				else:
+					hi = mid
+			amp = hi
 	if absf(float(_last(d)[0]) - s0) > 0.001:
 		_put(d, s0, p0)
 	var s1: float = s0 + delay
@@ -206,8 +215,11 @@ static func _return_blocks(R: Dictionary, by: Dictionary, pairs: Array, tacklers
 				elif not engaged.has(cid) and to_r.length() < 3.0:
 					shed[cid] = true      # he got to the ball before his blocker got to him
 			if shed.has(cid):
+				# Pursuit, not a escort: a tackler closes on an angle and gets to him only as he goes down (he does not run on his hip
+				# for a second first); a man who got off his block but is not the tackler trails the play a few yards back.
 				var tk: bool = tacklers.has(cid)
-				_go(c, ts, rp - dir * (0.8 if tk else 1.4), 12.5 if tk else chase)
+				var gap: float = maxf(0.8, (t_end - ts) * 5.0) if tk else 3.0
+				_go(c, ts, rp - dir * minf(gap, to_r.length()), 12.5 if tk else chase)
 				_go(b, ts, _at(c) - dir * 1.6, 6.5)      # the beaten blocker turns and trails the play
 			elif engaged.has(cid):
 				_go(c, ts, rp, 1.2)                     # locked up: the pair gives ground slowly toward the carrier
@@ -393,10 +405,12 @@ static func kickoff(ko: Dictionary) -> Dictionary:
 		_ball(a, end, Vector2(cx, 0.0), 0.0)
 		return _finish(a, end + 0.4)
 	_say(a, tc, "Fielded at the %d" % maxi(int(ko.get("catch", 0)), 0) if int(ko.get("catch", 0)) > 0 else "Fielded in the end zone", GREY)
-	var x_end: float = flight - ret
+	var pen_hold: bool = String(ko.get("pen", "")) == "holding"
+	var run_y: float = float(ko.get("run", ret)) if pen_hold else ret      # holding: he ran this far before the flag brought it back
+	var x_end: float = flight - run_y
 	if kind == "td":
-		x_end = -35.0
-	var t_end: float = _run_path(R, tc, x_end, int(ret), _arrival(by, cov_ids, Vector2(x_end, 0.0)) + 0.3)
+		x_end = -39.0      # (the goal line is at -35: he runs on into the end zone, he does not stop on the line)
+	var t_end: float = _run_path(R, tc, x_end, int(run_y), _arrival(by, cov_ids, Vector2(x_end, 0.0)) + 0.3)
 	# the ball goes with him
 	for kf in (R["track"] as Array):
 		if float(kf[0]) > tc - 0.001 and (a["ball"] as Array).size() > 0:
@@ -410,13 +424,17 @@ static func kickoff(ko: Dictionary) -> Dictionary:
 		tacklers = [near[0], near[1]]
 	_return_blocks(R, by, pairs, tacklers, [], tc, t_end, kind == "td")
 	R["down"] = t_end
-	var pen_hold: bool = String(ko.get("pen", "")) == "holding"
+	if pen_hold:
+		a["flag"] = [lerpf(tc, t_end, 0.4), sample(R["track"], lerpf(tc, t_end, 0.4)) + Vector2(4.0, 3.0)]
 	if kind == "td":
 		_say(a, t_end, "TOUCHDOWN: returned all the way", C_GOOD)
 	elif kind == "fumble":
 		_say(a, t_end, "FUMBLE! The kicking team recovers", C_BAD)
 	else:
-		_say(a, t_end, "Returned %d yards%s" % [int(ret), " (holding on the return)" if pen_hold else ""], GREY)
+		if pen_hold:
+			_say(a, t_end, "Returned %d yards, but holding on the return brings it back" % int(run_y), C_FLAG)
+		else:
+			_say(a, t_end, "Returned %d yards" % int(ret), GREY)
 	return _finish(a, t_end + 1.0)
 
 
@@ -517,8 +535,10 @@ static func punt(ctx: PlayContext, res: PlayResult) -> Dictionary:
 			a["flag"] = [sk + 0.5, Vector2(-9.0, 2.0)]
 		"return", "td", "fumble":
 			var ret: float = float(sp.get("ret", 0))
-			var x_end: float = x_land - ret if kind != "td" else -float(ctx.ball_on)
-			var t_end: float = _run_path(pr, tc, x_end, int(ret), _arrival(by, line_ids + ["g0", "g1"], Vector2(x_end, 0.0)) + 0.3)
+			var p_hold: bool = String(sp.get("pen", "")) == "holding"
+			var run_y: float = float(sp.get("run", ret)) if p_hold else ret      # holding: he ran this far before the flag brought it back
+			var x_end: float = x_land - run_y if kind != "td" else -float(ctx.ball_on) - 4.0      # (a touchdown: on into the end zone)
+			var t_end: float = _run_path(pr, tc, x_end, int(run_y), _arrival(by, line_ids + ["g0", "g1"], Vector2(x_end, 0.0)) + 0.3)
 			for kf in (pr["track"] as Array):
 				if float(kf[0]) > tc - 0.001:
 					_ball(a, float(kf[0]), kf[1], 0.0)
@@ -530,10 +550,14 @@ static func punt(ctx: PlayContext, res: PlayResult) -> Dictionary:
 			_return_blocks(pr, by, pairs, [] if kind == "td" else ["g0", "g1"], ["P"], tc, t_end, kind == "td")
 			pr["down"] = t_end
 			end = t_end
+			if p_hold:
+				a["flag"] = [lerpf(tc, t_end, 0.4), sample(pr["track"], lerpf(tc, t_end, 0.4)) + Vector2(4.0, 3.0)]
 			if kind == "td":
 				_say(a, t_end, "TOUCHDOWN: the punt is returned all the way", C_GOOD)
 			elif kind == "fumble":
 				_say(a, t_end, "FUMBLE! The punting team recovers", C_BAD)
+			elif p_hold:
+				_say(a, t_end, "Returned %d yards, but holding on the return brings it back" % int(run_y), C_FLAG)
 			else:
 				_say(a, t_end, "Returned %d yards" % int(ret), GREY)
 	if kind == "fumble" and bool(sp.get("muff", false)):

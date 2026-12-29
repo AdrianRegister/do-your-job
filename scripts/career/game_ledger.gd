@@ -12,6 +12,7 @@ extends RefCounted
 ##   pp_snaps, pp_press        an offensive lineman's pass-protection snaps (a man dropping into coverage included) and pressures allowed: the NFL's
 ##                             pressure rate allowed = pp_press / pp_snaps (see StatTracker.is_pass_pro)
 ##   cov_tgt, cov_rec, cov_yds, cov_int, cov_pd     as the defender covering the target
+##   rsnaps_CB, rsnaps_NB      a corner's snaps graded as an outside corner / as the nickel or dime corner (the awards' NB group)
 ##   the box-score keys of StatTracker (pass_att, rush_yds, rec, sacks, solo, ast, ...)
 
 var lines: Dictionary = {}          # uid -> Dictionary of counters
@@ -112,6 +113,8 @@ static func slot_group(slot: String) -> String:
 		return "DL"
 	if slot.begins_with("LB"):
 		return "LB"
+	if slot == "CB3" or slot == "CB4":
+		return "NB"      # the nickel and dime corners (NickelRole)
 	if slot.begins_with("CB"):
 		return "CB"
 	if slot.begins_with("S_"):
@@ -194,6 +197,12 @@ func absorb_box(gs: GameState) -> void:
 	for t2 in [gs.user_team, gs.opp_team]:
 		for p2 in (t2 as Team).all_players():
 			pos_of[pid((p2 as Player))] = (p2 as Player).pos
+	for key in _roles:
+		var grp: String = String(key).get_slice("|", 1)
+		if grp == "CB" or grp == "NB":
+			var n: float = float((_roles[key] as PlayerRole).tally.get("snaps", 0))
+			if n > 0.0:
+				add(String(key).get_slice("|", 0), "rsnaps_" + grp, n)
 	last_ratings = {}
 	for uid3 in lines.keys():
 		var gr: float = _role_grade(String(uid3))      # the human's grading, for everyone with a role

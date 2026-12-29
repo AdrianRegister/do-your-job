@@ -84,7 +84,7 @@ static func rate(pos: String, d: Dictionary) -> float:
 				r += 0.2 * (lw - 29.0)
 			r += _coverage(d)
 		"DB":
-			r = 62.5 + 0.7 * (_v(d, "solo") + _v(d, "ast") - 3.5) + 7.0 * _v(d, "def_ints") + 3.0 * _v(d, "pd") + 3.0 * _v(d, "ff") + 2.0 * _v(d, "tfl") + 2.0 * _v(d, "sacks")
+			r = 62.5 + 0.7 * (_v(d, "solo") + _v(d, "ast") - 3.5) + 7.0 * _v(d, "def_ints") + 3.0 * _v(d, "pd") + 3.0 * _v(d, "ff")      # TFLs and sacks are tracked for DBs but not graded
 			r += _coverage(d)
 	return clampf(r, 25.0, 99.0)
 

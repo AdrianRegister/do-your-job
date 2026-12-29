@@ -1,6 +1,6 @@
 """Turns the BASELINE_ROW lines printed by tools/baseline_measure.gd into baseline values.
 
-python tools/baseline_apply.py <dir with ol.txt dl.txt wr.txt te.txt rb.txt lb.txt cb.txt s.txt> [--write]
+python tools/baseline_apply.py <dir with ol.txt dl.txt wr.txt te.txt rb.txt lb.txt cb.txt s.txt> [--write] [--note "how it was measured"]
 
 Without --write it only prints old -> new. With --write it updates the "model" entries of data/baselines.json
 (average, and elite where the entry has one: the old elite / average ratio is kept) and stamps the source text.
@@ -70,6 +70,10 @@ def main():
     new[("LB", "run_stop_win_rate")] = ratio(t["fit_wins"], t["fit_reps"])
     new[("LB", "yards_per_coverage_snap")] = ratio(t["cov_yards"], t["cov_snaps"])
     new[("LB", "missed_tackle_rate")] = ratio(t["missed"], t["tackles"] + t["missed"])
+    for grp in ("CB", "S"):
+        # what the plays on the ball are worth per coverage snap (the grade's event points: INT +5, PBU +2, PI -3, TD allowed -2)
+        t, n = pool(rs, grp, ["ints", "pbu", "pi", "tds", "cov_snaps"])
+        new[(grp, "event_points_per_cov_snap")] = ratio(5.0 * t["ints"] + 2.0 * t["pbu"] - 3.0 * t["pi"] - 2.0 * t["tds"], t["cov_snaps"])
     t, n = pool(rs, "CB", ["completions", "targets", "cov_yards", "cov_snaps", "support_wins", "support_reps"])
     new[("CB", "completion_pct_allowed")] = ratio(t["completions"], t["targets"])
     new[("CB", "yards_per_coverage_snap")] = ratio(t["cov_yards"], t["cov_snaps"])
@@ -79,6 +83,17 @@ def main():
     new[("S", "run_stop_win_rate")] = ratio(t["run_wins"], t["run_reps"])
     new[("S", "yards_per_coverage_snap")] = ratio(t["cov_yards"], t["cov_snaps"])
     new[("S", "missed_tackle_rate")] = ratio(t["missed"], t["tackles"] + t["missed"])
+    # the nickel and dime corners (NickelRole, slots CB3 / CB4, pooled)
+    t, n = pool(rs, "NB", ["completions", "targets", "cov_yards", "cov_snaps", "cov_wins", "fit_wins", "fit_reps", "support_wins", "support_reps",
+            "tackles", "missed", "blitz_reps", "blitz_wins", "ints", "pbu", "pi", "tds"])
+    if n > 0:
+        new[("NB", "yards_per_coverage_snap")] = ratio(t["cov_yards"], t["cov_snaps"])
+        new[("NB", "completion_pct_allowed")] = ratio(t["completions"], t["targets"])
+        new[("NB", "cov_win_rate")] = ratio(t["cov_wins"], t["cov_snaps"])
+        new[("NB", "run_stop_win_rate")] = ratio(t["fit_wins"] + t["support_wins"], t["fit_reps"] + t["support_reps"])
+        new[("NB", "missed_tackle_rate")] = ratio(t["missed"], t["tackles"] + t["missed"])
+        new[("NB", "blitz_pressure_rate")] = ratio(t["blitz_wins"], t["blitz_reps"])
+        new[("NB", "event_points_per_cov_snap")] = ratio(5.0 * t["ints"] + 2.0 * t["pbu"] - 3.0 * t["pi"] - 2.0 * t["tds"], t["cov_snaps"])
     # per-slot missed tackle rates (floored where the slot has few attempts)
     for (g, s), r in sorted(rs.items()):
         if g in ("LB", "S"):
@@ -114,14 +129,42 @@ def main():
         if stat.startswith("yards_per_coverage_snap_") and stat not in base[pos]:
             base[pos][stat] = {"average": 1.0, "elite": 0.4, "unit": "receiving yards allowed / coverage snap (lower is better; this slot)",
                     "source": "model", "confidence": "model"}
-    stamp = "re-measured " + datetime.date.today().isoformat() + " over all six teams, 8 games per team per slot, no human choices"
+    if ("NB", "yards_per_coverage_snap") in new and "NB" not in base:
+        # first measurement: the entries are created here (the averages are filled in below) with an elite set as the corners' and
+        # safeties' entries set theirs (the elite / average ratio, or a fixed step for the rates)
+        nb = {"confidence": "model"}
+        def ent(unit, avg, elite=None):
+            e = {"average": avg, "unit": unit, "source": "model: NickelRole (CB3 / CB4, pooled)", "confidence": "model"}
+            if elite is not None:
+                e["elite"] = round(elite, 3)
+            return e
+        y = new[("NB", "yards_per_coverage_snap")]
+        nb["yards_per_coverage_snap"] = ent("yards allowed / coverage snap (lower is better)", y, y * float(base["CB"]["yards_per_coverage_snap"]["elite"]) / float(base["CB"]["yards_per_coverage_snap"]["average"]))
+        c = new[("NB", "completion_pct_allowed")]
+        nb["completion_pct_allowed"] = ent("completions / targets (lower is better)", c, c - (float(base["CB"]["completion_pct_allowed"]["average"]) - float(base["CB"]["completion_pct_allowed"]["elite"])))
+        nb["cov_win_rate"] = ent("coverage reps won / coverage snaps", new[("NB", "cov_win_rate")])
+        nb["run_stop_win_rate"] = ent("run reps won (blocks taken on in the box or a receiver's block) / those reps", new[("NB", "run_stop_win_rate")])
+        m = new[("NB", "missed_tackle_rate")]
+        nb["missed_tackle_rate"] = ent("missed tackles / tackle attempts (lower is better)", m, m * float(base["S"]["missed_tackle_rate"]["elite"]) / float(base["S"]["missed_tackle_rate"]["average"]))
+        b = new[("NB", "blitz_pressure_rate")]
+        nb["blitz_pressure_rate"] = ent("blitz reps won (a pressure) / blitz reps; elite = average + 0.15", b, b + 0.15)
+        nb["event_points_per_cov_snap"] = ent("grade event points (INT +5, PBU +2, PI -3, TD allowed -2) / coverage snap; subtracted so an average defender nets zero", 0.0)
+        base["NB"] = nb
+    for pos in ("CB", "S"):
+        if "event_points_per_cov_snap" not in base[pos]:
+            base[pos]["event_points_per_cov_snap"] = {"average": 0.0, "unit": "grade event points (INT +5, PBU +2, PI -3, TD allowed -2) / coverage snap; subtracted so an average defender nets zero",
+                    "source": "model", "confidence": "model"}
+    note = sys.argv[sys.argv.index("--note") + 1] if "--note" in sys.argv else "over all six teams, 8 games per team per slot, no human choices"
+    stamp = "re-measured " + datetime.date.today().isoformat() + " " + note
     for (pos, stat), v in new.items():
         e = base.get(pos, {}).get(stat)
         if not isinstance(e, dict) or e.get("confidence") != "model" or v != v:
             continue
         old = float(e["average"])
-        e["average"] = round(v, 3 if v < 1.0 else 2)
-        if "elite" in e and old > 0:
+        e["average"] = round(v, 4) if stat == "event_points_per_cov_snap" else round(v, 3 if v < 1.0 else 2)
+        if stat == "blitz_pressure_rate" and "elite" in e:
+            e["elite"] = round(v + 0.15, 3)
+        elif "elite" in e and old > 0:
             ratio_e = float(e["elite"]) / old
             if stat == "completion_pct_allowed":
                 e["elite"] = round(max(v - (old - float(e["elite"])), 0.3), 3)

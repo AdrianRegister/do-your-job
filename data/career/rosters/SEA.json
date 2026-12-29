@@ -45,7 +45,8 @@
     98,
     87,
     84,
-    80
+    80,
+    95
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -57,7 +58,7 @@
    "name": "Nick Emmanwori",
    "number": 36,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -71,7 +72,8 @@
     89,
     73,
     77,
-    70
+    70,
+    95
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -97,7 +99,8 @@
     81,
     70,
     76,
-    61
+    61,
+    70
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -123,7 +126,8 @@
     90,
     68,
     79,
-    68
+    68,
+    73
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -149,6 +153,7 @@
     72,
     66,
     70,
+    59,
     59
    ],
    "confidence": "estimated",
@@ -175,7 +180,8 @@
     77,
     56,
     68,
-    53
+    53,
+    71
    ],
    "confidence": "estimated",
    "injury_note": "IR",
@@ -201,7 +207,8 @@
     77,
     56,
     63,
-    57
+    57,
+    62
    ],
    "confidence": "estimated",
    "injury_note": "O",
@@ -227,7 +234,8 @@
     80,
     79,
     81,
-    70
+    70,
+    79
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -253,7 +261,8 @@
     77,
     74,
     75,
-    77
+    77,
+    84
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -279,7 +288,8 @@
     69,
     67,
     76,
-    66
+    66,
+    68
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -305,7 +315,8 @@
     64,
     65,
     73,
-    69
+    69,
+    68
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1417,7 +1428,8 @@
     69,
     55,
     51,
-    51
+    51,
+    62
    ],
    "confidence": "generated",
    "injury_note": "",
@@ -1443,7 +1455,8 @@
     59,
     56,
     62,
-    55
+    55,
+    61
    ],
    "confidence": "generated",
    "injury_note": "",

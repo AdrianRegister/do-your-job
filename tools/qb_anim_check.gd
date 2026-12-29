@@ -12,16 +12,20 @@ extends "res://tools/anim_audit.gd"
 ##    the blitzer he beat really gets to him and misses, nobody in coverage runs away from him once he has tucked it, receivers
 ##    stop running their routes deep, and a sideline exit really ends at the sideline;
 ##  - he never runs faster than his own speed allows.
-## godot --headless --path . --script res://tools/qb_anim_check.gd -- [reps per pairing, default 4] [runs|scrambles|all]
+##  - scrambles: the crowd around him (printed, not checked) and his escorts (a blocker is still on his man at the end).
+## godot --headless --path . --script res://tools/qb_anim_check.gd -- [reps per pairing, default 4] [runs|scrambles|all] [noescort]
 
 var qb_issues: int = 0
 var counts: Dictionary = {}
+var crowd: Dictionary = {"n": 0, "def_end": 0.0, "mates_end": 0.0, "mates_run": 0.0, "alone_mob": 0, "escort": 0, "blocks": 0.0, "ol_blocks": 0.0, "gap": 0.0, "lead": 0, "lead_peel": 0, "lead_end": 0.0}
 
 
 func _initialize() -> void:
 	var args: PackedStringArray = OS.get_cmdline_user_args()
 	var reps: int = int(args[0]) if args.size() > 0 else 4
 	var mode: String = args[1] if args.size() > 1 else "all"
+	if args.size() > 2 and args[2] == "noescort":
+		PlayAnimator.escorts = false      # (compare with the old scramble: nobody blocks for him)
 	var teams: Dictionary = DataLoader.load_teams()
 	var pb: Playbook = Playbook.from_file()
 	var sc: Dictionary = pb.rules["scramble"]
@@ -72,6 +76,18 @@ func _initialize() -> void:
 				_check(String(o), String(d), ctx, res, a)
 				_qb_check(String(o), String(d), ctx, res, a)
 	print("audited %d QB-carry animations: %s" % [total_anims, str(counts)])
+	if int(crowd["n"]) > 0:
+		var cn: float = float(crowd["n"])
+		print("scramble crowd (%d): defenders within 3.5 yd at the end %.2f, teammates within 5 yd at the end %.2f, teammates within 5 yd mid-run %.2f,"
+				% [crowd["n"], crowd["def_end"] / cn, crowd["mates_end"] / cn, crowd["mates_run"] / cn])
+		print("      escorted (a teammate within 5 yd mid-run) %.0f%%, alone with a mob (0 teammates within 5, 4+ defenders within 3.5 at the end) %.0f%%"
+				% [100.0 * float(crowd["escort"]) / cn, 100.0 * float(crowd["alone_mob"]) / cn])
+		var byc: Dictionary = crowd.get("by", {})
+		print("      the defenders on him at the end, per scramble: ", ", ".join(byc.keys().map(func(k): return "%s %.2f" % [k, float(byc[k]) / cn])))
+		print("      led (a man out in front of him) %.0f%%, the lead peels onto a chaser %.0f%% of those, lead-to-QB at the end %.1f yd"
+				% [100.0 * float(crowd["lead"]) / cn, 100.0 * float(crowd["lead_peel"]) / maxf(float(crowd["lead"]), 1.0), crowd["lead_end"] / maxf(float(crowd["lead"]), 1.0)])
+		print("      escort blocks a scramble %.2f (by linemen %.2f), blocker-to-man gap at the end %.2f yd"
+				% [crowd["blocks"] / cn, crowd["ol_blocks"] / cn, crowd["gap"] / maxf(float(crowd["blocks"]), 1.0)])
 	if issues.is_empty():
 		print("NO ISSUES")
 	for cat in issues:
@@ -206,6 +222,71 @@ func _qb_check(o: String, d: String, ctx: PlayContext, res: PlayResult, a: Dicti
 		_flag("scramble: the animation has no tuck time", tag)
 		return
 	var tuck_p: float = (t_tuck - pf) / maxf(1.0 - pf, 0.01)
+	# the crowd around him (a measure, not a check): defenders on him at the end, his own men near him at the end and mid-run
+	var q_end: Vector2 = _pos(a, qk, 1.0)
+	var t_mid: float = lerpf(tuck_p, 1.0, 0.6)
+	var q_mid: Vector2 = _pos(a, qk, t_mid)
+	var n_def: int = 0
+	var n_mate: int = 0
+	var n_mid: int = 0
+	for ck in tracks:
+		var cks: String = String(ck)
+		if cks.begins_with("d:") and _pos(a, cks, 1.0).distance_to(q_end) <= 3.5:
+			n_def += 1
+			var sl3: String = cks.substr(2)
+			var cat3: String = "free"
+			if sl3 == res.tackler_slot:
+				cat3 = "tackler"
+			elif res.assist_slots.has(sl3):
+				cat3 = "assist"
+			elif (a.get("escort_defs", []) as Array).has(sl3):
+				cat3 = "blocked"
+			elif res.broken.has(sl3) or (a.get("misses", []) as Array).has(cks) or sl3 == res.scramble_spy:
+				cat3 = "missed/spy"
+			var by: Dictionary = crowd.get("by", {})
+			by[cat3] = int(by.get(cat3, 0)) + 1
+			crowd["by"] = by
+		elif cks.begins_with("o:") and cks != qk:
+			if _pos(a, cks, 1.0).distance_to(q_end) <= 5.0:
+				n_mate += 1
+			if _pos(a, cks, t_mid).distance_to(q_mid) <= 5.0:
+				n_mid += 1
+	crowd["n"] = int(crowd["n"]) + 1
+	crowd["def_end"] = float(crowd["def_end"]) + n_def
+	crowd["mates_end"] = float(crowd["mates_end"]) + n_mate
+	crowd["mates_run"] = float(crowd["mates_run"]) + n_mid
+	if n_mid > 0:
+		crowd["escort"] = int(crowd["escort"]) + 1
+	if n_mate == 0 and n_def >= 4:
+		crowd["alone_mob"] = int(crowd["alone_mob"]) + 1
+	# the man leading him: in front of him through the run, and by him (or on his man) at the end
+	var lead: String = String(a.get("escort_lead", ""))
+	if lead != "":
+		crowd["lead"] = int(crowd["lead"]) + 1
+		if (a.get("escort_offs", []) as Array).has(lead):
+			crowd["lead_peel"] = int(crowd["lead_peel"]) + 1
+		var l_end: float = _pos(a, "o:" + lead, 1.0).distance_to(q_end)
+		crowd["lead_end"] = float(crowd["lead_end"]) + l_end
+		var t_lj: float = (float(a.get("escort_lead_t", 0.0)) - pf) / maxf(1.0 - pf, 0.01)
+		var tk_key2: String = String(a.get("tackler", ""))
+		if tk_key2 != "" and tracks.has(tk_key2):
+			tt = t_lj
+			while tt <= 1.0:
+				if _pos(a, "o:" + lead, tt).distance_to(_pos(a, tk_key2, tt)) < 0.8:
+					_flag("scramble lead: the tackler runs through the man leading him", "%s %s / %s at %.2f" % [tag, lead, tk_key2, tt])
+					break
+				tt += 0.02
+	# every escort block: the blocker really gets to his man and is still on him at the end
+	var e_offs: Array = a.get("escort_offs", [])
+	var e_defs: Array = a.get("escort_defs", [])
+	crowd["blocks"] = float(crowd["blocks"]) + e_defs.size()
+	for ei in e_defs.size():
+		if ["LT", "LG", "C", "RG", "RT"].has(String(e_offs[ei])):
+			crowd["ol_blocks"] = float(crowd["ol_blocks"]) + 1.0
+		var eg: float = _pos(a, "o:" + String(e_offs[ei]), 1.0).distance_to(_pos(a, "d:" + String(e_defs[ei]), 1.0))
+		crowd["gap"] = float(crowd["gap"]) + eg
+		if eg > 1.8:
+			_flag("scramble escort: the blocker is not on his man at the end", "%s %s on %s %.1f yds apart" % [tag, e_offs[ei], e_defs[ei], eg])
 	tt = 0.0
 	var crossed: bool = false
 	while tt <= 1.0:
@@ -237,13 +318,14 @@ func _qb_check(o: String, d: String, ctx: PlayContext, res: PlayResult, a: Dicti
 		if m.role != "route":
 			continue
 		var dk3: String = "d:" + String(m.def_slot)
-		if tracks.has(dk3) and String(a.get("tackler", "")) != dk3 and not (a.get("misses", []) as Array).has(dk3) and not (a["down"] as Dictionary).has(dk3):
+		var blocked: bool = (a.get("escort_defs", []) as Array).has(String(m.def_slot))      # (held by a man escorting him: not running away)
+		if tracks.has(dk3) and not blocked and String(a.get("tackler", "")) != dk3 and not (a.get("misses", []) as Array).has(dk3) and not (a["down"] as Dictionary).has(dk3):
 			var d_tuck: float = _pos(a, dk3, t_late).distance_to(_pos(a, qk, t_late))
 			var d_end: float = _pos(a, dk3, 1.0).distance_to(_pos(a, qk, 1.0))
 			if d_end > d_tuck + 2.0 and d_end > 6.0:
 				_flag("scramble: a coverage man runs away from the QB", "%s %s %.1f -> %.1f yds" % [tag, dk3, d_tuck, d_end])
 		var ok3: String = "o:" + String(m.off_slot)
-		if tracks.has(ok3):
+		if tracks.has(ok3) and not (a.get("escort_offs", []) as Array).has(String(m.off_slot)) and String(a.get("escort_lead", "")) != String(m.off_slot):      # (an escort runs to a block, not a route)
 			var gone: float = _pos(a, ok3, 1.0).x - _pos(a, ok3, t_late).x
 			if gone > 7.0:
 				_flag("scramble: a receiver keeps running his route deep", "%s %s %.1f yds further" % [tag, ok3, gone])

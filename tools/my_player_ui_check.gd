@@ -6,7 +6,8 @@ func _initialize() -> void:
 	if not CareerSave.test_slot_or_quit(self):
 		return
 	var st: CareerState = CareerState.new_career(DataLoader.preset_env(), 5)
-	var req: Dictionary = {"position": "LB", "slot": "LB_M", "archetype": String(PlayerFactory.archetype_list("LB")[0]["id"]), "points": {}, "letter": "B", "name": "Test Prospect", "number": 13, "height_in": 74, "weight_lb": 230}
+	var pos: String = OS.get_environment("MY_POS") if OS.get_environment("MY_POS") != "" else "LB"       # MY_POS / MY_SLOT: another position (e.g. CB / CB3)
+	var req: Dictionary = {"position": pos, "slot": OS.get_environment("MY_SLOT") if OS.get_environment("MY_SLOT") != "" else "LB_M", "archetype": String(PlayerFactory.archetype_list(pos)[0]["id"]), "points": {}, "letter": "B", "name": "Test Prospect", "number": 13, "height_in": 74, "weight_lb": 230}
 	var rec: PlayerRecord = PlayerFactory.create_user_player(st.new_player_id(2026), req, st.rng())["record"]
 	st.add_player(rec)
 	st.user_player_id = rec.id

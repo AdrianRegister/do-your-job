@@ -327,7 +327,7 @@ static func prepare_user_game(st: CareerState, week: int, info_override: Diction
 	var slot: String = rec.slot if rec.slot != "" else CoachEval._home_slot(rec)
 	if kind == "practice_squad":
 		slot = CoachEval._home_slot(rec)
-	var role: PlayerRole = RoleRegistry.create(rec.position, user_team, slot)
+	var role: PlayerRole = RoleRegistry.create(RoleRegistry.group_for(rec.position, slot), user_team, slot)
 	role.me = me
 	role.strict_snaps = true
 	role.sync_slot()
@@ -418,8 +418,8 @@ static func finish_user_game(st: CareerState, setup: Dictionary) -> Dictionary:
 		GameLedger.merge_lines(st.ledger, ledger.lines)
 		Contracts.note_grades(st, ledger.lines)
 	var hurt_lines: Array = InjuryCare.apply_events(st, gs.injury_events) if kind == "league" else []
-	Practice.after_game(rec, snaps, grade if graded else float(Practice.data()["game_xp"]["grade_center"]), 1.0 if kind == "league" else float(Practice.data()["game_xp"]["practice_squad_weight"]))
-	var result: Dictionary = {"injury": hurt_lines, "week": week, "opp": String(info["opp"]), "kind": kind, "us": us, "them": them, "snaps": snaps, "grade": CareerJson.q(grade, 1),
+	var gained: Dictionary = Practice.after_game(rec, snaps, grade if graded else float(Practice.data()["game_xp"]["grade_center"]), 1.0 if kind == "league" else float(Practice.data()["game_xp"]["practice_squad_weight"]))
+	var result: Dictionary = {"injury": hurt_lines, "week": week, "opp": String(info["opp"]), "kind": kind, "us": us, "them": them, "snaps": snaps, "grade": CareerJson.q(grade, 1), "xp": CareerJson.q(float(gained["xp"]), 1),
 			"tier": rec.squad_tier, "readiness": CareerJson.q(float(setup["readiness"]), 1), "bonus": CareerJson.q(float(setup["bonus"]), 1)}
 	var results: Array = st.season["results"]
 	results.append(result)

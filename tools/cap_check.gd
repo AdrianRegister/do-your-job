@@ -15,9 +15,10 @@ func _initialize() -> void:
 		var rec: PlayerRecord = st.players[pid]
 		if rec.team_id == "" or not Contracts.has_deal(rec):
 			continue
-		if not by_pos.has(rec.position):
-			by_pos[rec.position] = []
-		by_pos[rec.position].append(int(rec.contract["salary_k"]))
+		var mp: String = Contracts.market_pos(rec)      # (a nickel corner has his own market)
+		if not by_pos.has(mp):
+			by_pos[mp] = []
+		by_pos[mp].append(int(rec.contract["salary_k"]))
 	for pos in by_pos:
 		var arr: Array = by_pos[pos]
 		arr.sort()

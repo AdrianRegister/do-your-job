@@ -51,7 +51,7 @@ static func _close_at(table: Dictionary, age: int) -> float:
 	return float(table.get(str(age), 0.0))
 
 
-## experience bank -> growth multiplier (a full bank of 1000 is the 1.0 baseline; nothing banked is a little slower).
+## experience bank -> growth multiplier (a starter's season with typical practice fills `full`; nothing banked is a little slower).
 static func xp_factor(bank: float) -> float:
 	var x: Dictionary = data()["xp"]
 	var t: float = clampf(bank / float(x["full"]), 0.0, 1.5)
@@ -70,7 +70,8 @@ static func injury_loss(rec: PlayerRecord) -> float:
 
 ## What an AI player banks in a season, by his place on the depth chart, with some luck.
 static func auto_xp(tier: String, rng: RandomNumberGenerator) -> float:
-	var base: float = float((data()["auto_xp_by_tier"] as Dictionary).get(tier, 450.0))
+	var tiers: Dictionary = data()["auto_xp_by_tier"]
+	var base: float = float(tiers.get(tier, tiers["backup"]))
 	return maxf(0.0, base * (1.0 + rng.randfn(0.0, 0.12)))
 
 
@@ -117,6 +118,8 @@ static func offseason(rec: PlayerRecord, xp_bank_used: float, rng: RandomNumberG
 		rec.stats[k] = CareerJson.q(clampf(float(rec.stats[k]) + d, 25.0, 99.0), 2)
 	rec.age += 1
 	rec.xp_bank = 0.0
+	if not rec.prep.is_empty():
+		rec.prep["game_xp"] = 0.0
 	rec.weeks_out = 0.0
 	var after: float = overall(rec)
 	return {"before": before, "after": after, "change": after - before}

@@ -45,7 +45,8 @@
     98,
     80,
     82,
-    75
+    75,
+    87
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -57,7 +58,7 @@
    "name": "Kyler Gordon",
    "number": 39,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -71,7 +72,8 @@
     87,
     82,
     78,
-    69
+    69,
+    87
    ],
    "confidence": "estimated",
    "injury_note": "Q",
@@ -97,7 +99,8 @@
     82,
     77,
     70,
-    64
+    64,
+    66
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -123,7 +126,8 @@
     74,
     68,
     73,
-    57
+    57,
+    78
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -149,7 +153,8 @@
     82,
     67,
     68,
-    58
+    58,
+    71
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -161,7 +166,7 @@
    "name": "Josh Blackwell",
    "number": 38,
    "group": "DB",
-   "position": "CB",
+   "position": "NB",
    "positions": [
     "NB"
    ],
@@ -175,7 +180,8 @@
     74,
     70,
     67,
-    58
+    58,
+    66
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -201,7 +207,8 @@
     75,
     69,
     62,
-    54
+    54,
+    62
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -227,7 +234,8 @@
     80,
     79,
     79,
-    65
+    65,
+    74
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -253,7 +261,8 @@
     73,
     77,
     74,
-    72
+    72,
+    86
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -279,7 +288,8 @@
     63,
     72,
     68,
-    64
+    64,
+    58
    ],
    "confidence": "estimated",
    "injury_note": "O",
@@ -305,7 +315,8 @@
     67,
     67,
     74,
-    67
+    67,
+    63
    ],
    "confidence": "estimated",
    "injury_note": "",
@@ -1417,7 +1428,8 @@
     78,
     60,
     66,
-    59
+    59,
+    61
    ],
    "confidence": "estimated",
    "injury_note": "IR",
@@ -1443,7 +1455,8 @@
     69,
     56,
     60,
-    54
+    54,
+    61
    ],
    "confidence": "generated",
    "injury_note": "",
@@ -1469,7 +1482,8 @@
     69,
     65,
     68,
-    62
+    62,
+    67
    ],
    "confidence": "estimated",
    "injury_note": "IR",
@@ -1495,7 +1509,8 @@
     61,
     62,
     67,
-    53
+    53,
+    60
    ],
    "confidence": "generated",
    "injury_note": "",
